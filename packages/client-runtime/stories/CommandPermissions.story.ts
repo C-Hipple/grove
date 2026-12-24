@@ -1,6 +1,4 @@
 import {
-  AuthAccessReadScope,
-  AuthAccessWriteScope,
   AuthEnvironmentMaintainScope,
   AuthOrchestrationOperateScope,
   AuthOrchestrationReadScope,
@@ -8,15 +6,12 @@ import {
   AuthSettingsWriteScope,
   AuthSourceControlWriteScope,
   AuthTerminalOperateScope,
-  EnvironmentId,
   ScheduledTaskId,
   ThreadId,
   WS_METHODS,
-  type PeerLinkSummary,
 } from "@t3tools/contracts";
 import { describe, expect, it } from "@effect/vitest";
 import * as Context from "effect/Context";
-import * as DateTime from "effect/DateTime";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
@@ -26,28 +21,10 @@ import * as Stream from "effect/Stream";
 import * as SubscriptionRef from "effect/SubscriptionRef";
 import * as EnvironmentSupervisor from "../src/connection/supervisor.ts";
 
-import {
-  BearerConnectionCredential,
-  BearerConnectionProfile,
-  BearerConnectionRegistration,
-} from "../src/connection/catalog.ts";
-import { BearerConnectionTarget } from "../src/connection/model.ts";
 import * as EnvironmentSessions from "../src/state/environmentSessions.ts";
 import * as Story from "../testkit/story/Story.ts";
 
 const { Commands } = Story;
-
-const PEER_SUMMARY: PeerLinkSummary = {
-  environmentId: EnvironmentId.make("peer"),
-  label: "Box",
-  urls: ["https://box.example.test"],
-  access: "auto",
-  linkedAt: DateTime.makeUnsafe("2026-10-01T12:00:00Z"),
-  expiresAt: DateTime.makeUnsafe("2026-10-31T12:00:00Z"),
-  lastReachedAt: null,
-  lastError: null,
-  status: "reachable",
-};
 
 describe("Spec: Command Permissions and Scope Enforcement", () => {
   it.effect(
@@ -60,7 +37,6 @@ describe("Spec: Command Permissions and Scope Enforcement", () => {
         { method: WS_METHODS.serverReclaimDatabaseSpace, scope: AuthEnvironmentMaintainScope },
         { method: WS_METHODS.providerMcpSignInStart, scope: AuthProvidersManageScope },
         { method: WS_METHODS.workflowsSaveDefinition, scope: AuthTerminalOperateScope },
-        { method: WS_METHODS.peerLinksAnswerRequest, scope: AuthAccessWriteScope },
       ] as const;
       const secretScopes = [AuthSettingsWriteScope, AuthProvidersManageScope] as const;
 
@@ -231,52 +207,6 @@ describe("Spec: Command Permissions and Scope Enforcement", () => {
     },
   );
 
-  it.effect("guards peerLinks link and unlink commands per environment", () => {
-    const target = Commands.host("target", { label: "Target Host" });
-    const other = Commands.host("other", { label: "Other Host" });
-    const linkInput = {
-      url: PEER_SUMMARY.urls[0]!,
-      pairingCode: "test-code",
-      access: PEER_SUMMARY.access,
-    };
-
-    return Story.make({ name: "permissions-peer-links-guarding", hosts: [target, other] })(
-      Commands.servePeerLinks(target, PEER_SUMMARY),
-      Commands.connect(target),
-      Commands.connect(other),
-      Commands.grant(other, [AuthAccessWriteScope]),
-      Commands.grant(target, [AuthAccessReadScope]),
-      Commands.expectPeerLinks(target, []),
-
-      Commands.peerLink(
-        target,
-        { action: "link", input: linkInput },
-        { denied: AuthAccessWriteScope },
-      ),
-
-      Commands.grant(target, [AuthAccessReadScope, AuthAccessWriteScope]),
-      Commands.peerLink(
-        target,
-        { action: "link", input: linkInput },
-        { expectLinks: [PEER_SUMMARY] },
-      ),
-
-      Commands.grant(target, [AuthAccessReadScope]),
-      Commands.peerLink(
-        target,
-        { action: "unlink", environmentId: PEER_SUMMARY.environmentId },
-        { denied: AuthAccessWriteScope, expectLinks: [PEER_SUMMARY] },
-      ),
-
-      Commands.grant(target, [AuthAccessReadScope, AuthAccessWriteScope]),
-      Commands.peerLink(
-        target,
-        { action: "unlink", environmentId: PEER_SUMMARY.environmentId },
-        { expectLinks: [] },
-      ),
-    );
-  });
-
   it.effect(
     "rejects direct requestGuarded and runStreamGuarded calls outside RpcPermissionGuard before socket",
     () => {
@@ -301,42 +231,13 @@ describe("Spec: Command Permissions and Scope Enforcement", () => {
     () => {
       const target = Commands.host("target-auth-service", { label: "Auth Service Host" });
 
-      const registration = (
-        host: {
-          readonly environmentId: EnvironmentId;
-          readonly httpBaseUrl: string;
-          readonly wsBaseUrl: string;
-          readonly descriptor: { readonly label: string };
-        },
-        token: string,
-      ) => {
-        const connectionId = `bearer:${host.environmentId}`;
-        return new BearerConnectionRegistration({
-          target: new BearerConnectionTarget({
-            environmentId: host.environmentId,
-            label: host.descriptor.label,
-            connectionId,
-          }),
-          profile: new BearerConnectionProfile({
-            connectionId,
-            environmentId: host.environmentId,
-            label: host.descriptor.label,
-            httpBaseUrl: host.httpBaseUrl,
-            wsBaseUrl: host.wsBaseUrl,
-          }),
-          credential: new BearerConnectionCredential({ token }),
-        });
-      };
-
       return Story.make({
         name: "permissions-sessions-single-flight-and-rotation",
         hosts: [target],
       })(
         Story.do("register platform bearer v1 and wait until connected", (state) =>
           Effect.gen(function* () {
-            yield* state.platform.setPlatformRegistrations([
-              registration(state.host(target), "token-v1"),
-            ]);
+            yield* Story.Client.registerBearer(target, { bearerToken: "token-v1" }).run(state);
             yield* state.awaitState(target.environmentId, (s) => s.phase === "connected");
           }),
         ),
@@ -399,7 +300,7 @@ describe("Spec: Command Permissions and Scope Enforcement", () => {
                   .transportSession(target.environmentId)
                   .pipe(Stream.filter(Option.isSome), Stream.runHead),
               );
-              yield* state.platform.setPlatformRegistrations([registration(host, "token-v2")]);
+              yield* Story.Client.registerBearer(target, { bearerToken: "token-v2" }).run(state);
               yield* sessions.preparedConnection(target.environmentId).pipe(
                 Stream.filter((prepared) =>
                   Option.exists(

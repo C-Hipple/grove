@@ -24,22 +24,6 @@ describe("ElectronShell", () => {
     writeTextMock.mockReset();
   });
 
-  it.effect("opens remote SSH editor URLs", () =>
-    Effect.gen(function* () {
-      openExternalMock.mockResolvedValue(undefined);
-
-      const electronShell = yield* ElectronShell.ElectronShell;
-      const result = yield* electronShell.openExternal(
-        "vscode://vscode-remote/ssh-remote+user%40example.com/home/user/project",
-      );
-
-      assert.equal(result, true);
-      assert.deepEqual(openExternalMock.mock.calls, [
-        ["vscode://vscode-remote/ssh-remote+user%40example.com/home/user/project"],
-      ]);
-    }).pipe(Effect.provide(ElectronShell.layer)),
-  );
-
   it.effect("opens local editor file deep links", () =>
     Effect.gen(function* () {
       openExternalMock.mockResolvedValue(undefined);
@@ -72,6 +56,7 @@ describe("ElectronShell", () => {
           "cursor://:secret@file/Users/me/repo/file.md",
           "cursor://file:8080/Users/me/repo/file.md",
           "cursor://anysphere.cursor-deeplink/prompt?text=hi",
+          "vscode://vscode-remote/ssh-remote+user%40example.com/home/user/project",
           "vscode://vscode.git/clone?url=https%3A%2F%2Fexample.com%2Frepo.git",
           "cursor://file",
           "cursor://file/",
@@ -84,7 +69,7 @@ describe("ElectronShell", () => {
         (url) => electronShell.openExternal(url),
       );
 
-      assert.deepEqual(results, Array(12).fill(false));
+      assert.deepEqual(results, Array(13).fill(false));
       assert.equal(openExternalMock.mock.calls.length, 0);
     }).pipe(Effect.provide(ElectronShell.layer)),
   );

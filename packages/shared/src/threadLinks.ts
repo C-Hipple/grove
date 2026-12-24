@@ -6,7 +6,6 @@ import remarkGfm from "remark-gfm";
 import remarkParse from "remark-parse";
 import { unified, type Processor } from "unified";
 
-import { DEFAULT_HOSTED_APP_URL } from "./connectAuth.ts";
 import { UNFINISHED_DRIVE_PATH } from "./markdownLinks.ts";
 import { remarkKeepWindowsPaths } from "./markdownWindowsPaths.ts";
 import { parseUrl } from "./url.ts";
@@ -14,9 +13,15 @@ import { parseUrl } from "./url.ts";
 export const THREAD_LINK_PROTOCOL = "t3-thread";
 const V1_PREFIX = `${THREAD_LINK_PROTOCOL}://v1/`;
 const V2_PREFIX = `${THREAD_LINK_PROTOCOL}://v2/`;
-const HOSTED_PREFIX = `${DEFAULT_HOSTED_APP_URL}/threads/`;
+/** The upstream web app. Threads hold links that name it, so they keep opening here. */
+export const UPSTREAM_APP_URL = "https://app.t3.codes";
 const HOSTED_SEGMENT = "[A-Za-z0-9_%-]+(?:\\.+[A-Za-z0-9_%-]+)*";
-const HOSTED_LINK = `${HOSTED_PREFIX.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&")}${HOSTED_SEGMENT}/${HOSTED_SEGMENT}`;
+// Other apps also run on this computer's ports, so a loopback link must name an environment by UUID.
+const LOOPBACK_ORIGIN = String.raw`http:\/\/(?:localhost|127\.0\.0\.1)(?::\d{1,5})?(?=\/threads\/[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}\/)`;
+const HOSTED_PREFIX = String.raw`(?:https:\/\/app\.t3\.codes|t3code(?:-[a-z]+)?:\/|${LOOPBACK_ORIGIN})\/threads\/`;
+const ANY_HOSTED_PREFIX = new RegExp(HOSTED_PREFIX);
+const HOSTED_HREF = new RegExp(`^${HOSTED_PREFIX}`);
+const HOSTED_LINK = `${HOSTED_PREFIX}${HOSTED_SEGMENT}/${HOSTED_SEGMENT}`;
 const THREAD_HREF = String.raw`t3-thread:\/\/v[12]\/`;
 // Unescaped brackets end a label, so consecutive unclosed brackets cannot restart a long scan.
 // Code spans and autolinks bind tighter than brackets, so a label holding ` or < is left to the parser.
@@ -192,10 +197,13 @@ const hostedSegment = (id: string) =>
     (character) => `%${character.charCodeAt(0).toString(16).toUpperCase()}`,
   );
 
-/** Opens the thread from anywhere: the hosted app offers the desktop app, the mobile app, or itself. */
-export function hostedThreadLink(ref: ScopedThreadRef, origin = DEFAULT_HOSTED_APP_URL): string {
-  const path = `/threads/${hostedSegment(ref.environmentId)}/${hostedSegment(ref.threadId)}`;
-  return new URL(path, origin).toString();
+/** The app's own path to the thread, for a link that names the app some other way. */
+export const threadLinkPath = (ref: ScopedThreadRef): string =>
+  `/threads/${hostedSegment(ref.environmentId)}/${hostedSegment(ref.threadId)}`;
+
+/** A web link to the thread, on the app served at `origin`. */
+export function hostedThreadLink(ref: ScopedThreadRef, origin: string): string {
+  return new URL(threadLinkPath(ref), origin).toString();
 }
 
 const HOSTED_PATH = new RegExp(`^(${HOSTED_SEGMENT})/(${HOSTED_SEGMENT})$`);
@@ -249,9 +257,7 @@ export function parseThreadLinkHref(
   href: string,
   appOrigins: ReadonlyArray<string> = [],
 ): ThreadLink | null {
-  if (href.startsWith(HOSTED_PREFIX)) {
-    return parseHostedThreadLinkPath(href.slice(HOSTED_PREFIX.length));
-  }
+  if (HOSTED_HREF.test(href)) return parseHostedThreadLinkPath(href.replace(HOSTED_HREF, ""));
   if (appOrigins.length > 0 && /^https?:/i.test(href)) return parseAppThreadLink(href, appOrigins);
   if (href.startsWith(V1_PREFIX)) {
     const threadId = Option.getOrNull(decodeThreadId(href.slice(V1_PREFIX.length)));
@@ -316,7 +322,7 @@ function threadLinkHref({ environmentId, threadId }: ThreadLink): string {
   }
   // A v2 link splits at its first slash, so an environment id holding one cannot be written there.
   return environmentId.includes("/") || UNSAFE_HREF.test(environmentId + threadId)
-    ? hostedThreadLink({ environmentId, threadId })
+    ? hostedThreadLink({ environmentId, threadId }, UPSTREAM_APP_URL)
     : `${V2_PREFIX}${environmentId}/${threadId}`;
 }
 
@@ -368,19 +374,17 @@ export function formatThreadLink(ref: ThreadLink, label?: string): string {
   return cleaned ? `[${cleaned}](${destination})` : `<${href}>`;
 }
 
-/** What a person copies out of T3 Code: a Markdown link that opens the thread anywhere. */
-export function formatHostedThreadLink(
-  ref: ScopedThreadRef,
-  label: string,
-  origin?: string,
-): string {
-  const href = hostedThreadLink(ref, origin);
+/** What a person copies out of T3 Code: a Markdown link to `href`, which other programs can open. */
+export function formatCopiedThreadLink(href: string, label: string): string {
   const cleaned = linkLabel(label);
   return cleaned ? `[${cleaned}](${href})` : href;
 }
 
 export function hasThreadLinks(markdown: string): boolean {
-  return markdown.includes(`${THREAD_LINK_PROTOCOL}://v`) || markdown.includes(HOSTED_PREFIX);
+  return (
+    markdown.includes(`${THREAD_LINK_PROTOCOL}://v`) ||
+    (markdown.includes("/threads/") && ANY_HOSTED_PREFIX.test(markdown))
+  );
 }
 
 /** Every thread the markdown's links can name, so their titles are keyed reads. */
@@ -613,7 +617,7 @@ function readDestination(markdown: string, match: RegExpExecArray) {
 
 function readParsedThreadDestination(destination: string, decoded: string) {
   // Hosted URLs allow Markdown escapes. Custom-scheme IDs keep their literal spelling.
-  if (decoded.startsWith(HOSTED_PREFIX)) return decoded;
+  if (HOSTED_HREF.test(decoded)) return decoded;
   const source = destination + ")";
   const match = PARSED_THREAD_DESTINATION.exec(source);
   return match?.groups?.customHref ? readDestination(source, match).href : match?.groups?.angleHref;

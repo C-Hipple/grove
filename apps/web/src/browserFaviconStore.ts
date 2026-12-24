@@ -9,7 +9,7 @@ import * as Option from "effect/Option";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
-import { normalizeHostname } from "~/browser/browserTargetResolver";
+import { normalizeHostname } from "@t3tools/shared/hostClassification";
 import { readThreadShell, useThreadWorkspace } from "~/state/entities";
 import { readPreparedConnection, usePreparedConnection } from "~/state/session";
 

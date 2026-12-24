@@ -45,7 +45,6 @@ import { useContext, useRef, useState, type ReactNode } from "react";
 import { getMessages, msg, plural, T, useGT, useMessages, Var } from "gt-react";
 import { type MessageResolver } from "../../i18n/messages";
 
-import { isDesktopLocalConnectionTarget } from "../../connection/desktopLocal";
 import {
   useEnvironmentSettings,
   usePersistEnvironmentProviderInstanceMutation,
@@ -221,18 +220,13 @@ function ProviderLastChecked({ environmentId }: { environmentId: EnvironmentId }
   );
 }
 
-const T3_CONNECT_NAME = "T3 Connect";
-
 function providerEnvironmentDetail(
   environment: EnvironmentPresentation,
   resolve: MessageResolver,
 ): string {
-  if (environment.entry.target._tag === "PrimaryConnectionTarget")
-    return resolve(msg("Primary device"));
-  if (environment.relayManaged) return T3_CONNECT_NAME;
-  if (environment.entry.target._tag === "SshConnectionTarget") return "SSH";
-  if (isDesktopLocalConnectionTarget(environment.entry.target)) return resolve(msg("Local device"));
-  return environment.displayUrl ?? resolve(msg("Remote device"));
+  return environment.entry.target._tag === "PrimaryConnectionTarget"
+    ? resolve(msg("Primary device"))
+    : resolve(msg("Local device"));
 }
 
 const providerCardHeightClassName =

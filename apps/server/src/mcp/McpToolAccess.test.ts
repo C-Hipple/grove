@@ -4,7 +4,6 @@ import {
   EventId,
   MessageId,
   NodeId,
-  OrchestratorMcpEnvironmentTarget,
   OrchestratorMcpFailure,
   ProjectId,
   ProviderDriverKind,
@@ -29,9 +28,7 @@ import { McpSchema, McpServer, Tool, Toolkit } from "effect/ai";
 import * as McpToolkitSupport from "../../testkit/McpToolkitSupport.ts";
 import * as ProjectionStore from "../orchestration-v2/ProjectionStore.ts";
 import * as ThreadManagement from "../orchestration-v2/ThreadManagementService.ts";
-import * as PeerForwarding from "../peer/PeerForwarding.ts";
-import { descriptorOf } from "../peer/PeerLinks.testkit.ts";
-import * as PeerMcpClient from "../peer/PeerMcpClient.ts";
+import { descriptorOf } from "../environment/ServerEnvironment.testkit.ts";
 import * as McpHttpServer from "./McpHttpServer.ts";
 import * as McpInvocationContext from "./McpInvocationContext.ts";
 import * as McpToolAccess from "./McpToolAccess.ts";
@@ -300,7 +297,7 @@ const probeHandlers: McpToolAccess.Handlers<typeof ProbeToolkit.tools> = {
   reads: McpToolAccess.reads(() => ran),
   reads_as_caller: McpToolAccess.readsAsCaller(() => ran),
   acts_as_caller: McpToolAccess.actsAsCaller(() => ran),
-  writes: McpToolAccess.writes(() => ran, { linkedCallers: { refused: "drive the probe" } }),
+  writes: McpToolAccess.writes(() => ran),
   writes_with_capability: McpToolAccess.writesWithCapability(() => ran),
   writes_threads: McpToolAccess.writesThreads(
     (input) => [input.threadId],
@@ -309,7 +306,6 @@ const probeHandlers: McpToolAccess.Handlers<typeof ProbeToolkit.tools> = {
   starts_threads: McpToolAccess.startsThreads(
     (input) => input,
     (_, modes) => Effect.succeed({ ran: `${modes.runtimeMode}/${modes.interactionMode}` }),
-    "stamped",
   ),
   writes_environment: McpToolAccess.writesEnvironment(() => ran),
   writes_owner_work: McpToolAccess.writesOwnerWork("drive owner work", () => ran),
@@ -399,15 +395,6 @@ const mismatchedProvider = {
 const supervisedClient = clientCaller("approval-required");
 const fullAccessClient = clientCaller("full-access");
 const readOnlyClient = clientCaller("read-only");
-const linkedClient: McpInvocationContext.McpInvocationScope = {
-  ...supervisedClient,
-  client: { ...supervisedClient.client!, linked: true },
-};
-// A full-access link's agents can do anything this environment's user can.
-const fullAccessLinkedClient: McpInvocationContext.McpInvocationScope = {
-  ...fullAccessClient,
-  client: { ...fullAccessClient.client!, linked: true },
-};
 // An administrator's ceiling narrows every client to it.
 const atCeilingClient: McpInvocationContext.McpInvocationScope = {
   ...fullAccessClient,
@@ -447,9 +434,6 @@ it.layer(probeServer())("local tool access", (it) => {
     ["writes_with_capability", previewOnly, {}, "ran"],
     ["writes_with_capability", readOnlyClient, {}, "capability_denied"],
     ["writes_with_capability", ended, {}, "parent_not_active"],
-    ["writes", linkedClient, {}, "capability_denied"],
-    ["writes_with_capability", linkedClient, {}, "capability_denied"],
-    ["writes", fullAccessLinkedClient, {}, "ran"],
 
     ["writes_threads", supervised, {}, "ran"],
     ["writes_threads", supervised, { threadId: planThreadId }, "ran"],
@@ -495,56 +479,10 @@ it.layer(probeServer())("local tool access", (it) => {
     ["writes_owner_work", supervised, {}, "capability_denied"],
     ["writes_owner_work", ended, {}, "parent_not_active"],
     ["writes_owner_work", readOnlyClient, {}, "capability_denied"],
-    ["writes_owner_work", linkedClient, {}, "capability_denied"],
     ["writes_owner_work", atCeilingClient, {}, "ran"],
     ["writes_environment", atCeilingClient, {}, "capability_denied"],
   ] as const)("%s from %o with %o: %s", ([tool, scope, args, expected]) =>
     call(tool, scope, args).pipe(Effect.map((outcome) => expect(outcome).toBe(expected))),
-  );
-
-  // A full-access caller elsewhere, sending through a link approved for auto.
-  it.effect(
-    "a refused thread write names the link's access when it, not the caller, set the limit",
-    () =>
-      Effect.gen(function* () {
-        const autoLink = clientCaller("auto");
-        const scope: McpInvocationContext.McpInvocationScope = {
-          ...autoLink,
-          client: {
-            ...autoLink.client!,
-            linked: true,
-            narrowedTo: { runtimeMode: "full-access", interactionMode: "default" },
-          },
-        };
-        const { content } = yield* McpServer.McpServer.pipe(
-          Effect.flatMap((server) =>
-            server.callTool({
-              name: "writes_threads",
-              arguments: { threadId: fullAccessThreadId },
-            }),
-          ),
-          Effect.provideService(McpInvocationContext.McpInvocationContext, scope),
-          Effect.provideService(McpSchema.McpServerClient, mcpClient),
-        );
-        const text = content.map((part) => (part.type === "text" ? part.text : "")).join("");
-
-        expect(text).toContain("runtime_mode_escalation_denied");
-        expect(text).not.toContain("this caller's auto/default limit");
-        expect(text).toMatch(/link[^.]*\bauto\b/i);
-      }),
-  );
-
-  it.effect("a linked write refusal names the action its tool declared", () =>
-    McpServer.McpServer.pipe(
-      Effect.flatMap((server) => server.callTool({ name: "writes", arguments: {} })),
-      Effect.map(({ content }) =>
-        expect(content.map((part) => (part.type === "text" ? part.text : "")).join("")).toContain(
-          "it cannot drive the probe.",
-        ),
-      ),
-      Effect.provideService(McpInvocationContext.McpInvocationContext, linkedClient),
-      Effect.provideService(McpSchema.McpServerClient, mcpClient),
-    ),
   );
 
   it.effect("runs two history reads at a time, so a burst leaves SQLite readers for the UI", () =>
@@ -592,105 +530,6 @@ it.layer(probeServer())("local tool access", (it) => {
         Effect.provide(McpToolAccess.HandlersLayer.layer(layerProbeHandlers)),
         Effect.provideService(McpInvocationContext.McpInvocationContext, fullAccessClient),
       ),
-  );
-});
-
-const box = EnvironmentId.make("environment-box");
-const linkedProbe = {
-  ...probe,
-  parameters: Schema.Struct({
-    environmentId: OrchestratorMcpEnvironmentTarget,
-    threadId: Schema.optional(ThreadId),
-    runtimeMode: Schema.optional(RuntimeMode),
-    interactionMode: Schema.optional(ProviderInteractionMode),
-  }),
-};
-const LinkedProbeToolkit = Toolkit.make(
-  Tool.make("reads", linkedProbe),
-  Tool.make("writes", linkedProbe),
-  Tool.make("writes_with_capability", linkedProbe),
-  Tool.make("writes_threads", linkedProbe),
-  Tool.make("starts_threads", linkedProbe),
-  Tool.make("writes_environment", linkedProbe),
-);
-/** Runs here, and tells whether `environmentId` reached the handler. */
-const ranHere = <P extends object>(params: P) =>
-  Effect.succeed({ ran: "environmentId" in params ? "saw environmentId" : "here" });
-
-const makeLinkedProbeServer = () => {
-  const layerThreads = makeSeededThreadsLayer();
-  // Stands in for the linked environment's MCP transport, answering with where the call went.
-  const layerPeerClient = Layer.succeed(
-    PeerMcpClient.PeerMcpClient,
-    PeerMcpClient.PeerMcpClient.of({
-      call: (input) =>
-        // oxlint-disable-next-line t3code/no-inline-schema-compile -- each tool call carries its own response schema
-        Schema.decodeEffect(input.success)({
-          ran: `${input.tool} in ${input.environmentId}`,
-        }).pipe(Effect.orDie),
-    }),
-  );
-  const layerPeerForwarding = PeerForwarding.layer.pipe(
-    Layer.provide(layerPeerClient),
-    Layer.provide(layerThreads),
-  );
-  return McpHttpServer.toolkitRegistration(
-    LinkedProbeToolkit,
-    McpToolAccess.toLayer(LinkedProbeToolkit, {
-      reads: McpToolAccess.reads(ranHere),
-      writes: McpToolAccess.writes(ranHere),
-      writes_with_capability: McpToolAccess.writesWithCapability(ranHere),
-      writes_threads: McpToolAccess.writesThreads((input) => [input.threadId], ranHere),
-      starts_threads: McpToolAccess.startsThreads((input) => input, ranHere, "stamped"),
-      writes_environment: McpToolAccess.writesEnvironment(ranHere),
-    }),
-  ).pipe(
-    Layer.provideMerge(McpHttpServer.layerInProcessMcpServer),
-    Layer.provide(layerPeerForwarding),
-    Layer.provideMerge(layerThreads),
-  );
-};
-
-it.layer(makeLinkedProbeServer())("linked tool access", (it) => {
-  it.effect.each([
-    ["reads", supervised, { environmentId: box }, "reads in environment-box"],
-    ["reads", supervised, { environmentId: here }, "here"],
-    ["reads", supervised, {}, "here"],
-
-    // The caller is checked here before anything goes.
-    ["writes", readOnlyClient, { environmentId: box }, "capability_denied"],
-    ["writes", supervised, { environmentId: box }, "writes in environment-box"],
-    ["writes_with_capability", readOnlyClient, { environmentId: box }, "capability_denied"],
-    [
-      "starts_threads",
-      plan,
-      { environmentId: box, interactionMode: "default" },
-      "interaction_mode_escalation_denied",
-    ],
-    ["starts_threads", plan, { environmentId: box }, "starts_threads in environment-box"],
-    ["writes_environment", supervised, { environmentId: box }, "capability_denied"],
-    [
-      "writes_environment",
-      fullAccess,
-      { environmentId: box },
-      "writes_environment in environment-box",
-    ],
-
-    // A thread id names a thread where the call runs, and is checked there.
-    [
-      "writes_threads",
-      supervised,
-      { environmentId: box, threadId: fullAccessThreadId },
-      "writes_threads in environment-box",
-    ],
-    [
-      "writes_threads",
-      supervised,
-      { environmentId: here, threadId: fullAccessThreadId },
-      "runtime_mode_escalation_denied",
-    ],
-  ] as const)("a linked %s from %o with %o: %s", ([tool, scope, args, expected]) =>
-    call(tool, scope, args).pipe(Effect.map((outcome) => expect(outcome).toBe(expected))),
   );
 });
 

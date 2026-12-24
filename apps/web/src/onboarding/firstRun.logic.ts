@@ -34,7 +34,6 @@ interface FirstRunWorkspaceInput {
 }
 
 interface FirstRunDecisionInput {
-  readonly enabled: boolean;
   readonly hydrated: boolean;
   readonly completed: boolean;
   readonly bootstrapped: boolean;
@@ -110,7 +109,7 @@ export function resolveFirstRunDecision(input: FirstRunDecisionInput): {
   readonly decision: FirstRunDecision;
   readonly persistCompletion: boolean;
 } {
-  if (!input.enabled || (input.hydrated && input.completed)) {
+  if (input.hydrated && input.completed) {
     return { decision: "app", persistCompletion: false };
   }
 
@@ -143,11 +142,4 @@ export function resolveFirstRunDecision(input: FirstRunDecisionInput): {
   return input.workspaceFresh
     ? { decision: "wizard", persistCompletion: false }
     : { decision: "app", persistCompletion: input.workspaceAuthoritative };
-}
-
-export function resolveHostedFirstRunDecision(hydrated: boolean): {
-  readonly decision: FirstRunDecision;
-  readonly persistCompletion: boolean;
-} {
-  return { decision: hydrated ? "app" : "pending", persistCompletion: false };
 }

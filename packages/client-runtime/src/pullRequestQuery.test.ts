@@ -4,7 +4,6 @@ import {
   combinePullRequestFilters,
   parsePullRequestQuery,
   pullRequestMenuFilters,
-  typedAuthorsConflict,
 } from "./pullRequestQuery.ts";
 
 describe("reading qualifiers out of a typed query", () => {
@@ -143,8 +142,6 @@ describe("changing a menu filter after typing its qualifier", () => {
     const typed = parsePullRequestQuery("author:alice author:bob fix").filters;
     // The menu shows no author here, so Reset is offered only because the typed authors conflict.
     expect(pullRequestMenuFilters(typed, menu).author).toBeUndefined();
-    expect(typedAuthorsConflict(typed)).toBe(true);
-    expect(typedAuthorsConflict(parsePullRequestQuery("author:alice fix").filters)).toBe(false);
     expect(applyPullRequestFilterChange("author:alice author:bob fix", menu, {})).toEqual({
       query: "author:alice author:bob fix",
       filters: { author: "me" },

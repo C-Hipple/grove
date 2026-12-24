@@ -8,7 +8,7 @@ import * as Schema from "effect/Schema";
 import { Command, GlobalFlag } from "effect/cli";
 import * as CliError from "effect/cli/CliError";
 
-import { awaitServiceLauncherStop } from "../cloud/serviceLauncherClient.ts";
+import { awaitServiceLauncherStop } from "../service/serviceLauncherClient.ts";
 import * as ServerConfig from "../config.ts";
 import { stopOnLauncherLoss } from "../launcherWatch.ts";
 import * as ProcessRunner from "../processRunner.ts";
@@ -104,7 +104,7 @@ const { autoBootstrapProjectFromCwd: _, ...serveCommandFlags } = sharedServerCom
 export const serveCommand = Command.make("serve", serveCommandFlags).pipe(
   Command.withShortDescription("Run T3 Code in this terminal, with no browser."),
   Command.withDescription(
-    "Run T3 Code in this terminal without opening a browser, and print pairing details. The background service runs this too, without printing them: pair with `t3 pair`. To set up access from your other devices, run `t3 up`.",
+    "Run T3 Code in this terminal without opening a browser, and print a one-time link that opens it. The background service runs this too, without printing the link: get one with `t3 pair`.",
   ),
   Command.withHandler((flags) =>
     runServerCommand(

@@ -168,8 +168,6 @@ import {
 } from "./threadAccess.ts";
 import { WITHHELD, withoutWebhookUrlToken } from "../scheduledTasks/webhookUrlToken.ts";
 import * as SecretRequests from "../secrets/SecretRequests.ts";
-import * as PeerForwarding from "../peer/PeerForwarding.ts";
-import * as RemoteDelegation from "../peer/RemoteDelegation.ts";
 
 const DEFAULT_SECRET_REQUEST_TIMEOUT_MS = 10 * 60 * 1_000;
 const MAX_SECRET_REQUEST_TIMEOUT_MS = 60 * 60 * 1_000;
@@ -1144,7 +1142,6 @@ function listItemFromShell(
     parentThreadId: shell.lineage.parentThreadId,
     relationshipToParent: shell.lineage.relationshipToParent,
     ...orchestratorMcpThreadReadOnly(shell),
-    ...(shell.delegatedFrom == null ? {} : { delegatedFrom: shell.delegatedFrom }),
     itemCount: shell.visibleItemCount,
     createdAt: DateTime.formatIso(shell.createdAt),
     updatedAt: DateTime.formatIso(shell.updatedAt),
@@ -1229,9 +1226,6 @@ function threadDetail(
     parentThreadId: projection.thread.lineage.parentThreadId,
     relationshipToParent: projection.thread.lineage.relationshipToParent,
     ...orchestratorMcpThreadReadOnly(projection.thread),
-    ...(projection.thread.delegatedFrom == null
-      ? {}
-      : { delegatedFrom: projection.thread.delegatedFrom }),
     runCount,
     itemCount,
     pendingRequestCount: projection.runtimeRequests.filter(
@@ -1385,15 +1379,8 @@ function turnItemText(item: OrchestrationV2TurnItem): string | null {
     case "feedback_request":
       return `Asked the user to approve a ${item.preview.kind} report about ${item.preview.subject} for the T3 team: ${item.feedbackStatus}.`;
     case "handoff_request":
-      return `Asked the user to move this thread${item.label === undefined ? "" : ` to ${item.label}`}: ${
-        item.failure === undefined
-          ? `${item.handoffStatus}.`
-          : `${item.handoffStatus}, but the move failed: ${item.failure}`
-      }`;
     case "link_request":
-      return item.linkStatus === "linked"
-        ? `Linked ${item.linkedLabel ?? item.url ?? "an environment"} (${item.linkedAccess}).`
-        : `Asked the user to link ${item.url ?? "an environment"}: ${item.linkStatus}.`;
+      return "A request from a feature this app no longer has.";
     case "subagent":
       return item.result ?? item.progress ?? item.prompt;
     case "dynamic_tool":
@@ -1605,7 +1592,6 @@ const make = Effect.gen(function* () {
   const threadLaunch = yield* ThreadLaunchService.ThreadLaunchService;
   const gitDriver = yield* GitVcsDriver.GitVcsDriver;
   const serverSettings = yield* ServerSettings.ServerSettingsService;
-  const remoteDelegation = yield* RemoteDelegation.RemoteDelegation;
 
   const requireProject = (projectId: ProjectId) =>
     projects.getById(projectId).pipe(
@@ -2161,9 +2147,7 @@ const make = Effect.gen(function* () {
       omitSettledSubagents: true,
     });
     const open = subagents.filter(
-      (task) =>
-        task.origin === "app_owned" &&
-        (task.childThreadId !== null || task.remoteChild !== undefined),
+      (task) => task.origin === "app_owned" && task.childThreadId !== null,
     );
     const listed = open
       .slice(0, MAX_LISTED_TASKS)
@@ -2194,11 +2178,8 @@ const make = Effect.gen(function* () {
         candidate.origin === "app_owned" &&
         candidate.threadId === scope.thread.threadId,
     );
-    if (task === undefined || (task.childThreadId === null && task.remoteChild === undefined)) {
+    if (task === undefined || task.childThreadId === null) {
       return yield* taskNotFound(scope, taskId);
-    }
-    if (task.childThreadId === null) {
-      return yield* readRemoteTask(scope, task, waitTimedOut, acknowledgeTerminal);
     }
     const childControls = yield* threadManagement
       .getThreadRecords(
@@ -2478,94 +2459,6 @@ const make = Effect.gen(function* () {
     );
     if (Option.isSome(waited) && delivered(waited)) return waited.value;
     return yield* restore(readTask(scope, taskId, Option.isNone(waited), true));
-  });
-
-  /**
-   * A task that runs in a linked environment, answered from its row here:
-   * the follower records its result once its thread there ends.
-   */
-  const readRemoteTask = Effect.fn("OrchestratorMcpService.readRemoteTask")(function* (
-    scope: McpThreadInvocationScope,
-    task: OrchestrationV2Subagent,
-    waitTimedOut: boolean,
-    acknowledgeTerminal: boolean,
-  ): Effect.fn.Return<OrchestratorMcpDelegateTaskResult, OrchestratorMcpFailure> {
-    const status: OrchestratorMcpDelegateTaskResult["status"] =
-      task.result === null
-        ? (yield* remoteDelegation.runStatus(scope, task)) === "starting"
-          ? "starting"
-          : "running"
-        : task.status === "completed" ||
-            task.status === "failed" ||
-            task.status === "cancelled" ||
-            task.status === "interrupted"
-          ? task.status
-          : "completed";
-    const terminal = isTerminalTaskStatus(status);
-    if (
-      acknowledgeTerminal &&
-      terminal &&
-      task.completionDelivery?.state !== "acknowledged" &&
-      task.completionDelivery?.state !== "disposed"
-    ) {
-      const parentProjection = yield* loadCallerRecords(scope.thread.threadId, ["runs"]);
-      const observingRun = ThreadManagementService.latestActiveRun({
-        runs: parentProjection.runs.filter(
-          (run) => run.providerInstanceId === scope.thread.providerInstanceId,
-        ),
-      });
-      yield* threadManagement
-        .dispatch({
-          type: "delegated_task.completion-delivery.acknowledge",
-          commandId: stableCommandId({
-            scope,
-            requestKey: yield* requestKey(undefined),
-            operation: "task-status-acknowledge",
-          }),
-          parentThreadId: scope.thread.threadId,
-          taskId: task.id,
-          observedByRunId: observingRun?.id ?? null,
-        })
-        .pipe(
-          Effect.mapError((error) =>
-            failure(
-              "orchestration_error",
-              `Unable to acknowledge delegated task ${task.id}: ${errorMessage(error)}`,
-            ),
-          ),
-        );
-    }
-    return {
-      taskId: task.id,
-      childThreadId: null,
-      ...(task.remoteChild === undefined
-        ? {}
-        : {
-            remoteChild: task.remoteChild,
-            link: formatThreadLink(task.remoteChild, task.remoteChild.title),
-          }),
-      childRunId: null,
-      childNodeId: task.id,
-      status,
-      workState: terminal ? "result_available" : "working",
-      hasPendingChildRuns: false,
-      providerInstanceId: task.providerInstanceId,
-      model: task.model,
-      executedModel: task.executedModel ?? null,
-      options: task.modelSelection?.options ?? [],
-      summary: task.result,
-      resultContextTransferId: null,
-      latestTerminalRunId: null,
-      latestTerminalStatus: terminal
-        ? (status as OrchestratorMcpDelegateTaskResult["latestTerminalStatus"])
-        : null,
-      latestTerminalSummary: null,
-      latestTerminalResultContextTransferId: null,
-      // Its questions and approvals are answered in the environment it runs in.
-      hasPendingQuestion: false,
-      pendingApproval: null,
-      waitTimedOut,
-    } satisfies OrchestratorMcpDelegateTaskResult;
   });
 
   const waitForTask = Effect.fn("OrchestratorMcpService.waitForTask")(
@@ -3193,7 +3086,7 @@ const make = Effect.gen(function* () {
         }
       }
       const cachedProviders = yield* loadProviders;
-      // Periodic health checks need a client lease, so a headless or peer-driven host re-probes here.
+      // Periodic health checks need a client lease, so a headless host re-probes here.
       const unhealthy =
         input.refresh === true
           ? []
@@ -3329,33 +3222,7 @@ const make = Effect.gen(function* () {
     }),
     delegateTask: Effect.fn("OrchestratorMcpService.delegateTask")(function* (callerScope, input) {
       const title = firstLineTitle(input.title);
-      const environmentId =
-        input.target === undefined
-          ? undefined
-          : PeerForwarding.remoteTarget(callerScope, input.target.environmentId);
-      if (input.target !== undefined && environmentId !== undefined) {
-        yield* requireCapability(callerScope);
-        const scope = yield* requireThreadScope(callerScope, "delegate_task");
-        // The task's child runs as an ordinary thread there; this thread keeps the task.
-        const { taskId } = yield* remoteDelegation.delegate(scope, {
-          ...input,
-          ...(title === undefined ? {} : { title }),
-          target: { ...input.target, environmentId },
-        });
-        return yield* input.mode === "wait"
-          ? awaitTask(scope, taskId, taskId, input.timeoutMs)
-          : readTask(scope, taskId, false, true);
-      }
       const { scope, parent } = yield* loadThreadCaller(callerScope, "delegate_task");
-      if (
-        input.target?.projectId !== undefined &&
-        input.target.projectId !== parent.thread.projectId
-      ) {
-        return yield* failure(
-          "invalid_request",
-          "A local task runs in this thread's project. Omit target.projectId, or pass target.environmentId to run it in that environment's project.",
-        );
-      }
       const parentRun =
         ThreadManagementService.latestActiveRun(parent) ??
         (yield* backgroundSubagentRun(scope, parent.thread.id));
@@ -3556,20 +3423,7 @@ const make = Effect.gen(function* () {
       const scope = yield* requireThreadScope(callerScope, "task_cancel");
       const current = yield* readTask(scope, input.taskId);
       const childThreadId = current.childThreadId;
-      if (childThreadId === null) {
-        // The task runs in a linked environment: its thread there is stopped through the link.
-        const subagents = yield* loadTasks(scope.thread.threadId, [input.taskId]);
-        const remoteTask = subagents.find(
-          (task) =>
-            task.id === input.taskId &&
-            task.origin === "app_owned" &&
-            task.remoteChild !== undefined,
-        );
-        if (remoteTask === undefined) {
-          return yield* taskNotFound(scope, input.taskId);
-        }
-        return yield* remoteDelegation.cancel(scope, remoteTask, input);
-      }
+      if (childThreadId === null) return yield* taskNotFound(scope, input.taskId);
       const key = yield* requestKey(input.clientRequestId);
       const parentProjection = yield* loadThreadRecords(scope.thread.threadId, []);
       // Cancelling stops the child and every task under it, each a write to a
@@ -3637,13 +3491,11 @@ const make = Effect.gen(function* () {
             parentThreadId: scope.thread.threadId,
             taskId: input.taskId,
             command,
-            stopDescendants: (remoteDispatch) =>
-              threadManagement.stopDelegatedTasks({
-                threadId: childThreadId,
-                commandId,
-                reason,
-                remoteDispatch,
-              }),
+            stopDescendants: threadManagement.stopDelegatedTasks({
+              threadId: childThreadId,
+              commandId,
+              reason,
+            }),
           })
           .pipe(
             Effect.mapError((error) =>
@@ -3872,9 +3724,6 @@ const make = Effect.gen(function* () {
                   ...(parent.thread.toolOverrides === undefined
                     ? {}
                     : { toolOverrides: parent.thread.toolOverrides }),
-                  ...(parent.thread.linkOrigin === undefined
-                    ? {}
-                    : { linkOrigin: parent.thread.linkOrigin }),
                   ...(initialMessage === undefined ? {} : { initialMessage }),
                 })
                 .pipe(
@@ -4251,7 +4100,7 @@ const make = Effect.gen(function* () {
     sendToThread: Effect.fn("OrchestratorMcpService.sendToThread")(function* (scope, input) {
       const { parent, limits, target } = yield* loadScopedThread(scope, input.threadId, ["runs"]);
       yield* assertLiveCallerForOtherThread(scope, parent, target);
-      yield* assertTargetWithinLimits(limits, target.thread, scope.client);
+      yield* assertTargetWithinLimits(limits, target.thread);
       yield* assertSendableThread(target.thread, parent?.thread.id);
 
       const mode = input.mode ?? "auto";
@@ -4271,10 +4120,6 @@ const make = Effect.gen(function* () {
           }),
           threadId: input.threadId,
           ...(parent === undefined ? {} : { senderThreadId: parent.thread.id }),
-          // A linked environment's agent has no thread here; the link names it.
-          ...(parent === undefined && scope.client?.senderThread !== undefined
-            ? { linkedSender: scope.client.senderThread }
-            : {}),
           messageId,
           text: input.message,
           attachments: [],
@@ -4310,17 +4155,12 @@ const make = Effect.gen(function* () {
     }),
     waitForThread: Effect.fn("OrchestratorMcpService.waitForThread")(function* (scope, input) {
       const { parent, target } = yield* loadScopedThread(scope, input.threadId, []);
-      // Older linked peers send 50 s wait slices and treat invalid_request as terminal.
-      const timeoutMs =
-        scope.client?.linked === true
-          ? Math.min(MAX_WAIT_TIMEOUT_MS, Math.max(1, input.timeoutMs ?? DEFAULT_WAIT_TIMEOUT_MS))
-          : yield* validateThreadWaitTimeoutMs(input.timeoutMs);
+      const timeoutMs = yield* validateThreadWaitTimeoutMs(input.timeoutMs);
       const result = yield* threadManagement
         .waitForThread({
           projectId: target.thread.projectId,
           threadId: input.threadId,
           ...(input.runId === undefined ? {} : { runId: input.runId }),
-          ...(scope.questionCursor !== undefined ? { questionCursor: scope.questionCursor } : {}),
           timeoutMs,
           ...(input.untilDelegatedWorkSettled === true ? { untilDelegatedWorkSettled: true } : {}),
           ...(input.untilOutput === true ? { untilOutput: true } : {}),
@@ -4361,9 +4201,6 @@ const make = Effect.gen(function* () {
         threadId: input.threadId,
         runId: result.run?.id ?? null,
         status,
-        ...(result.pendingQuestionRequestIds === undefined
-          ? {}
-          : { pendingQuestionRequestIds: result.pendingQuestionRequestIds }),
         timedOut: result.timedOut,
         ...(wakesCaller ? { next: ORCHESTRATOR_MCP_RUNNING_TASK_NEXT } : {}),
         ...(result.resultRun === undefined
@@ -4377,10 +4214,8 @@ const make = Effect.gen(function* () {
     interruptThread: Effect.fn("OrchestratorMcpService.interruptThread")(function* (scope, input) {
       const { parent, limits, target } = yield* loadScopedThread(scope, input.threadId, ["runs"]);
       yield* assertLiveCallerForOtherThread(scope, parent, target);
-      yield* assertTargetWithinLimits(limits, target.thread, scope.client);
+      yield* assertTargetWithinLimits(limits, target.thread);
       const key = yield* requestKey(input.clientRequestId);
-      // A peer from before `stop` drops it when decoding, so it interrupts
-      // the run instead, as this call did then.
       if (input.stop === true) {
         const commandId = stableCommandId({ scope, requestKey: key, operation: "thread-stop" });
         const reason = agentStopReason(input.reason);
@@ -4487,7 +4322,7 @@ const make = Effect.gen(function* () {
         return yield* failure("capability_denied", "Force stop requires an external MCP client.");
       }
       const { limits, target } = yield* loadScopedThread(scope, input.threadId, []);
-      yield* assertTargetWithinLimits(limits, target.thread, scope.client);
+      yield* assertTargetWithinLimits(limits, target.thread);
       const refused = yield* Ref.make<DispatchModeRefusal | undefined>(undefined);
       return yield* threadManagement
         .forceStopThread({ threadId: input.threadId, runId: input.runId })
@@ -4497,11 +4332,7 @@ const make = Effect.gen(function* () {
             Effect.gen(function* () {
               const refusal = yield* Ref.get(refused);
               if (refusal !== undefined) {
-                yield* assertTargetWithinLimits(
-                  limits,
-                  { ...refusal, id: refusal.threadId },
-                  scope.client,
-                );
+                yield* assertTargetWithinLimits(limits, { ...refusal, id: refusal.threadId });
               }
               return yield* failure(
                 error.reason === "superseded" ? "thread_not_interruptible" : "orchestration_error",
@@ -4528,5 +4359,4 @@ export const layer: Layer.Layer<
   | ProjectService.ProjectService
   | SecretRequests.SecretRequests
   | ServerSettings.ServerSettingsService
-  | RemoteDelegation.RemoteDelegation
 > = Layer.effect(OrchestratorMcpService, make);

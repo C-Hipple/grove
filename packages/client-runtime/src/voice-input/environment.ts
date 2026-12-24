@@ -26,9 +26,7 @@ import type {
   SpeechPostProcessingOptions,
 } from "@t3tools/contracts";
 
-import * as RemoteEnvironmentAuthorization from "../authorization/service.ts";
 import type { PreparedConnection } from "../connection/model.ts";
-import * as ManagedRelay from "../relay/managedRelay.ts";
 import {
   makeEnvironmentHttpApiGroupClient,
   makeEnvironmentHttpApiUrlBuilder,
@@ -52,23 +50,17 @@ const request = Effect.fn("clientRuntime.voiceInput.environmentRequest")(functio
 >(input: {
   readonly group: G;
   readonly prepared: PreparedConnection;
-  readonly method: "GET" | "POST" | "DELETE";
   readonly timeoutMs?: number;
   readonly canSend?: () => boolean;
   readonly path: (urls: ReturnType<typeof makeEnvironmentHttpApiUrlBuilder>[G]) => string;
   readonly run: (input: {
     readonly client: EnvironmentApiClient<G>;
-    readonly headers: { readonly authorization?: string; readonly dpop?: string };
+    readonly headers: { readonly authorization?: string };
   }) => Effect.Effect<A, E>;
 }) {
   return yield* executeAuthenticatedEnvironmentHttpRequest({
     group: input.group,
     prepared: input.prepared,
-    signer: yield* Effect.serviceOption(ManagedRelay.ManagedRelayDpopSigner),
-    remoteAuthorization: yield* Effect.serviceOption(
-      RemoteEnvironmentAuthorization.RemoteEnvironmentAuthorization,
-    ),
-    method: input.method,
     url: input.path,
     timeoutMs: input.timeoutMs ?? 30_000,
     // Audio and credentials never follow a redirect to another host.
@@ -82,7 +74,6 @@ export const getEnvironmentSpeechStatus = (prepared: PreparedConnection) =>
   request({
     group: "voice",
     prepared,
-    method: "GET",
     path: (urls) => urls.status(),
     run: ({ client, headers }) => client.status({ headers }),
   });
@@ -92,7 +83,6 @@ const readCloudSpeechKeys = (prepared: PreparedConnection, warm?: CloudSpeechPro
   return request({
     group: "voice",
     prepared,
-    method: "GET",
     path: (urls) => urls.cloudKeys({ query }),
     run: ({ client, headers }) => client.cloudKeys({ headers, query }),
   });
@@ -104,7 +94,6 @@ export const getCloudSpeechModels = (prepared: PreparedConnection) =>
   request({
     group: "voice",
     prepared,
-    method: "GET",
     path: (urls) => urls.cloudModels(),
     run: ({ client, headers }) => client.cloudModels({ headers }),
   });
@@ -134,7 +123,6 @@ export const setCloudSpeechKey = (
   request({
     group: "voice",
     prepared,
-    method: "POST",
     path: (urls) => urls.setCloudKey({ params: { provider } }),
     run: ({ client, headers }) =>
       client.setCloudKey({
@@ -154,7 +142,6 @@ export const startOpenRouterSignIn = (prepared: PreparedConnection) => {
   return request({
     group: "voice",
     prepared,
-    method: "POST",
     path: (urls) => {
       const callback = new URL(urls.openRouterCallback());
       callbackUrl =
@@ -173,7 +160,6 @@ export const finishOpenRouterSignIn = (prepared: PreparedConnection, state: stri
   request({
     group: "voice",
     prepared,
-    method: "POST",
     path: (urls) => urls.finishOpenRouterSignIn(),
     run: ({ client, headers }) =>
       client.finishOpenRouterSignIn({ headers, payload: { state, code } }),
@@ -190,7 +176,6 @@ export const getOpenRouterSignInStatus = (prepared: PreparedConnection, state: s
   request({
     group: "voice",
     prepared,
-    method: "POST",
     path: (urls) => urls.openRouterSignInStatus(),
     run: ({ client, headers }) => client.openRouterSignInStatus({ headers, payload: { state } }),
   });
@@ -213,7 +198,6 @@ export const transcribeCloudPcm = (
   return request({
     group: "voice",
     prepared,
-    method: "POST",
     canSend,
     timeoutMs: 130_000,
     path: (urls) => urls.transcribeCloud({ params: { provider }, query }),
@@ -241,7 +225,6 @@ export const getEnvironmentSpeechStreamUrl = (prepared: PreparedConnection) => {
   return request({
     group: "auth",
     prepared,
-    method: "POST",
     path: (urls) => {
       endpoint = urls.webSocketTicketFor({ params: { use: "media" } });
       return endpoint;
@@ -265,7 +248,6 @@ export const getEnvironmentSpeechModels = (
   return request({
     group: "voice",
     prepared,
-    method: "GET",
     path: (urls) => urls.models({ query }),
     run: ({ client, headers }) => client.models({ headers, query }),
   });
@@ -275,7 +257,6 @@ export const downloadEnvironmentSpeechModel = (prepared: PreparedConnection, mod
   request({
     group: "voice",
     prepared,
-    method: "POST",
     path: (urls) => urls.downloadModel(),
     timeoutMs: INFERENCE_OR_DOWNLOAD_TIMEOUT_MS,
     run: ({ client, headers }) => client.downloadModel({ headers, payload: { modelId } }),
@@ -285,7 +266,6 @@ export const selectEnvironmentSpeechModel = (prepared: PreparedConnection, model
   request({
     group: "voice",
     prepared,
-    method: "POST",
     path: (urls) => urls.selectModel(),
     run: ({ client, headers }) => {
       prewarms.delete(prepared);
@@ -319,7 +299,6 @@ export const cancelEnvironmentSpeechModelDownload = (
   request({
     group: "voice",
     prepared,
-    method: "POST",
     path: (urls) => urls.cancelModelDownload(),
     run: ({ client, headers }) => client.cancelModelDownload({ headers, payload: { modelId } }),
   });
@@ -333,7 +312,6 @@ export const transcribeEnvironmentPcm = (
   request({
     group: "voice",
     prepared,
-    method: "POST",
     path: (urls) => urls.transcribe(),
     canSend,
     timeoutMs: INFERENCE_OR_DOWNLOAD_TIMEOUT_MS,
@@ -358,7 +336,6 @@ export const postProcessEnvironmentTranscript = (
   request({
     group: "voice",
     prepared,
-    method: "POST",
     path: (urls) => urls.postProcess(),
     canSend,
     timeoutMs: INFERENCE_OR_DOWNLOAD_TIMEOUT_MS,
@@ -373,7 +350,6 @@ export const updateEnvironmentSpeechAcceleration = (
   request({
     group: "voice",
     prepared,
-    method: "POST",
     path: (urls) => urls.updateAcceleration(),
     run: ({ client, headers }) => client.updateAcceleration({ headers, payload: { acceleration } }),
   });
@@ -385,7 +361,6 @@ export const updateEnvironmentSpeechModelUnloadTimeout = (
   request({
     group: "voice",
     prepared,
-    method: "POST",
     path: (urls) => urls.updateModelUnloadTimeout(),
     run: ({ client, headers }) => {
       prewarms.delete(prepared);
@@ -397,7 +372,6 @@ export const linkEnvironmentSpeechModels = (prepared: PreparedConnection, path: 
   request({
     group: "voice",
     prepared,
-    method: "POST",
     path: (urls) => urls.linkModels(),
     // Hashing several multi-gigabyte files takes longer than an ordinary request.
     timeoutMs: INFERENCE_OR_DOWNLOAD_TIMEOUT_MS,
@@ -408,7 +382,6 @@ export const removeEnvironmentSpeechModel = (prepared: PreparedConnection, model
   request({
     group: "voice",
     prepared,
-    method: "POST",
     path: (urls) => urls.removeModel(),
     run: ({ client, headers }) => {
       prewarms.delete(prepared);
@@ -427,7 +400,6 @@ const prewarmEnvironmentSpeechModel = Effect.fn(
     group: "voice",
     prepared,
     canSend,
-    method: "POST",
     timeoutMs: 2 * 60_000,
     path: (urls) => urls.prepareModel(),
     run: ({ client, headers }) => client.prepareModel({ headers }),
@@ -465,7 +437,6 @@ export const unloadEnvironmentSpeechModel = (prepared: PreparedConnection) =>
   request({
     group: "voice",
     prepared,
-    method: "POST",
     path: (urls) => urls.unloadModel(),
     run: ({ client, headers }) => {
       // A hover still waiting for status or credentials must not undo this unload.
@@ -481,7 +452,6 @@ export const getSpeechSynthesisModels = (
   request({
     group: "voice",
     prepared,
-    method: "GET",
     path: (urls) => urls.synthesisModels({ params: { provider } }),
     run: ({ client, headers }) => client.synthesisModels({ headers, params: { provider } }),
   });
@@ -496,7 +466,6 @@ export const startSpeechSynthesis = (
   return request({
     group: "voice",
     prepared,
-    method: "POST",
     timeoutMs: 130_000,
     path: (urls) => {
       endpoint = urls.startSynthesis({ params: { provider } });
@@ -531,36 +500,16 @@ export const getSpeechSynthesisTimings = (
   return request({
     group: "voice",
     prepared,
-    method: "POST",
     path: (urls) => urls.synthesisTimings(),
     run: ({ client, headers }) => client.synthesisTimings({ headers, payload }),
   });
 };
-
-/** Words for formulas, read by the environment for clients that cannot run Speech Rule Engine. */
-export const speakSpeechMath = (
-  prepared: PreparedConnection,
-  formulas: ReadonlyArray<{ readonly tex: string; readonly display: boolean }>,
-  language: string,
-) =>
-  request({
-    group: "voice",
-    prepared,
-    method: "POST",
-    path: (urls) => urls.speakMath(),
-    run: ({ client, headers }) =>
-      client.speakMath({
-        headers,
-        payload: { formulas: formulas.map(({ tex, display }) => ({ tex, display })), language },
-      }),
-  });
 
 /** Loads the environment's local model ahead of playback; an empty model is its default. */
 export const prepareSpeechSynthesis = (prepared: PreparedConnection, model: string) =>
   request({
     group: "voice",
     prepared,
-    method: "POST",
     path: (urls) => urls.prepareSynthesisModel(),
     timeoutMs: INFERENCE_OR_DOWNLOAD_TIMEOUT_MS,
     run: ({ client, headers }) => client.prepareSynthesisModel({ headers, payload: { model } }),
@@ -574,7 +523,6 @@ export const downloadSpeechSynthesisModel = (prepared: PreparedConnection, model
   request({
     group: "voice",
     prepared,
-    method: "POST",
     path: (urls) => urls.downloadSynthesisModel(),
     timeoutMs: INFERENCE_OR_DOWNLOAD_TIMEOUT_MS,
     run: ({ client, headers }) => client.downloadSynthesisModel({ headers, payload: { modelId } }),
@@ -584,7 +532,6 @@ export const cancelSpeechSynthesisModelDownload = (prepared: PreparedConnection,
   request({
     group: "voice",
     prepared,
-    method: "POST",
     path: (urls) => urls.cancelSynthesisModel(),
     run: ({ client, headers }) => client.cancelSynthesisModel({ headers, payload: { modelId } }),
   });
@@ -593,7 +540,6 @@ export const linkSpeechSynthesisModels = (prepared: PreparedConnection, path: st
   request({
     group: "voice",
     prepared,
-    method: "POST",
     path: (urls) => urls.linkSynthesisModels(),
     // Hashing the model, then fetching the runtime, takes longer than an ordinary request.
     timeoutMs: INFERENCE_OR_DOWNLOAD_TIMEOUT_MS,
@@ -604,7 +550,6 @@ export const removeSpeechSynthesisModel = (prepared: PreparedConnection, modelId
   request({
     group: "voice",
     prepared,
-    method: "POST",
     path: (urls) => urls.removeSynthesisModel(),
     run: ({ client, headers }) => client.removeSynthesisModel({ headers, payload: { modelId } }),
   });

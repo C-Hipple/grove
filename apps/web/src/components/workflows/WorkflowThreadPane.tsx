@@ -1,4 +1,4 @@
-import { type EnvironmentId, type ScopedThreadRef } from "@t3tools/contracts";
+import type { ScopedThreadRef } from "@t3tools/contracts";
 import { useNavigate } from "@tanstack/react-router";
 import { useGT } from "gt-react";
 
@@ -6,62 +6,24 @@ import { ComposerHandleContext } from "../../composerHandleContext";
 import type { SideChatParentPanel } from "../../lib/sideChatPane";
 import { useQuietThreadShell } from "../../state/entities";
 import { useEnvironmentShellHasSnapshot } from "../../state/shell";
-import { linkedThreadRouteParams, linkedThreadSurface } from "../../linkedThreadSurface";
 import { useThreadPopout } from "../../threadPopoutStore";
 import { buildThreadRouteParams } from "../../threadRoutes";
 import ChatView from "../ChatView";
 import { PoppedOutThreadState } from "../ThreadPopoutHost";
 import { BackgroundThreadContext } from "../chat/backgroundThread";
-import { LinkedThread } from "../chat/LinkedThreadPane";
-import { useWorkflowThreadOpen } from "./useWorkflowThreadOpen";
-
-/** Opens the thread as a full thread view; `linked` reads it through `viaEnvironmentId`. */
-function useOpenThreadPage(): (
-  threadRef: ScopedThreadRef,
-  viaEnvironmentId?: EnvironmentId,
-) => void {
-  const navigate = useNavigate();
-  return (threadRef, viaEnvironmentId) =>
-    void (viaEnvironmentId === undefined
-      ? navigate({ to: "/$environmentId/$threadId", params: buildThreadRouteParams(threadRef) })
-      : navigate({
-          to: "/linked/$viaEnvironmentId/$linkedEnvironmentId/$linkedThreadId",
-          params: linkedThreadRouteParams({ viaEnvironmentId, ...threadRef }),
-        }));
-}
 
 /**
  * An agent step's thread beside its run: the same chat as anywhere, composer included, so a
  * person can read what the agent did and talk to it without leaving the run.
  */
-export default function WorkflowThreadPane({
-  viaEnvironmentId,
-  threadRef,
-}: {
-  /** The environment running the workflow. */
-  readonly viaEnvironmentId: EnvironmentId;
-  readonly threadRef: ScopedThreadRef;
-}) {
-  const threadOpen = useWorkflowThreadOpen(viaEnvironmentId, threadRef.environmentId);
-  if (threadOpen.open === "linked" && threadOpen.label !== null) {
-    const surface = linkedThreadSurface({
-      viaEnvironmentId,
-      ...threadRef,
-      label: threadOpen.label,
-      title: null,
-    });
-    return <LinkedThread key={surface.id} panelRef={null} surface={surface} visible />;
-  }
-  return <ConnectedWorkflowThreadPane threadRef={threadRef} />;
-}
-
-function ConnectedWorkflowThreadPane({ threadRef }: { readonly threadRef: ScopedThreadRef }) {
+export default function WorkflowThreadPane({ threadRef }: { readonly threadRef: ScopedThreadRef }) {
   const gt = useGT();
-  const openThreadPage = useOpenThreadPage();
+  const navigate = useNavigate();
   const shell = useQuietThreadShell(threadRef);
   const snapshotLoaded = useEnvironmentShellHasSnapshot(threadRef.environmentId);
   const poppedOut = useThreadPopout(threadRef) !== undefined;
-  const openFull = () => openThreadPage(threadRef);
+  const openFull = () =>
+    void navigate({ to: "/$environmentId/$threadId", params: buildThreadRouteParams(threadRef) });
   // The diff panel and the terminal drawer belong to the full thread view, so both lead there.
   const panel: SideChatParentPanel = {
     hostRef: threadRef,

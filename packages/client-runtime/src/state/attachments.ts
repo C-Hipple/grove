@@ -1,6 +1,5 @@
 import {
   PROVIDER_SEND_TURN_MAX_DIRECT_FILE_BYTES,
-  PROVIDER_SEND_TURN_MAX_FILE_BYTES,
   WS_METHODS,
   type AttachmentCreateUploadUrlInput,
   type AttachmentCreateUploadUrlResult,
@@ -16,7 +15,6 @@ import type { M } from "gt-i18n";
 import type { AsyncResult, Atom, AtomRegistry } from "effect/reactivity";
 
 import type { EnvironmentRegistry } from "../connection/registry.ts";
-import { createCheckHttpOriginCommand } from "./connections.ts";
 import {
   createEnvironmentRpcCommand,
   awaitAtomResult,
@@ -36,7 +34,6 @@ export function createAttachmentEnvironmentAtoms<R, E>(
       label: "environment-command:attachments:delete",
       tag: WS_METHODS.attachmentsDelete,
     }),
-    checkHttpOrigin: createCheckHttpOriginCommand(runtime),
   };
 }
 
@@ -45,7 +42,7 @@ export function createAttachmentEnvironmentAtoms<R, E>(
  * lookup. A structural `_tag` check rather than a schema check: the squashed cause of a failed
  * RPC is not guaranteed to be a decoded error class instance, only a tagged value.
  */
-export function isAssetAttachmentNotFoundFailure(error: unknown): boolean {
+function isAssetAttachmentNotFoundFailure(error: unknown): boolean {
   return (
     typeof error === "object" &&
     error !== null &&
@@ -205,20 +202,7 @@ export function runAttachmentUploadCycle<E, RE, TE>(input: {
  * files the send would then refuse.
  */
 export function clampFileAttachmentUploadBytes(advertisedMaxUploadBytes: number): number {
-  return Math.min(advertisedMaxUploadBytes, PROVIDER_SEND_TURN_MAX_FILE_BYTES);
-}
-
-/**
- * A server offers more than the usual cap to a client on a direct route. A client takes the
- * offer only when it can stream the file and its own route is direct.
- */
-export function directFileAttachmentUploadBytes(
-  advertisedMaxUploadBytes: number,
-  directRoute: boolean,
-): number {
-  return directRoute
-    ? Math.min(advertisedMaxUploadBytes, PROVIDER_SEND_TURN_MAX_DIRECT_FILE_BYTES)
-    : clampFileAttachmentUploadBytes(advertisedMaxUploadBytes);
+  return Math.min(advertisedMaxUploadBytes, PROVIDER_SEND_TURN_MAX_DIRECT_FILE_BYTES);
 }
 
 const megabyteFormats = new Map<string | undefined, Intl.NumberFormat>();

@@ -11,14 +11,14 @@ T3 Code negotiates ACP v2 preview when supported and falls back to ACP v1 automa
 
 ## Installation and updates
 
-Registry agents run on your T3 Code server (including when accessed remotely) and install under `<t3-home>/tools/<agent-id>/<version>/` with SHA-256 verification when provided. T3 Code checks for Registry updates in the background and installs them on the next provider refresh. Set **Executable override** to use your own local binary instead.
+Registry agents install under `<t3-home>/tools/<agent-id>/<version>/` with SHA-256 verification when provided. T3 Code checks for Registry updates in the background and installs them on the next provider refresh. Set **Executable override** to use your own local binary instead.
 
 ## Sign in
 
 Open the agent's account section in **Settings → Providers** and click **Sign in** (choose an auth method if multiple are offered).
 
 - **Browser sign-in**: Opens the auth URL on your device while the agent runs on the server.
-- **Terminal sign-in**: Runs in an in-app terminal on the server (or uses a response field on mobile).
+- **Terminal sign-in**: Runs in an in-app terminal on the server.
 - **API keys**: Add required variables in the instance's **Environment** settings.
 
 Credentials stay in the agent's own store; changing a shared login stops running threads for that agent on the server while keeping history.

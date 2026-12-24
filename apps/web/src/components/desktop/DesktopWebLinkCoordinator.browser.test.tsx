@@ -13,9 +13,6 @@ const state = vi.hoisted(() => ({
   openLink: vi.fn(async () => undefined),
   navigate: vi.fn(async (): Promise<void> => undefined),
   openScratchProject: vi.fn(async () => null),
-  confirm: vi.fn(async (_message: string) => true),
-  connectPairing: vi.fn(async (_input: { pairingUrl: string }) => ({ _tag: "Success" })),
-  localEnvironmentDisabled: false,
 }));
 
 // One connected primary environment that can read pull requests. Its project list and
@@ -32,17 +29,11 @@ vi.mock(import("@tanstack/react-router"), async (original) => ({
 vi.mock(import("../../state/environments"), async (original) => ({
   ...(await original()),
   usePrimaryEnvironmentId: () => "local" as EnvironmentId,
-  usePrimaryEnvironment: (() =>
-    state.localEnvironmentDisabled
-      ? null
-      : {
-          environmentId: "local",
-          connection: { phase: "connected" },
-          serverConfig: {},
-        }) as never,
-}));
-vi.mock(import("../../localEnvironment"), () => ({
-  isLocalEnvironmentDisabled: () => state.localEnvironmentDisabled,
+  usePrimaryEnvironment: (() => ({
+    environmentId: "local",
+    connection: { phase: "connected" },
+    serverConfig: {},
+  })) as never,
 }));
 vi.mock(import("../../state/server"), async (original) => {
   const { Atom } = await import("effect/reactivity");
@@ -81,24 +72,6 @@ vi.mock("../../state/use-atom-query-runner", () => ({
   useAtomQueryRunner: () => state.preview,
 }));
 vi.mock("../../browser/useOpenLink", () => ({ useOpenLink: () => state.openLink }));
-vi.mock(import("../../confirmDialog"), async (original) => ({
-  ...(await original()),
-  requestConfirmDialog: state.confirm,
-}));
-vi.mock(import("../../connection/onboarding"), async (original) => ({
-  ...(await original()),
-  connectPairing: "connectPairing" as never,
-}));
-vi.mock(import("../../state/use-atom-command"), async (original) => {
-  const actual = await original();
-  return {
-    ...actual,
-    useAtomCommand: ((command: unknown, options: never) =>
-      command === "connectPairing"
-        ? state.connectPairing
-        : actual.useAtomCommand(command as never, options)) as never,
-  };
-});
 
 import { AppAtomRegistryProvider, appAtomRegistry } from "../../rpc/atomRegistry";
 import { allReachableShellsLiveAtom } from "../../state/shell";
@@ -138,13 +111,8 @@ const pullRequestView = {
   },
 };
 
-const pairingUrl = "https://vps.example.com/pair#token=ABC123";
-const pairLink = `t3code://pair?pairingUrl=${encodeURIComponent(pairingUrl)}`;
-
 function setup() {
   vi.clearAllMocks();
-  state.confirm.mockResolvedValue(true);
-  state.localEnvironmentDisabled = false;
   state.projects = [];
   state.routeParams = {};
   state.preview
@@ -246,33 +214,8 @@ it.each([["github.com", "pull/9339/commits"]])(
 
 it("starts a webpage's browser thread on the backend of the thread on screen", async () => {
   setup();
-  state.routeParams = { environmentId: "vps", threadId: "remote-thread" };
+  state.routeParams = { environmentId: "wsl", threadId: "wsl-thread" };
   await using _coordinator = await mount("https://example.com/docs");
   await vi.waitFor(() => expect(state.openScratchProject).toHaveBeenCalled());
-  expect(state.openScratchProject).toHaveBeenCalledExactlyOnceWith("vps", expect.any(String));
-});
-
-it("adds the backend from a pairing link after the user confirms its host", async () => {
-  setup();
-  await using _coordinator = await mount(pairLink);
-  await vi.waitFor(() =>
-    expect(state.connectPairing).toHaveBeenCalledExactlyOnceWith({ pairingUrl }),
-  );
-  expect(state.confirm).toHaveBeenCalledExactlyOnceWith(
-    "Add the backend at https://vps.example.com?",
-  );
-  expect(state.navigate).not.toHaveBeenCalled();
-});
-
-it("does not spend the pairing token when the user declines", async () => {
-  setup();
-  const otherPairingUrl = "https://other.example.com/pair#token=XYZ789";
-  state.confirm.mockResolvedValueOnce(false);
-  await using _coordinator = await mount(
-    pairLink,
-    `t3code://pair?pairingUrl=${encodeURIComponent(otherPairingUrl)}`,
-  );
-  await vi.waitFor(() => expect(state.connectPairing).toHaveBeenCalled());
-  expect(state.confirm).toHaveBeenCalledTimes(2);
-  expect(state.connectPairing).toHaveBeenCalledExactlyOnceWith({ pairingUrl: otherPairingUrl });
+  expect(state.openScratchProject).toHaveBeenCalledExactlyOnceWith("wsl", expect.any(String));
 });

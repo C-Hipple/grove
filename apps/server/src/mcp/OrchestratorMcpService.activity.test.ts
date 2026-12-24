@@ -34,7 +34,7 @@ import * as TestClock from "effect/testing/TestClock";
 import * as McpToolkitSupport from "../../testkit/McpToolkitSupport.ts";
 import * as Orchestrator from "../orchestration-v2/Orchestrator.ts";
 import * as ThreadManagementService from "../orchestration-v2/ThreadManagementService.ts";
-import { descriptorOf } from "../peer/PeerLinks.testkit.ts";
+import { descriptorOf } from "../environment/ServerEnvironment.testkit.ts";
 import * as ScheduledTaskService from "../scheduledTasks/ScheduledTaskService.ts";
 import type * as McpInvocationContext from "./McpInvocationContext.ts";
 import { idleThreadProjection, liveThreadShell } from "./McpToolAccess.testkit.ts";
@@ -507,7 +507,7 @@ it.layer(layerBase)("OrchestratorMcpService activity", (it) => {
           });
           expect(laterPage.thread.pullRequests).toBeUndefined();
           expect(laterPage.thread.pullRequestCount).toBe(8);
-          // A read from past the tail is the newest page, which a linked environment asks for.
+          // A read from past the tail is the newest page,.
           const newestPage = yield* service.readThread(makeScope(), {
             threadId: parentThreadId,
             beforePosition: Number.MAX_SAFE_INTEGER,
@@ -860,7 +860,7 @@ it.layer(layerBase)("OrchestratorMcpService activity", (it) => {
           maxCharsPerItem: 1_500,
         };
         const result = yield* service.readThread(makeScope(), read);
-        // An outside MCP client, such as claude.ai, reads without a thread or a link.
+        // An outside MCP client, such as Claude Code in a terminal, reads without a thread.
         const outside = yield* service.readThread(
           {
             ...makeScope(),
@@ -870,25 +870,11 @@ it.layer(layerBase)("OrchestratorMcpService activity", (it) => {
           read,
         );
         const fromStart = yield* service.readThread(makeScope(), { ...read, afterPosition: -1 });
-        const linked = yield* service.readThread(
-          {
-            ...makeScope(),
-            thread: undefined,
-            client: {
-              sessionId: "laptop",
-              label: "T3 Code · laptop",
-              access: "auto",
-              linked: true,
-            },
-          },
-          read,
-        );
 
         expect(pageOptions).toEqual([
           { beforePosition: Number.POSITIVE_INFINITY, limit: 100, view: "activity" },
           { beforePosition: Number.POSITIVE_INFINITY, limit: 100, view: "activity" },
           { afterPosition: -1, limit: 100, view: "activity" },
-          { beforePosition: Number.POSITIVE_INFINITY, limit: 100, view: "activity" },
         ]);
         // Claude Code saves results over ~50k chars of this JSON to a file instead of showing them.
         expect(JSON.stringify(result).length).toBeLessThan(31_000);
@@ -903,9 +889,6 @@ it.layer(layerBase)("OrchestratorMcpService activity", (it) => {
         expect(fromStart.items[0]?.position).toBe(0);
         expect(fromStart.hasMore).toBe(true);
         expect(fromStart.nextPosition).toBe(fromStart.items.at(-1)?.position);
-        expect(linked.items.at(-1)?.position).toBe(99);
-        expect(linked.earlierPosition).toBe(linked.items[0]?.position);
-        expect(linked.hasMore).toBe(false);
       }).pipe(Effect.provide(layer));
     }),
   );

@@ -84,8 +84,6 @@ export const environmentThreadShells = createEnvironmentThreadShellAtoms({
   catalogValueAtom: environmentCatalog.catalogValueAtom,
   connectionPhaseAtom: environmentPresentations.connectionPhaseAtom,
   snapshotAtom: threadEnvironment.snapshotAtom,
-  shellStateAtom: environmentShell.stateValueAtom,
-  threadFamilyAtom: threadFamilies.familyAtom,
   hiddenThreadTagsAtom: serverEnvironment.hiddenThreadTagsAtom,
   threadGroupsEnabledAtom: serverEnvironment.threadGroupsEnabledAtom,
 });
@@ -144,8 +142,7 @@ function isDetailDone<E>(result: AsyncResult.AsyncResult<EnvironmentThreadState,
 
 /**
  * Keep-alive only targets desktop-managed local backends (primary and local WSL):
- * local loopback streams preserve instant thread switches without burning wire
- * bandwidth on remote, relay, or SSH-tunnel environments.
+ * their loopback streams make thread switches instant at no real wire cost.
  */
 export function localKeepAliveEnvironmentIds(
   catalog: EnvironmentCatalogState,

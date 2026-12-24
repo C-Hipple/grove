@@ -179,7 +179,7 @@ describe("collectChannelSwitchTargets", () => {
     ]);
     expect(targets.every((target) => target.targetDatabaseMigration === 69)).toBe(true);
     expect(skipped.map((entry) => [entry.label, entry.reason])).toEqual([
-      ["newer-service", "run `t3 update --channel stable --allow-downgrade` there"],
+      ["newer-service", "its background service cannot move to an older version"],
       [
         "new-service",
         "its database has changes 0.1.3 does not support yet; stay on Nightly until Stable has them",
@@ -243,7 +243,7 @@ describe("localSwitchBlockReason", () => {
     const nightly = "0.1.4-nightly.20261027.3796";
 
     const windows = { connected: true, databaseMigration: 69 };
-    expect(localSwitchBlockReason(nightly, stable, [windows], 1, true)).toBeNull();
+    expect(localSwitchBlockReason(nightly, stable, [windows], 1)).toBeNull();
     // A WSL server's newer migration blocks the reinstall that would restart it.
     expect(
       localSwitchBlockReason(
@@ -251,31 +251,23 @@ describe("localSwitchBlockReason", () => {
         stable,
         [windows, { connected: true, databaseMigration: 72 }],
         2,
-        true,
       ),
     ).toContain("does not support yet");
     // A WSL backend still starting has no client entry, so its database is unchecked.
-    expect(localSwitchBlockReason(nightly, stable, [windows], 2, true)).toBe(
+    expect(localSwitchBlockReason(nightly, stable, [windows], 2)).toBe(
       "This app cannot switch: its server is not connected, so its database cannot be checked.",
     );
     // A cached head from a disconnected server proves nothing.
     expect(
-      localSwitchBlockReason(
-        nightly,
-        stable,
-        [{ connected: false, databaseMigration: 69 }],
-        1,
-        true,
-      ),
+      localSwitchBlockReason(nightly, stable, [{ connected: false, databaseMigration: 69 }], 1),
     ).toBe(
       "This app cannot switch: its server is not connected, so its database cannot be checked.",
     );
-    expect(localSwitchBlockReason("0.1.3", stable, [], 1, true)).toBeNull();
-    // A primary backend still starting has no entry or bootstrap yet, unless Local environment is off.
-    expect(localSwitchBlockReason(nightly, stable, [], 0, true)).toBe(
+    expect(localSwitchBlockReason("0.1.3", stable, [], 1)).toBeNull();
+    // A primary backend still starting has no entry or bootstrap yet.
+    expect(localSwitchBlockReason(nightly, stable, [], 0)).toBe(
       "This app cannot switch: its server is not connected, so its database cannot be checked.",
     );
-    expect(localSwitchBlockReason(nightly, stable, [], 0, false)).toBeNull();
   });
 });
 

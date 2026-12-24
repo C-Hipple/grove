@@ -37,7 +37,7 @@ const question = (runId: string, minute: number): WorkflowQuestion => ({
   name: "triage",
   request: { title: `${runId}: bug or intended?`, choices: ["Bug", "Intended"] },
   askedAt: at(minute),
-  thread: null,
+  threadId: null,
 });
 
 const state = vi.hoisted(() => ({
@@ -141,10 +141,6 @@ vi.mock("./WorkflowThreadPane", () => ({
   default: () => null,
   WorkflowThreadTabLabel: () => "Agent",
   useOpenThreadPage: () => vi.fn(),
-}));
-vi.mock(import("../../state/peerLinks"), async (original) => ({
-  ...(await original()),
-  useLinkedEnvironments: (() => new Map()) as never,
 }));
 vi.mock(import("../../state/environments"), async (original) => ({
   ...(await original()),

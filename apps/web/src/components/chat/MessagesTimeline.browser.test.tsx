@@ -27,6 +27,7 @@ import {
   useState,
   type ComponentProps,
   type ReactElement,
+  useSyncExternalStore,
 } from "react";
 import { createPortal } from "react-dom";
 import * as DateTime from "effect/DateTime";
@@ -65,7 +66,12 @@ const environmentQuery = vi.hoisted(() => ({
   data: null as unknown,
   titles: null as Atom.Atom<AsyncResult.AsyncResult<Record<ThreadId, string>, never>> | null,
   titleEnvironments: [] as EnvironmentId[],
+  listeners: new Set<() => void>(),
 }));
+const subscribeToEnvironmentQuery = (listener: () => void) => {
+  environmentQuery.listeners.add(listener);
+  return () => environmentQuery.listeners.delete(listener);
+};
 vi.mock(import("~/state/orchestration"), async (original) => {
   const actual = await original();
   return {
@@ -100,16 +106,30 @@ vi.mock(import("~/state/presentation"), async (original) => {
 });
 vi.mock(import("~/state/query"), async (original) => ({
   ...(await original()),
-  useEnvironmentQuery: (() => ({
-    data: environmentQuery.data,
-    dataUpdatedAt: 0,
-    error: environmentQuery.error,
-    failure: null,
-    isPending: false,
-    isSuccess: false,
-    refresh: () => {},
-  })) as never,
+  useEnvironmentQuery: (() => {
+    const data = useSyncExternalStore(subscribeToEnvironmentQuery, () => environmentQuery.data);
+    return {
+      data,
+      dataUpdatedAt: 0,
+      error: environmentQuery.error,
+      failure: null,
+      isPending: false,
+      isSuccess: false,
+      refresh: () => {},
+    };
+  }) as never,
 }));
+
+const commandOutput = vi.hoisted(() => ({ streaming: false }));
+vi.mock(import("./CommandOutputPanel"), async (original) => {
+  const actual = await original();
+  return {
+    ...actual,
+    useCommandOutputStreaming: ((environmentId) =>
+      actual.useCommandOutputStreaming(environmentId) ||
+      commandOutput.streaming) as typeof actual.useCommandOutputStreaming,
+  };
+});
 
 const stubbedAsset = vi.hoisted(() => ({ url: "", failed: false }));
 vi.mock(import("~/assets/assetUrls"), async (original) => {
@@ -407,70 +427,57 @@ describe("MessagesTimeline work rows", () => {
     expect(Math.max(...shortfalls)).toBeLessThanOrEqual(1);
   });
 
-  it.each([
-    { targetEnvironment: ENVIRONMENT_ID, href: `/${ENVIRONMENT_ID}/older-thread`, refresh: true },
-    {
-      targetEnvironment: "linked-machine",
-      href: `/linked/${ENVIRONMENT_ID}/linked-machine/older-thread`,
-      refresh: false,
-    },
-  ])(
-    "links a thread read using its recorded title and environment",
-    async ({ targetEnvironment, href, refresh }) => {
-      setup();
-      const titles = Atom.make<AsyncResult.AsyncResult<Record<ThreadId, string>, never>>(
-        AsyncResult.initial(),
-      );
-      const registry = AtomRegistry.make();
-      using _registry = { [Symbol.dispose]: () => registry.dispose() };
-      environmentQuery.titles = titles;
-      environmentQuery.titleEnvironments = [];
-      onTestFinished(() => {
-        environmentQuery.titles = null;
-      });
-      const projectedItem = v2Item("dynamic_tool", {
-        runId: null,
-        toolName: "mcp__t3-code__t3_thread_read",
-        input: { threadId: "older-thread" },
-        output: {
-          thread: {
-            threadId: "older-thread",
-            title: "Recorded title",
-            link: `[Recorded title](t3-thread://v2/${targetEnvironment}/older-thread)`,
-          },
+  it("links a thread read using its recorded title until the current one loads", async () => {
+    setup();
+    const titles = Atom.make<AsyncResult.AsyncResult<Record<ThreadId, string>, never>>(
+      AsyncResult.initial(),
+    );
+    const registry = AtomRegistry.make();
+    using _registry = { [Symbol.dispose]: () => registry.dispose() };
+    environmentQuery.titles = titles;
+    environmentQuery.titleEnvironments = [];
+    onTestFinished(() => {
+      environmentQuery.titles = null;
+    });
+    const projectedItem = v2Item("dynamic_tool", {
+      runId: null,
+      toolName: "mcp__t3-code__t3_thread_read",
+      input: { threadId: "older-thread" },
+      output: {
+        thread: {
+          threadId: "older-thread",
+          title: "Recorded title",
+          link: `[Recorded title](t3-thread://v2/${ENVIRONMENT_ID}/older-thread)`,
         },
-        outputOmitted: true,
-        updatedAt: DateTime.makeUnsafe(CREATED_AT),
-      });
-      const entries = deriveTimelineEntriesFromVisibleTurnItems({
-        visibleTurnItems: [projectedItem],
-        optimisticMessages: [],
-      });
-      const props = baseProps();
-      await using screen = await renderElement(
-        <RegistryContext value={registry}>
-          <MessagesTimeline {...props} timelineEntries={entries} />
-        </RegistryContext>,
-      );
-      await expect
-        .element(screen.getByRole("link", { name: "Recorded title" }))
-        .toHaveAttribute("href", href);
-      if (refresh) {
-        expect(new Set(environmentQuery.titleEnvironments)).toEqual(new Set([targetEnvironment]));
-        await act(() =>
-          registry.set(
-            titles,
-            AsyncResult.success({ [ThreadId.make("older-thread")]: "Current title" }),
-          ),
-        );
-        await expect
-          .element(screen.getByRole("link", { name: "Current title" }))
-          .toHaveAttribute("href", href);
-      } else {
-        expect(environmentQuery.titleEnvironments).toEqual([]);
-      }
-    },
-  );
+      },
+      outputOmitted: true,
+      updatedAt: DateTime.makeUnsafe(CREATED_AT),
+    });
+    const entries = deriveTimelineEntriesFromVisibleTurnItems({
+      visibleTurnItems: [projectedItem],
+      optimisticMessages: [],
+    });
+    const props = baseProps();
+    await using screen = await renderElement(
+      <RegistryContext value={registry}>
+        <MessagesTimeline {...props} timelineEntries={entries} />
+      </RegistryContext>,
+    );
+    const href = `/${ENVIRONMENT_ID}/older-thread`;
+    await expect
+      .element(screen.getByRole("link", { name: "Recorded title" }))
+      .toHaveAttribute("href", href);
+    expect(new Set(environmentQuery.titleEnvironments)).toEqual(new Set([ENVIRONMENT_ID]));
+    await act(() =>
+      registry.set(
+        titles,
+        AsyncResult.success({ [ThreadId.make("older-thread")]: "Current title" }),
+      ),
+    );
+    await expect
+      .element(screen.getByRole("link", { name: "Current title" }))
+      .toHaveAttribute("href", href);
+  });
 
   it("keeps following a streaming turn after a heading is expanded at the bottom", async () => {
     const props = { ...baseProps(), isWorking: true };
@@ -1219,10 +1226,10 @@ describe("MessagesTimeline messages", () => {
       ),
     );
     const projectedItem = makeStreamingTimelineFixture().visibleTurnItems[1]!;
-    const source = {
-      detail: () => Atom.make(AsyncResult.initial()),
-      commandOutput: () => Atom.make(AsyncResult.initial()),
-    };
+    commandOutput.streaming = !inline;
+    onTestFinished(() => {
+      commandOutput.streaming = false;
+    });
     let routeThreadKey = props.routeThreadKey;
     const timeline = () => (
       <MessagesTimeline
@@ -1230,14 +1237,6 @@ describe("MessagesTimeline messages", () => {
         routeThreadKey={routeThreadKey}
         liveFollowEnabled={mode === "at-end"}
         isWorking={mode === "at-end"}
-        {...(inline
-          ? {}
-          : {
-              turnItemSource: {
-                detail: () => source.detail(),
-                commandOutput: () => source.commandOutput(),
-              },
-            })}
         contentInsetEndAdjustment={composerOverlayHeight}
         timelineEntries={[
           ...tallEntries.slice(0, 6),
@@ -1389,11 +1388,13 @@ describe("MessagesTimeline messages", () => {
     await click(header());
     if (!inline && mode !== "grouped-end") {
       await vi.waitFor(() => expect(screen.text()).toContain("Loading output"));
-      environmentQuery.data = {
-        output: { text: `${"output line\n".repeat(20)}TOOL_INPUT_END`, truncated: false },
-        running: false,
-      };
-      await screen.rerender(timeline());
+      await act(() => {
+        environmentQuery.data = {
+          output: { text: `${"output line\n".repeat(20)}TOOL_INPUT_END`, truncated: false },
+          running: false,
+        };
+        for (const listener of environmentQuery.listeners) listener();
+      });
     }
     await vi.waitFor(() => {
       expect(screen.text()).toContain("TOOL_INPUT_END");
@@ -1623,22 +1624,7 @@ describe("MessagesTimeline agent messages", () => {
     setup();
     const onOpenThread = vi.fn();
     await using screen = await renderTimeline(
-      [
-        message(AGENT_MESSAGE, { createdBy: "agent", senderThreadId: SENDER_THREAD_ID }),
-        // Sent from a linked environment this client does not reach.
-        message(
-          "Linked review finished",
-          {
-            createdBy: "agent",
-            linkedSender: {
-              environmentId: EnvironmentId.make("environment-linked"),
-              threadId: SENDER_THREAD_ID,
-              title: "Release lead",
-            },
-          },
-          "message-linked",
-        ),
-      ],
+      [message(AGENT_MESSAGE, { createdBy: "agent", senderThreadId: SENDER_THREAD_ID })],
       { onOpenThread },
     );
     const row = screen.button(/^Agent/);
@@ -1654,10 +1640,6 @@ describe("MessagesTimeline agent messages", () => {
 
     await click(screen.button(/^Agent/));
     expect(screen.text()).not.toContain("drops the index");
-
-    // The linked sender shows the title it sent, and its thread cannot be opened from here.
-    await click(screen.button(/^Release lead/));
-    expect(screen.buttons("Open thread")).toHaveLength(0);
   });
 
   it("reveals a find match inside a folded agent message", async () => {

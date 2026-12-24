@@ -8,7 +8,6 @@ import { part, plural, T, useGT, useMessages, Var } from "gt-react";
 import { findRevealRef } from "./markdownFindContext";
 import {
   type EnvironmentId,
-  isThreadMoveMessage,
   type MessageId,
   type ScheduledTaskId,
   ThreadId,
@@ -20,8 +19,6 @@ import {
 } from "@t3tools/client-runtime/user-message";
 import { Link } from "@tanstack/react-router";
 import { useQuietThreadShellSelector } from "../../state/entities";
-import { useEnvironment, useEnvironmentMachines } from "../../state/environments";
-import { EnvironmentMachineIcon } from "../EnvironmentMachineIcon";
 import { useEnvironmentQuery } from "../../state/query";
 import { serverEnvironment } from "../../state/server";
 import { replaceComposerContextReferences } from "@t3tools/shared/composerContextReferences";
@@ -39,20 +36,17 @@ import {
 } from "../../types";
 import ChatMarkdown from "../ChatMarkdown";
 import {
-  ArrowRightIcon,
   CalendarClockIcon,
   ChevronDownIcon,
   DownloadIcon,
   EyeIcon,
   type LucideIcon,
   MessagesSquareIcon,
-  MonitorUpIcon,
   Redo2Icon,
   PencilIcon,
   LinkIcon,
 } from "lucide-react";
 import { Button, InlineButton } from "../ui/button";
-import { TimelineSystemDivider } from "./TimelineSystemDivider";
 import { FreshSessionRow, useModelSwitchNote } from "./V2LifecycleRow";
 import { useAssetUrlRefresh, useAssetUrls, useAssetUrlState } from "../../assets/assetUrls";
 import { AttachmentImage } from "../media/AttachmentImage";
@@ -66,7 +60,6 @@ import {
   SNAP_SHOT_ATTACHMENT_FRAME_CLASS,
   SnapShotAttachmentDetails,
 } from "./SnapShotAttachmentDetails";
-import { GuestMessageName, guestBubbleClassName } from "./guestMessageStyle";
 import { MessageCopyButton } from "./MessageCopyButton";
 import { promptLinkFor } from "../promptLinks/copyPromptLink";
 import { PierreEntryIcon } from "./PierreEntryIcon";
@@ -100,7 +93,6 @@ import { TimelineRowCtx, TimelineRowActivityCtx, type TimelineRow } from "./time
 import {
   MESSAGE_HEADING_LEVEL,
   MessageAuthorHeading,
-  OwnerMessageAuthorContext,
   TimelineRowTimestamp,
 } from "./TimelineRowParts";
 import { pastedSecretReferenceFiles } from "@t3tools/client-runtime/secret-request";
@@ -402,11 +394,6 @@ export function UserMessageRow({ row }: { row: Extract<TimelineRow, { kind: "mes
           ctx.onOpenThread(ThreadId.make(threadId), undefined, intent)
         }
       />
-    ) : isThreadMoveMessage(row.message) ? (
-      <ThreadMovedRow
-        fromEnvironmentId={row.message.linkedSender?.environmentId ?? null}
-        toEnvironmentId={ctx.activeThreadEnvironmentId}
-      />
     ) : null;
   return (
     <>
@@ -422,48 +409,6 @@ export function UserMessageRow({ row }: { row: Extract<TimelineRow, { kind: "mes
         <UserTimelineRow row={row} note={note} />
       )}
     </>
-  );
-}
-
-/**
- * Where a thread that moved from another machine picks up; what is above it happened there.
- * Drawn as a context handoff is, with the two machines in place of the two models.
- */
-function ThreadMovedRow(props: {
-  readonly fromEnvironmentId: EnvironmentId | null;
-  readonly toEnvironmentId: EnvironmentId;
-}) {
-  const gt = useGT();
-  const machines = useEnvironmentMachines();
-  const from = useEnvironment(props.fromEnvironmentId);
-  const to = useEnvironment(props.toEnvironmentId);
-  const endpoint = (environment: NonNullable<typeof from>) => (
-    <span className="inline-flex min-w-0 items-center gap-1.5">
-      <EnvironmentMachineIcon
-        kind={machines.get(environment.environmentId) ?? "server"}
-        className="size-3 shrink-0"
-      />
-      <span className="truncate font-medium">{environment.label}</span>
-    </span>
-  );
-  const arrives = to !== null && to.environmentId !== from?.environmentId ? to : null;
-  return (
-    <TimelineSystemDivider
-      icon={MonitorUpIcon}
-      // A read-only view has no environment of its own to name as the destination.
-      label={from !== null && arrives === null ? gt`Thread moved from` : gt`Thread moved`}
-      detail={
-        <span className="inline-flex min-w-0 flex-wrap items-center gap-1.5">
-          {from === null ? gt`from another machine` : endpoint(from)}
-          {arrives !== null ? (
-            <>
-              <ArrowRightIcon aria-hidden="true" className="size-3 shrink-0" />
-              {endpoint(arrives)}
-            </>
-          ) : null}
-        </span>
-      }
-    />
   );
 }
 
@@ -649,12 +594,10 @@ function UserTimelineRow({
   const m = useMessages();
   const { onImageExpand, onFileOpen } = ctx;
   const coarsePointer = useMediaQuery({ pointer: "coarse" });
-  // A linked environment's agent sent it from a thread there.
   const senderRef =
-    row.message.linkedSender ??
-    (row.message.senderThreadId === undefined
+    row.message.senderThreadId === undefined
       ? null
-      : scopeThreadRef(ctx.activeThreadEnvironmentId, row.message.senderThreadId));
+      : scopeThreadRef(ctx.activeThreadEnvironmentId, row.message.senderThreadId);
   const resources = selectMessageImageResources(row.message.attachments);
   const previewUrls = useAssetUrls(ctx.activeThreadEnvironmentId, resources);
   const [projectPreviews] = useState(createMessageAttachmentPreviewProjector);
@@ -682,22 +625,17 @@ function UserTimelineRow({
     (attachment) => !isImageAttachment(attachment) && !isFileAttachment(attachment),
   );
   const userMessage = resolveUserMessagePresentation(row.message);
-  const ownerAuthor =
-    use(OwnerMessageAuthorContext) ?? gt({ context: "author of the user's own message" })`You`;
-  const author = userMessage.attribution === "t3code" ? "T3 Code" : ownerAuthor;
+  const author =
+    userMessage.attribution === "t3code"
+      ? "T3 Code"
+      : gt({ context: "author of the user's own message" })`You`;
   // Messages from other agents fold to one line so the user's own messages stay easy to find.
   const folded = userMessage.attribution === "agent";
   const [expanded, setExpanded] = useState(false);
   const revealFoldRef = findRevealRef(() => setExpanded(true));
   const senderShellTitle = useQuietThreadShellSelector(folded ? senderRef : null, selectShellTitle);
-  const senderTitle = senderShellTitle || row.message.linkedSender?.title.trim();
   const senderLabel =
-    senderTitle || gt({ context: "sender of a message from another agent" })`Agent`;
-  // Only an environment this client is connected to can open the sender's thread there.
-  const linkedSenderEnvironment = useEnvironment(row.message.linkedSender?.environmentId ?? null);
-  const canOpenSender =
-    senderRef !== null &&
-    (row.message.linkedSender === undefined || linkedSenderEnvironment !== null);
+    senderShellTitle || gt({ context: "sender of a message from another agent" })`Agent`;
   const resolvedContext = resolveUserMessageContext({ ...row.message, text: userMessage.text });
   const body = splitUserMessageFileQuotes(resolvedContext.text, resolvedContext.records);
   const annotationImages = new Map(
@@ -741,18 +679,13 @@ function UserTimelineRow({
   // Images or videos sent without words show as media, not as a bubble around them.
   const mediaOnly =
     !folded &&
-    userMessage.attribution !== "guest" &&
     resolvedContext.text.trim() === "" &&
     userAudio.length === 0 &&
     unchippedFiles.length === 0 &&
     unknownAttachments.length === 0 &&
     regularImages.length + userVideos.length > 0;
   // Media sent with words sits above the bubble as its own shape, like a chat app.
-  const mediaAboveText =
-    !folded &&
-    userMessage.attribution !== "guest" &&
-    !mediaOnly &&
-    regularImages.length + userVideos.length > 0;
+  const mediaAboveText = !folded && !mediaOnly && regularImages.length + userVideos.length > 0;
   const standaloneMedia = mediaOnly || mediaAboveText;
   // A lone image keeps its own shape; a 4:3 crop hides most of a wide screenshot.
   const loneImage = standaloneMedia && userVideos.length === 0 && regularImages.length === 1;
@@ -770,7 +703,6 @@ function UserTimelineRow({
   // Files sent without words show as cards, not as a bubble around a name chip.
   const fileCardsOnly =
     !folded &&
-    userMessage.attribution !== "guest" &&
     otherUserFiles.length > 0 &&
     regularImages.length + userVideos.length + userAudio.length + unknownAttachments.length === 0 &&
     replaceComposerContextReferences(resolvedContext.text, (reference) =>
@@ -784,7 +716,6 @@ function UserTimelineRow({
     ).trim() === "";
   const audioOnly =
     !folded &&
-    userMessage.attribution !== "guest" &&
     userAudio.length > 0 &&
     regularImages.length + userVideos.length + otherUserFiles.length + unknownAttachments.length ===
       0 &&
@@ -798,12 +729,7 @@ function UserTimelineRow({
         : reference.label,
     ).trim() === "";
   // Files sent with words sit above the bubble as cards, as media does; the words keep their names.
-  const filesAboveText =
-    !folded &&
-    userMessage.attribution !== "guest" &&
-    !fileCardsOnly &&
-    !audioOnly &&
-    otherUserFiles.length > 0;
+  const filesAboveText = !folded && !fileCardsOnly && !audioOnly && otherUserFiles.length > 0;
   const fileCopyMarkdown = (file: ChatFileAttachment) =>
     attachmentReferences.find((reference) => reference.attachmentId === file.id)?.source;
   const plainText = replaceComposerContextReferences(
@@ -1072,7 +998,7 @@ function UserTimelineRow({
         floatActions ? "flex-wrap" : "shrink-0",
       )}
     >
-      {folded && senderRef && canOpenSender ? (
+      {folded && senderRef ? (
         <InlineButton
           onClick={() => ctx.onOpenThread(senderRef.threadId, senderRef.environmentId)}
           tone="muted"
@@ -1146,12 +1072,6 @@ function UserTimelineRow({
           <T>Sent by T3 Code</T>
         </p>
       ) : null}
-      {/* The row's heading already names the guest for screen readers. */}
-      {userMessage.guestName !== undefined ? (
-        <div aria-hidden>
-          <GuestMessageName name={userMessage.guestName} />
-        </div>
-      ) : null}
       {(row.message.inputIntent === "steer" ||
         row.message.inputIntent === "promoted_queued_to_steer") &&
       !row.continuesSteer ? (
@@ -1186,9 +1106,7 @@ function UserTimelineRow({
           (mediaAboveText || filesAboveText || row.groupedWithPrevious) && "rounded-tr-md",
           row.groupedWithNext && "rounded-br-md",
           BUBBLE_CHIP_CLASS_NAME,
-          userMessage.attribution === "guest"
-            ? guestBubbleClassName(false)
-            : !mediaOnly && !fileCardsOnly && !audioOnly && "bg-message",
+          !mediaOnly && !fileCardsOnly && !audioOnly && "bg-message",
           !folded && !mediaOnly && !fileCardsOnly && !audioOnly && "p-3",
           folded && expanded && "w-full",
         )}
@@ -1196,19 +1114,13 @@ function UserTimelineRow({
       >
         {/* Outside the fold so a collapsed message still has a heading to navigate to. */}
         {mediaAboveText || filesAboveText ? null : (
-          <MessageAuthorHeading>
-            {folded
-              ? senderLabel
-              : userMessage.guestName === undefined
-                ? author
-                : gt`${{ name: userMessage.guestName }} (guest)`}
-          </MessageAuthorHeading>
+          <MessageAuthorHeading>{folded ? senderLabel : author}</MessageAuthorHeading>
         )}
         {folded ? (
           <FoldedMessageHeader
             icon={MessagesSquareIcon}
             label={senderLabel}
-            fitLabel={!senderTitle}
+            fitLabel={!senderShellTitle}
             summary={foldSummary}
             expanded={expanded}
             onToggle={() => setExpanded((value) => !value)}

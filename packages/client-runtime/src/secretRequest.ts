@@ -145,10 +145,6 @@ function requestLink(url: string | undefined, links: ReturnType<typeof reasonLin
   return page === null ? null : { href: page.href, host: page.host };
 }
 
-export function secretRequestLink(item: Pick<SecretRequestItem, "url" | "reason">) {
-  return requestLink(item.url, item.url === undefined ? reasonLinks(item.reason) : []);
-}
-
 /** Match normalized destinations, but split at the original spelling in the reason. */
 export function secretRequestReasonParts(item: Pick<SecretRequestItem, "url" | "reason">) {
   const reason = item.reason.trim();

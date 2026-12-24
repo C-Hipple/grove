@@ -29,16 +29,8 @@ import {
   localizeServerSelfUpdateError,
   resolveServerUpdateProgressResult,
 } from "../state/server.ts";
-import * as RelayEnvironmentDiscovery from "../relay/discovery.ts";
 import * as ConnectionResolver from "./resolver.ts";
 import * as EnvironmentRegistry from "./registry.ts";
-import {
-  connectionRoutes,
-  hasRelayRoute,
-  routeEntry,
-  routeHttpBaseUrl,
-  usableRoutes,
-} from "./routes.ts";
 
 // A v1 host restarting into v2 runs migrations before its descriptor answers again.
 const OUTDATED_HOST_RESTART_TIMEOUT = Duration.minutes(4);
@@ -64,15 +56,8 @@ const reachOutdatedHost = Effect.fn("clientRuntime.connection.reachOutdatedHost"
   if (entry === undefined) {
     return yield* new EnvironmentRegistry.EnvironmentNotRegisteredError({ environmentId });
   }
-  const { prepared, descriptor } = yield* Effect.firstSuccessOf(
-    usableRoutes(entry).map((route) => resolver.prepareForUpdate(routeEntry(entry, route))),
-  );
-  return { entry, prepared, descriptor };
+  return yield* resolver.prepareForUpdate(entry);
 });
-
-// The normal session cannot read config from a host behind the protocol gate.
-export const describeOutdatedHost = (environmentId: EnvironmentId) =>
-  reachOutdatedHost(environmentId).pipe(Effect.map(({ descriptor }) => descriptor));
 
 /**
  * The normal session refuses to open against such a host, so this opens a bare
@@ -88,16 +73,8 @@ export const updateOutdatedHost = Effect.fn("clientRuntime.connection.updateOutd
     const registry = yield* EnvironmentRegistry.EnvironmentRegistry;
     const webSocketConstructor = yield* Socket.WebSocketConstructor;
     const httpClient = yield* HttpClient.HttpClient;
-    const { entry, prepared, descriptor } = yield* reachOutdatedHost(environmentId);
-    // Discovery still holds the old relay descriptor and would re-block the
-    // environment from it, so replace that before clearing the block.
-    const clearBlock = Effect.gen(function* () {
-      if (hasRelayRoute(entry)) {
-        const discovery = yield* RelayEnvironmentDiscovery.RelayEnvironmentDiscovery;
-        yield* discovery.refresh;
-      }
-      yield* registry.setCompatibility(environmentId, null);
-    });
+    const { prepared, descriptor } = yield* reachOutdatedHost(environmentId);
+    const clearBlock = registry.setCompatibility(environmentId, null);
 
     // A host updated by hand is already compatible, and a bare socket would be
     // rejected with 426, so there is nothing to update.
@@ -135,7 +112,6 @@ export const updateOutdatedHost = Effect.fn("clientRuntime.connection.updateOutd
               Layer.mergeAll(
                 Socket.layerWebSocket(prepared.socketUrl, {
                   openTimeout: SOCKET_OPEN_TIMEOUT,
-                  ...(prepared.socketHeaders ? { headers: prepared.socketHeaders } : {}),
                 }).pipe(
                   Layer.provide(Layer.succeed(Socket.WebSocketConstructor, webSocketConstructor)),
                 ),
@@ -209,21 +185,13 @@ export const updateOutdatedHost = Effect.fn("clientRuntime.connection.updateOutd
     ).pipe(Effect.mapError(localizeServerSelfUpdateError));
 
     yield* onStage("resuming");
-    const pollUrls = [
-      prepared.httpBaseUrl,
-      ...connectionRoutes(entry).flatMap((route) => routeHttpBaseUrl(route) ?? []),
-    ].filter((url, index, all) => all.indexOf(url) === index);
-    const resumed = yield* Effect.firstSuccessOf(
-      pollUrls.map((httpBaseUrl) =>
-        fetchRemoteEnvironmentDescriptor({ httpBaseUrl }).pipe(
-          Effect.filterOrFail(
-            (descriptor) =>
-              descriptor.environmentId === environmentId && isCompatibleDescriptor(descriptor),
-            () => "not-ready" as const,
-          ),
-        ),
+    const resumed = yield* fetchRemoteEnvironmentDescriptor({
+      httpBaseUrl: prepared.httpBaseUrl,
+    }).pipe(
+      Effect.filterOrFail(
+        (current) => current.environmentId === environmentId && isCompatibleDescriptor(current),
+        () => "not-ready" as const,
       ),
-    ).pipe(
       Effect.provideService(HttpClient.HttpClient, httpClient),
       Effect.option,
       Effect.repeat({

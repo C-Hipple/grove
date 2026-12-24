@@ -287,10 +287,9 @@ export function localSwitchBlockReason(
     readonly databaseMigration: number | undefined;
   }>,
   backendCount: number,
-  localEnvironmentEnabled: boolean,
   resolve: MessageResolver = mSource,
 ): string | null {
-  if (!localEnvironmentEnabled || !crossesTrack(appVersion, release)) return null;
+  if (!crossesTrack(appVersion, release)) return null;
   if (
     hosted.length === 0 ||
     hosted.length < backendCount ||
@@ -403,16 +402,12 @@ export function collectChannelSwitchTargets(
       skip(blocked);
       continue;
     }
-    // Service launchers only accept newer versions, so leaving for an older release is manual.
+    // Service launchers only accept newer versions.
     if (
       move.selfUpdate === "boot-service" &&
       compareSemverVersions(release.version, serverVersion) <= 0
     ) {
-      skip(
-        resolve(
-          msg`run \`${{ command: `t3 update --channel ${release.channel === "nightly" ? "nightly" : "stable"} --allow-downgrade` }}\` there`,
-        ),
-      );
+      skip(resolve(msg("its background service cannot move to an older version")));
       continue;
     }
     targets.push(target(move.selfUpdate, release.version));

@@ -75,7 +75,7 @@ const InstalledPath = Schema.String.check(Schema.isNonEmpty());
 export const ServerInstallation = Schema.Union([
   Schema.Struct({ kind: Schema.Literals(["npx", "pnpm-dlx", "bunx"]) }),
   Schema.Struct({ kind: Schema.Literal("npm-global"), prefix: TrimmedNonEmptyString }),
-  // A launcher (script, or a legacy symlink) into a downloaded runtime, as the install script and `t3 update` leave.
+  // A launcher (script, or a legacy symlink) into a downloaded runtime, as the install script and `t3 install` leave.
   Schema.Struct({
     kind: Schema.Literal("t3-launcher"),
     launcher: InstalledPath,
@@ -94,17 +94,11 @@ export type ServerSelfUpdateCapability = typeof ServerSelfUpdateCapability.Type;
 export const ExecutionEnvironmentCapabilities = Schema.Struct({
   repositoryIdentity: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
   connectionProbe: Schema.optionalKey(Schema.Boolean),
-  /** A DPoP session from a pairing link renews at /oauth/token; pair with a bearer where absent. */
-  accessTokenRenewal: Schema.optionalKey(Schema.Boolean),
-  /** A pairing code can be bound to the requesting session's DPoP key (`bindToSessionKey`). */
-  sessionKeyPairing: Schema.optionalKey(Schema.Boolean),
   attachmentUploads: Schema.optionalKey(Schema.Boolean),
   questionAttachments: Schema.optionalKey(Schema.Boolean),
   fileAttachments: Schema.optionalKey(
     Schema.Struct({
       maxUploadBytes: Schema.Int.check(Schema.isGreaterThanOrEqualTo(1)),
-      /** The server sees this socket's peer at a Tailscale address, with no proxy between. */
-      tailscalePeer: Schema.optionalKey(Schema.Literal(true)),
     }),
   ),
   pullRequests: Schema.optionalKey(Schema.Boolean),
@@ -113,7 +107,7 @@ export const ExecutionEnvironmentCapabilities = Schema.Struct({
   /** Side chats: hidden `lineage.sideChat` forks. Older servers ignore the fork flag. */
   sideChats: Schema.optionalKey(Schema.Boolean),
   vcsBranchStatus: Schema.optionalKey(Schema.Boolean),
-  /** Every protocol-2 server sends this; older mobile builds still read it. */
+  /** Every protocol-2 server sends this; older clients still read it. */
   inlineMessageContext: Schema.optionalKey(Schema.Boolean),
   requiredWorktreeBootstrap: Schema.optionalKey(Schema.Boolean),
   worktreeLaunchWithoutBaseRef: Schema.optionalKey(Schema.Boolean),
@@ -143,7 +137,7 @@ export const ExecutionEnvironmentCapabilities = Schema.Struct({
   threadForceStop: Schema.optionalKey(Schema.Boolean),
   /** Sends `hostPressureUpdated` to config subscribers that ask for it. */
   hostPressure: Schema.optionalKey(Schema.Boolean),
-  /** Every protocol-2 server sends this; older mobile builds still read it. */
+  /** Every protocol-2 server sends this; older clients still read it. */
   environmentThemes: Schema.optionalKey(Schema.Boolean),
   usageLimitSources: Schema.optionalKey(Schema.Boolean),
   /** Honors `workspaceSnapshotsOnDemand`; older servers send every snapshot and drop them in the stream. */
@@ -164,8 +158,6 @@ export const ExecutionEnvironmentCapabilities = Schema.Struct({
   threadStop: Schema.optionalKey(Schema.Boolean),
   /** Absent on older servers and on Windows hosts, which cannot stop a discovered server. */
   localServerStop: Schema.optionalKey(Schema.Boolean),
-  /** Honors `enablePreviewTunnel`; hide the switch where absent, since the tunnel stays on there. */
-  previewTunnelSetting: Schema.optionalKey(Schema.Boolean),
   threadPullRequests: Schema.optionalKey(Schema.Boolean),
   threadPullRequestWatch: Schema.optionalKey(Schema.Boolean),
   pullRequestStackActions: Schema.optionalKey(Schema.Boolean),
@@ -177,8 +169,6 @@ export const ExecutionEnvironmentCapabilities = Schema.Struct({
   serverSelfUpdateProgress: Schema.optionalKey(Schema.Boolean),
   serverUpdateStaging: Schema.optionalKey(Schema.Boolean),
   serverUpdateThreadContinuation: Schema.optionalKey(Schema.Boolean),
-  /** Only explicit false skips Live Activity seeding; older servers may still publish. */
-  agentActivityPublishing: Schema.optionalKey(Schema.Boolean),
   projectCloneTracking: Schema.optionalKey(Schema.Boolean),
   /** Server keeps `pinned` and `archived` from project.update. Older servers drop them. */
   projectOrganization: Schema.optionalKey(Schema.Boolean),
@@ -199,41 +189,13 @@ export const ExecutionEnvironmentCapabilities = Schema.Struct({
   commandOutputStreaming: Schema.optionalKey(Schema.Boolean),
   /** Hosts headless Chromium tabs streamed over /api/preview-stream for clients without a local runtime. */
   serverBrowser: Schema.optionalKey(Schema.Boolean),
-  /** Server links to other environments (`PeerLink`) and its agents can work
-      in them. Absent on servers from before linking, which clients must not
-      offer linking for. */
-  peerLinks: Schema.optionalKey(Schema.Boolean),
-  /** Thread shells carry `handoffBlocked`. Older servers hide held runs from the shell and never
-      send it, so its absence there does not mean a move would be accepted. */
-  threadHandoffBlocked: Schema.optionalKey(Schema.Boolean),
   /** Server has the Thread groups beta and its `threadGroupsEnabled` setting. */
   threadGroups: Schema.optionalKey(Schema.Boolean),
-  /** Server's `/mcp` narrows an OAuth client's modes from `T3-Mode-Limit`, so
-      a linked environment's calls keep its agent's limits. Another environment
-      links to this one only when it is set. */
-  mcpModeLimitHeader: Schema.optionalKey(Schema.Boolean),
-  /** Work a linked environment starts here stays within its link
-      (`linkOrigin`). Another environment links to this one only when it is
-      set, since without it that work could change the user's own threads. */
-  linkFence: Schema.optionalKey(Schema.Boolean),
-  /** Serves a thread's stream, history pages and item detail to a link's session
-      (`PEER_LINK_THREAD_STREAM_ROUTE`), so a client of the linking environment can read it. */
-  linkThreadStream: Schema.optionalKey(Schema.Boolean),
-  /** A full-access link can ask this server for a one-time pairing credential for a client
-      of the linking environment. Absent on servers from before it. */
-  linkClientPairing: Schema.optionalKey(Schema.Boolean),
-  /** The same route also mints a pairing code for a link from another environment. */
-  linkPairingForLink: Schema.optionalKey(Schema.Boolean),
   /** `t3_thread_wait` with `untilDelegatedWorkSettled` names the waited run's own answer as
       `resultRun`, never a run another send started or its restart. */
   runScopedThreadWait: Schema.optionalKey(Schema.Boolean),
-  /** Accepts `t3_thread_import`, for threads handed off here from a linked environment. */
-  threadImport: Schema.optionalKey(Schema.Boolean),
   /** Mints pairing codes that approve one agent sign-in at a set level (`AUTO-…`). */
   mcpApprovalCodes: Schema.optionalKey(Schema.Boolean),
-  peerLinkPairingCodes: Schema.optionalKey(Schema.Boolean),
-  /** Agent sign-ins on its T3 Connect address are approved on the hosted app, without a code. */
-  mcpHostedApproval: Schema.optionalKey(Schema.Boolean),
   /** Server answers server.prepareTriage. */
   triage: Schema.optionalKey(Schema.Boolean),
   /** Server accepts `{ type: "once" }` scheduled tasks; older servers reject them on save. */
@@ -281,12 +243,6 @@ export const ExecutionEnvironmentDescriptor = Schema.Struct({
   orchestrationProtocolVersion: Schema.optionalKey(Schema.Int),
   /** Highest migration this server's database holds; absent on older servers. */
   databaseMigration: Schema.optionalKey(Schema.Int),
-  /**
-   * Whether this machine stays online all day, measured by the server from its own uptime.
-   * False marks a machine that is often offline, such as a laptop, so clients do not wait
-   * for it or report it as failing. Absent on older servers and until two days are measured.
-   */
-  alwaysOn: Schema.optionalKey(Schema.Boolean),
   capabilities: ExecutionEnvironmentCapabilities,
 });
 export type ExecutionEnvironmentDescriptor = typeof ExecutionEnvironmentDescriptor.Type;

@@ -24,7 +24,6 @@ const connectionState = (
 ): SupervisorConnectionState => ({
   ...AVAILABLE_CONNECTION_STATE,
   desired: true,
-  network: "online",
   ...overrides,
 });
 

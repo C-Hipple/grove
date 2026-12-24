@@ -5,18 +5,6 @@
   "exports": {
     "./directoryEntries": "./src/directoryEntries.ts",
     "./read-aloud": "./src/readAloud.ts",
-    "./formatBytes": {
-      "types": "./src/formatBytes.ts",
-      "import": "./src/formatBytes.ts"
-    },
-    "./messageTimestamp": {
-      "types": "./src/messageTimestamp.ts",
-      "import": "./src/messageTimestamp.ts"
-    },
-    "./markdownFileIcon": {
-      "types": "./src/markdownFileIcon.ts",
-      "import": "./src/markdownFileIcon.ts"
-    },
     "./png": {
       "types": "./src/png.ts",
       "import": "./src/png.ts"
@@ -78,10 +66,6 @@
       "types": "./src/themeCss.ts",
       "import": "./src/themeCss.ts"
     },
-    "./mobileTheme": {
-      "types": "./src/mobileTheme.ts",
-      "import": "./src/mobileTheme.ts"
-    },
     "./themePreview": {
       "types": "./src/themePreview.ts",
       "import": "./src/themePreview.ts"
@@ -94,25 +78,13 @@
       "types": "./src/projectFavicon.ts",
       "import": "./src/projectFavicon.ts"
     },
-    "./projectFaviconColorScheme": {
-      "types": "./src/projectFaviconColorScheme.ts",
-      "import": "./src/projectFaviconColorScheme.ts"
-    },
     "./projectMonogram": {
       "types": "./src/projectMonogram.ts",
       "import": "./src/projectMonogram.ts"
     },
-    "./mobileSourceMaps": {
-      "types": "./src/mobileSourceMaps.ts",
-      "import": "./src/mobileSourceMaps.ts"
-    },
     "./model": {
       "types": "./src/model.ts",
       "import": "./src/model.ts"
-    },
-    "./advertisedEndpoint": {
-      "types": "./src/advertisedEndpoint.ts",
-      "import": "./src/advertisedEndpoint.ts"
     },
     "./agentAwareness": {
       "types": "./src/agentAwareness.ts",
@@ -278,13 +250,9 @@
       "types": "./src/remote.ts",
       "import": "./src/remote.ts"
     },
-    "./relaySigning": {
-      "types": "./src/relaySigning.ts",
-      "import": "./src/relaySigning.ts"
-    },
-    "./dpop": {
-      "types": "./src/dpop.ts",
-      "import": "./src/dpop.ts"
+    "./stableStringify": {
+      "types": "./src/stableStringify.ts",
+      "import": "./src/stableStringify.ts"
     },
     "./desktopBootstrapToken": {
       "types": "./src/desktopBootstrapToken.ts",
@@ -294,25 +262,9 @@
       "types": "./src/desktopReadinessProof.ts",
       "import": "./src/desktopReadinessProof.ts"
     },
-    "./dpopCommon": {
-      "types": "./src/dpopCommon.ts",
-      "import": "./src/dpopCommon.ts"
-    },
     "./telemetryId": {
       "types": "./src/telemetryId.ts",
       "import": "./src/telemetryId.ts"
-    },
-    "./relayAuth": {
-      "types": "./src/relayAuth.ts",
-      "import": "./src/relayAuth.ts"
-    },
-    "./relayUrl": {
-      "types": "./src/relayUrl.ts",
-      "import": "./src/relayUrl.ts"
-    },
-    "./relayJwt": {
-      "types": "./src/relayJwt.ts",
-      "import": "./src/relayJwt.ts"
     },
     "./oauthScope": {
       "types": "./src/oauthScope.ts",
@@ -322,17 +274,9 @@
       "types": "./src/searchRanking.ts",
       "import": "./src/searchRanking.ts"
     },
-    "./qrCode": {
-      "types": "./src/qrCode.ts",
-      "import": "./src/qrCode.ts"
-    },
     "./cliArgs": {
       "types": "./src/cliArgs.ts",
       "import": "./src/cliArgs.ts"
-    },
-    "./connectAuth": {
-      "types": "./src/connectAuth.ts",
-      "import": "./src/connectAuth.ts"
     },
     "./symlink": {
       "types": "./src/symlink.ts",
@@ -425,14 +369,6 @@
     "./terminalLabels": {
       "types": "./src/terminalLabels.ts",
       "import": "./src/terminalLabels.ts"
-    },
-    "./relayClient": {
-      "types": "./src/relayClient.ts",
-      "import": "./src/relayClient.ts"
-    },
-    "./relayTracing": {
-      "types": "./src/relayTracing.ts",
-      "import": "./src/relayTracing.ts"
     },
     "./preview": {
       "types": "./src/preview.ts",
@@ -566,10 +502,6 @@
       "types": "./src/t3McpToolPresentation.ts",
       "import": "./src/t3McpToolPresentation.ts"
     },
-    "./t3McpToolPresentationCopy": {
-      "types": "./src/t3McpToolPresentationCopy.ts",
-      "import": "./src/t3McpToolPresentationCopy.ts"
-    },
     "./Array": {
       "types": "./src/Array.ts",
       "import": "./src/Array.ts"
@@ -646,10 +578,6 @@
       "types": "./src/markdownFrontmatter.ts",
       "import": "./src/markdownFrontmatter.ts"
     },
-    "./markdownTaskList": {
-      "types": "./src/markdownTaskList.ts",
-      "import": "./src/markdownTaskList.ts"
-    },
     "./markdownListIndentation": {
       "types": "./src/markdownListIndentation.ts",
       "import": "./src/markdownListIndentation.ts"
@@ -685,10 +613,6 @@
     "./markdownLinks": {
       "types": "./src/markdownLinks.ts",
       "import": "./src/markdownLinks.ts"
-    },
-    "./markdownNativeAutolinks": {
-      "types": "./src/markdownNativeAutolinks.ts",
-      "import": "./src/markdownNativeAutolinks.ts"
     },
     "./markdownScriptPunctuationAutolinks": {
       "types": "./src/markdownScriptPunctuationAutolinks.ts",
@@ -794,10 +718,6 @@
       "types": "./src/assistantInsights.ts",
       "import": "./src/assistantInsights.ts"
     },
-    "./hostRequest": {
-      "types": "./src/hostRequest.ts",
-      "import": "./src/hostRequest.ts"
-    },
     "./turnFoldReplies": {
       "types": "./src/turnFoldReplies.ts",
       "import": "./src/turnFoldReplies.ts"
@@ -807,7 +727,6 @@
     "test": "vp test run --config ../../vite.config.ts --dir ."
   },
   "dependencies": {
-    "@noble/curves": "catalog:",
     "@noble/hashes": "catalog:",
     "@t3tools/contracts": "workspace:*",
     "culori": "catalog:",

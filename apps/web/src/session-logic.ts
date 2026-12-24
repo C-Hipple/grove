@@ -24,7 +24,6 @@ import type { HtmlRenderReference } from "@t3tools/shared/htmlRender";
 import { turnItemDetailRevision } from "@t3tools/client-runtime/work-log/item-detail";
 import type { McpAppReference } from "@t3tools/shared/mcpApp";
 import {
-  homeWidgetIdFromToolItem,
   htmlRenderFromToolItem,
   mcpAppFromToolItem,
   sentMessageFromToolItem,
@@ -126,13 +125,6 @@ export type TimelineEntry = (
       readonly createdAt: string;
       readonly runId: RunId | null;
       readonly htmlRender: HtmlRenderReference;
-    }
-  | {
-      readonly id: string;
-      readonly kind: "home-widget";
-      readonly createdAt: string;
-      readonly runId: RunId | null;
-      readonly widgetId: string;
     }
   | {
       readonly id: string;
@@ -299,8 +291,6 @@ const STANDALONE_V2_ITEM_TYPES = new Set<OrchestrationV2ProjectedTurnItem["item"
   "run_interrupt_result",
   "secret_request",
   "feedback_request",
-  "handoff_request",
-  "link_request",
   "subagent",
 ]);
 
@@ -310,8 +300,6 @@ const PERSISTENT_RESOURCE_V2_ITEM_TYPES = new Set<OrchestrationV2TurnItem["type"
   // Still answerable after a steer supersedes the attempt that asked.
   "secret_request",
   "feedback_request",
-  "handoff_request",
-  "link_request",
 ]);
 
 export function timelineEntryIsPersistentResourceCard(entry: TimelineEntry): boolean {
@@ -721,7 +709,6 @@ export function deriveTimelineEntriesFromVisibleTurnItems(
               createdBy: item.createdBy,
               creationSource: item.creationSource,
               ...(item.senderThreadId !== undefined ? { senderThreadId: item.senderThreadId } : {}),
-              ...(item.linkedSender !== undefined ? { linkedSender: item.linkedSender } : {}),
               ...(item.idleCompaction !== undefined ? { idleCompaction: item.idleCompaction } : {}),
               ...(item.scheduledTaskId !== undefined
                 ? { scheduledTaskId: item.scheduledTaskId }
@@ -777,23 +764,6 @@ export function deriveTimelineEntriesFromVisibleTurnItems(
         historyOrdinal: item.ordinal,
         runId: item.runId,
         htmlRender,
-        ...attemptMetadata,
-      });
-      continue;
-    }
-
-    const homeWidgetId =
-      item.type === "dynamic_tool" && item.status === "completed"
-        ? homeWidgetIdFromToolItem(item)
-        : undefined;
-    if (homeWidgetId !== undefined) {
-      entries.push({
-        id: item.id,
-        kind: "home-widget",
-        createdAt,
-        historyOrdinal: item.ordinal,
-        runId: item.runId,
-        widgetId: homeWidgetId,
         ...attemptMetadata,
       });
       continue;

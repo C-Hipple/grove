@@ -34,19 +34,3 @@ export function resolveChangeRequestMediaUrl(url: string, changeRequestUrl: stri
     return url;
   }
 }
-
-export function resolveRelativeArtifactLink(href: string, artifactUrl: string | undefined) {
-  if (!artifactUrl || !href || /^(?:[a-z][a-z\d+.-]*:|\/\/)/i.test(href)) return null;
-  try {
-    const base = new URL(artifactUrl);
-    const link = new URL(href, base);
-    return link.origin === base.origin ? link.href : null;
-  } catch {
-    return null;
-  }
-}
-
-/** Native image loaders have no document scheme to inherit, so `//host/path` needs one spelled out. */
-export function withHttpsScheme(url: string): string {
-  return /^\/\/(?![/\\])/u.test(url) ? `https:${url}` : url;
-}

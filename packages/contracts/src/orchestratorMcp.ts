@@ -2,11 +2,8 @@ import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import * as SchemaTransformation from "effect/SchemaTransformation";
 
-import { AuthMcpClientAccess } from "./auth.ts";
 import {
   ContextTransferId,
-  EnvironmentId,
-  GitRefName,
   IsoDateTime,
   MessageId,
   NodeId,
@@ -41,7 +38,6 @@ import {
   ThreadGroup,
   OrchestrationV2Actor,
   OrchestrationV2CreationSource,
-  OrchestrationV2DelegatedFrom,
   OrchestrationV2FileOperation,
   OrchestrationV2RunStatus,
   OrchestrationV2TurnItemStatus,
@@ -134,18 +130,6 @@ export const OrchestratorMcpTarget = Schema.Struct({
     OrchestratorMcpTargetOptions.annotate({
       description:
         "Ids vary by provider; see `orchestrator_capabilities`. Given values override inherited. [] or {} clears.",
-    }),
-  ),
-  environmentId: Schema.optional(
-    EnvironmentId.annotate({
-      description:
-        "Linked environment to run in. Provider and model default to yours; others come from `orchestrator_capabilities` with this `environmentId`.",
-    }),
-  ),
-  projectId: Schema.optional(
-    ProjectId.annotate({
-      description:
-        "With `environmentId`: its project to run in. Default: the one with this project's repository.",
     }),
   ),
 });
@@ -260,10 +244,8 @@ export const orchestratorMcpThreadReadOnly = (
 // Set only on results for still-running tasks whose completion will wake the parent.
 export const ORCHESTRATOR_MCP_RUNNING_TASK_NEXT =
   "Completion wakes this thread. Do not wait on it or poll it. Continue other work, and end your turn when none is left.";
-// A string, not a literal: linked environments on other versions send their own wording.
 const OrchestratorMcpRunningTaskNext = Schema.String;
 
-// Optional: linked environments on older versions omit it.
 const OrchestratorMcpExecutedModel = Schema.NullOr(Schema.String).annotate({
   description:
     "Model the provider reported running, or null when unavailable. Can differ from the requested `model`.",
@@ -271,12 +253,7 @@ const OrchestratorMcpExecutedModel = Schema.NullOr(Schema.String).annotate({
 
 export const OrchestratorMcpDelegateTaskResult = Schema.Struct({
   taskId: NodeId,
-  /** Null for a task that runs in a linked environment; see `remoteChild`. */
   childThreadId: Schema.NullOr(ThreadId),
-  /** The linked environment and thread a remote task runs as. */
-  remoteChild: Schema.optional(
-    Schema.Struct({ environmentId: EnvironmentId, threadId: ThreadId, label: Schema.String }),
-  ),
   link: Schema.optional(Schema.String),
   childRunId: Schema.NullOr(RunId),
   childNodeId: NodeId,
@@ -386,18 +363,6 @@ const OrchestratorMcpProjectTarget = Schema.optional(
   }),
 );
 
-/**
- * A linked environment to act in instead of this one. The tools that take it
- * forward the call there, where the link's access and the caller's own modes
- * both apply.
- */
-export const OrchestratorMcpEnvironmentTarget = Schema.optional(
-  EnvironmentId.annotate({
-    description:
-      "Linked environment to act in. Omit for this one. Ids are then that environment's.",
-  }),
-);
-
 // Codex hides `minimum` and `maximum` from the model, so a value above the maximum clamps on
 // decode instead of failing the call; pagination returns the rest. Values below 1 still fail:
 // 0 asks for nothing, and answering it with one item would be a different request.
@@ -413,7 +378,6 @@ export const clampedPositiveInt = (maximum: number) =>
   );
 
 export const OrchestratorMcpThreadListInput = Schema.Struct({
-  environmentId: OrchestratorMcpEnvironmentTarget,
   projectId: OrchestratorMcpProjectTarget,
   allProjects: Schema.optional(Schema.Boolean),
   clientRequestId: Schema.optional(OrchestratorMcpClientRequestId),
@@ -475,20 +439,15 @@ export const OrchestratorMcpThreadListItem = Schema.Struct({
   settledAt: Schema.NullOr(IsoDateTime),
   snoozed: Schema.Boolean,
   snoozedUntil: Schema.NullOr(IsoDateTime),
-  /** Absent from linked environments that predate it. */
   pinned: Schema.optional(Schema.Boolean),
   group: Schema.optional(ThreadGroup),
-  /** Absent from linked environments that predate it. */
   blockedOnThreadWait: Schema.optional(Schema.Boolean),
-  /** Absent from linked environments that predate it. */
   pendingBackgroundTasks: Schema.optional(Schema.Array(OrchestratorMcpThreadBackgroundTask)),
-  /** A question or approval waits on an answer. Absent from linked environments that predate it. */
+  /** A question or approval waits on an answer. */
   waitingForInput: Schema.optional(Schema.Boolean),
   parentThreadId: Schema.NullOr(ThreadId),
   relationshipToParent: Schema.NullOr(Schema.Literals(["fork", "subagent"])),
   readOnly: OrchestratorMcpThreadReadOnly,
-  /** The linked environment's thread that delegated this one; absent otherwise. */
-  delegatedFrom: Schema.optional(OrchestrationV2DelegatedFrom),
   itemCount: NonNegativeInt,
   createdAt: IsoDateTime,
   updatedAt: IsoDateTime,
@@ -506,7 +465,6 @@ export const OrchestratorMcpThreadListResult = Schema.Struct({
 export type OrchestratorMcpThreadListResult = typeof OrchestratorMcpThreadListResult.Type;
 
 export const OrchestratorMcpThreadReadInput = Schema.Struct({
-  environmentId: OrchestratorMcpEnvironmentTarget,
   threadId: ThreadId.annotate({
     description: "Thread id (last segment of `t3-thread://v2/<envId>/<threadId>`).",
   }),
@@ -549,8 +507,6 @@ export const OrchestratorMcpThreadDetail = Schema.Struct({
   parentThreadId: Schema.NullOr(ThreadId),
   relationshipToParent: Schema.NullOr(Schema.Literals(["fork", "subagent"])),
   readOnly: OrchestratorMcpThreadReadOnly,
-  /** The linked environment's thread that delegated this one; absent otherwise. */
-  delegatedFrom: Schema.optional(OrchestrationV2DelegatedFrom),
   runCount: NonNegativeInt,
   itemCount: NonNegativeInt,
   pendingRequestCount: NonNegativeInt,
@@ -561,12 +517,9 @@ export const OrchestratorMcpThreadDetail = Schema.Struct({
   settledAt: Schema.NullOr(IsoDateTime),
   snoozed: Schema.Boolean,
   snoozedUntil: Schema.NullOr(IsoDateTime),
-  /** Absent from linked environments that predate it. */
   pinned: Schema.optional(Schema.Boolean),
   group: Schema.optional(ThreadGroup),
-  /** Absent from linked environments that predate it. */
   blockedOnThreadWait: Schema.optional(Schema.Boolean),
-  /** Absent from linked environments that predate it. */
   pendingBackgroundTasks: Schema.optional(Schema.Array(OrchestratorMcpThreadBackgroundTask)),
   createdAt: IsoDateTime,
   updatedAt: IsoDateTime,
@@ -628,7 +581,6 @@ export const OrchestratorMcpThreadReadResult = Schema.Struct({
 export type OrchestratorMcpThreadReadResult = typeof OrchestratorMcpThreadReadResult.Type;
 
 export const OrchestratorMcpThreadSendInput = Schema.Struct({
-  environmentId: OrchestratorMcpEnvironmentTarget,
   threadId: ThreadId,
   message: OrchestratorMcpPrompt,
   mode: Schema.optional(Schema.Literals(["auto", "queue", "steer", "restart"])),
@@ -662,7 +614,6 @@ export const OrchestratorMcpThreadSendResult = Schema.Struct({
 export type OrchestratorMcpThreadSendResult = typeof OrchestratorMcpThreadSendResult.Type;
 
 export const OrchestratorMcpThreadWaitInput = Schema.Struct({
-  environmentId: OrchestratorMcpEnvironmentTarget,
   threadId: ThreadId,
   runId: Schema.optional(RunId),
   timeoutMs: Schema.optional(Schema.Finite).annotate({
@@ -698,7 +649,6 @@ export const OrchestratorMcpThreadWaitResult = Schema.Struct({
 export type OrchestratorMcpThreadWaitResult = typeof OrchestratorMcpThreadWaitResult.Type;
 
 export const OrchestratorMcpThreadInterruptInput = Schema.Struct({
-  environmentId: OrchestratorMcpEnvironmentTarget,
   threadId: ThreadId,
   runId: Schema.optional(RunId),
   reason: Schema.optional(Schema.String.check(Schema.isMaxLength(2_000))),
@@ -724,7 +674,6 @@ export const OrchestratorMcpThreadInterruptResult = Schema.Struct({
 export type OrchestratorMcpThreadInterruptResult = typeof OrchestratorMcpThreadInterruptResult.Type;
 
 export const OrchestratorMcpThreadForceStopInput = Schema.Struct({
-  environmentId: OrchestratorMcpEnvironmentTarget,
   threadId: ThreadId,
   runId: RunId.annotate({
     description: "The run that ignored Stop. Force stop refuses if a newer run has started.",
@@ -733,7 +682,6 @@ export const OrchestratorMcpThreadForceStopInput = Schema.Struct({
 export type OrchestratorMcpThreadForceStopInput = typeof OrchestratorMcpThreadForceStopInput.Type;
 
 export const OrchestratorMcpCapabilitiesInput = Schema.Struct({
-  environmentId: OrchestratorMcpEnvironmentTarget,
   search: Schema.optional(
     TrimmedNonEmptyString.check(Schema.isMaxLength(200)).annotate({
       description: "Match model ids and labels. Replaces the short list.",
@@ -777,134 +725,6 @@ export const OrchestratorMcpProviderCapability = Schema.Struct({
 });
 export type OrchestratorMcpProviderCapability = typeof OrchestratorMcpProviderCapability.Type;
 
-/** One message of a conversation moved here from another environment. */
-export const OrchestratorMcpImportedMessage = Schema.Struct({
-  role: Schema.Literals(["user", "assistant"]),
-  text: Schema.String.check(Schema.isMaxLength(200_000)),
-  createdAt: IsoDateTime,
-});
-export type OrchestratorMcpImportedMessage = typeof OrchestratorMcpImportedMessage.Type;
-
-export const MAX_HANDOFF_SUBAGENT_BRANCHES = 500;
-
-export const OrchestratorMcpThreadImportInput = Schema.Struct({
-  group: Schema.optional(ThreadGroup),
-  /** Where the conversation comes from; with `handoffId`, this names the import. */
-  source: Schema.Struct({
-    environmentId: EnvironmentId,
-    threadId: ThreadId,
-    handoffId: TrimmedNonEmptyString.check(Schema.isMaxLength(128)),
-  }),
-  /** A No project move carries its folder as a pending tar upload instead of a project. */
-  projectId: Schema.optional(ProjectId),
-  scratch: Schema.optional(TrimmedNonEmptyString.check(Schema.isMaxLength(256))),
-  title: TrimmedNonEmptyString.check(Schema.isMaxLength(512)),
-  modelSelection: ModelSelection,
-  runtimeMode: Schema.optional(RuntimeMode),
-  interactionMode: Schema.optional(ProviderInteractionMode),
-  /** The checkout the thread works in here, already prepared. Omit for the project root. */
-  worktreePath: Schema.optional(TrimmedNonEmptyString),
-  branch: Schema.optional(GitRefName),
-  /**
-   * The thread's git work, uploaded with t3_attachment_prepare_upload: a
-   * bundle of its branch and working tree. It lands in a new worktree here,
-   * which the thread then works in; worktreePath must then be omitted.
-   */
-  bundle: Schema.optional(
-    Schema.Struct({
-      attachmentId: TrimmedNonEmptyString.check(Schema.isMaxLength(256)),
-      branch: Schema.NullOr(GitRefName),
-      tip: TrimmedNonEmptyString.check(Schema.isMaxLength(64)),
-      snapshot: TrimmedNonEmptyString.check(Schema.isMaxLength(64)),
-    }),
-  ),
-  // Older receivers reject unknown top-level arguments, but silently discard nested fields.
-  subagentBranches: Schema.optional(
-    Schema.Array(
-      Schema.Struct({
-        branch: TrimmedNonEmptyString.check(Schema.isMaxLength(255)),
-        commit: TrimmedNonEmptyString.check(Schema.isMaxLength(64)),
-      }),
-    ).check(Schema.isMaxLength(MAX_HANDOFF_SUBAGENT_BRANCHES)),
-  ),
-  messages: Schema.Array(OrchestratorMcpImportedMessage).check(Schema.isMaxLength(2_000)),
-  /** Sent as the thread's first message here, so its agent picks up where it left off. */
-  continuationPrompt: Schema.optional(OrchestratorMcpPrompt),
-});
-export type OrchestratorMcpThreadImportInput = typeof OrchestratorMcpThreadImportInput.Type;
-
-/** The message that starts a moved thread's first turn where it landed. */
-export const threadMoveMessageId = (threadId: ThreadId) => MessageId.make(`${threadId}:continue`);
-
-/**
- * Whether a user message is the one a move started the thread with. It names the thread it
- * came from as its sender, and clients draw it as a divider instead of a message.
- */
-export const isThreadMoveMessage = (message: {
-  readonly id: string;
-  readonly linkedSender?: unknown;
-}): boolean =>
-  message.linkedSender !== undefined && /^thread:import:[0-9a-f]+:continue$/.test(message.id);
-
-export const OrchestratorMcpThreadImportResult = Schema.Struct({
-  threadId: ThreadId,
-  projectId: ProjectId,
-  /** False when this import already happened; the thread is returned as it is. */
-  created: Schema.Boolean,
-  runId: Schema.NullOr(RunId),
-});
-export type OrchestratorMcpThreadImportResult = typeof OrchestratorMcpThreadImportResult.Type;
-
-export const OrchestratorMcpThreadHandoffInput = Schema.Struct({
-  environmentId: Schema.optional(
-    EnvironmentId.annotate({
-      description: "Suggested machine, linked or not. Omit to let the user pick.",
-    }),
-  ),
-  projectId: Schema.optional(
-    ProjectId.annotate({
-      description: "That environment's project; omit for the one with this thread's repository.",
-    }),
-  ),
-  continuationPrompt: Schema.optional(
-    OrchestratorMcpPrompt.annotate({
-      description: "What is left to do.",
-    }),
-  ),
-});
-export type OrchestratorMcpThreadHandoffInput = typeof OrchestratorMcpThreadHandoffInput.Type;
-
-export const OrchestratorMcpThreadHandoffResult = Schema.Struct({
-  /** The user was asked; the thread moves only if they accept. */
-  state: Schema.Literal("proposed"),
-  /** The suggested environment, when one was named. */
-  environmentId: Schema.NullOr(EnvironmentId),
-  label: Schema.NullOr(Schema.String),
-  message: Schema.String,
-});
-export type OrchestratorMcpThreadHandoffResult = typeof OrchestratorMcpThreadHandoffResult.Type;
-
-export const OrchestratorMcpEnvironmentLink = Schema.Struct({
-  environmentId: EnvironmentId,
-  label: Schema.String,
-  /** Whether it answered just now. An expired link must be linked again there. */
-  status: Schema.Literals(["reachable", "unreachable", "expired"]),
-  /** The most the linked environment lets this one's agents do there. */
-  access: AuthMcpClientAccess,
-  expiresAt: IsoDateTime,
-  lastError: Schema.NullOr(Schema.String),
-});
-export type OrchestratorMcpEnvironmentLink = typeof OrchestratorMcpEnvironmentLink.Type;
-
-export const OrchestratorMcpEnvironmentLinksResult = Schema.Struct({
-  environmentId: EnvironmentId,
-  links: Schema.Array(OrchestratorMcpEnvironmentLink),
-  /** What to do when the machine the user means is not among `links`. */
-  notListed: Schema.String,
-});
-export type OrchestratorMcpEnvironmentLinksResult =
-  typeof OrchestratorMcpEnvironmentLinksResult.Type;
-
 export const OrchestratorMcpCapabilitiesResult = Schema.Struct({
   parentThreadId: Schema.NullOr(ThreadId),
   inheritedProviderInstanceId: Schema.NullOr(ProviderInstanceId),
@@ -927,7 +747,6 @@ export const OrchestratorMcpCapabilitiesResult = Schema.Struct({
 export type OrchestratorMcpCapabilitiesResult = typeof OrchestratorMcpCapabilitiesResult.Type;
 
 export const OrchestratorMcpScheduleTaskInput = Schema.Struct({
-  environmentId: OrchestratorMcpEnvironmentTarget,
   projectId: OrchestratorMcpProjectTarget,
   prompt: OrchestratorMcpPrompt,
   schedule: OrchestratorMcpSchedule,
@@ -980,7 +799,7 @@ export const OrchestratorMcpScheduledTask = Schema.Struct({
   lastRunQueued: ScheduledTask.fields.lastRunQueued,
   webhookUrl: Schema.optional(Schema.String).annotate({
     description:
-      "Webhook bearer URL, returned only on task creation to callers allowed to run it. Lists and updates omit it; the user can copy it from Settings. Creation may omit it without T3 Connect remote access or run permission.",
+      "Webhook bearer URL, returned only on task creation to callers allowed to run it. Lists and updates omit it; the user can copy it from Settings. Creation may omit it without run permission.",
   }),
   webhookSignature: Schema.optional(Schema.Literals(["none", "set"])),
   blockedByPolicy: Schema.optional(Schema.String).annotate({
@@ -993,7 +812,6 @@ export const OrchestratorMcpScheduleTaskResult = OrchestratorMcpScheduledTask;
 export type OrchestratorMcpScheduleTaskResult = typeof OrchestratorMcpScheduleTaskResult.Type;
 
 export const OrchestratorMcpListScheduledTasksInput = Schema.Struct({
-  environmentId: OrchestratorMcpEnvironmentTarget,
   projectId: Schema.optional(
     ProjectId.annotate({
       description: "Default: your thread's project, or all outside a thread.",
@@ -1011,7 +829,6 @@ export type OrchestratorMcpListScheduledTasksResult =
   typeof OrchestratorMcpListScheduledTasksResult.Type;
 
 export const OrchestratorMcpUpdateScheduledTaskInput = Schema.Struct({
-  environmentId: OrchestratorMcpEnvironmentTarget,
   scheduledTaskId: ScheduledTaskId,
   prompt: Schema.optional(OrchestratorMcpPrompt),
   title: Schema.optional(OrchestratorMcpTitle),
@@ -1118,77 +935,7 @@ export const OrchestratorMcpRequestSecretResult = Schema.Union([
 ]);
 export type OrchestratorMcpRequestSecretResult = typeof OrchestratorMcpRequestSecretResult.Type;
 
-export const OrchestratorMcpEnvironmentLinkInput = Schema.Struct({
-  environmentId: Schema.optional(EnvironmentId).annotate({
-    description:
-      "The machine, when known, e.g. from a mentioned machine. Otherwise the user picks it in the card.",
-  }),
-  url: Schema.optional(TrimmedNonEmptyString).annotate({
-    description:
-      "Only an address the user gave: https, Tailscale, LAN or loopback. Never guess one.",
-  }),
-  hint: Schema.optional(TrimmedNonEmptyString).annotate({
-    description: 'The user\'s words for the machine, e.g. "vps". Preselects it in the card.',
-  }),
-  reason: Schema.optional(TrimmedNonEmptyString).annotate({
-    description: "One sentence for the card.",
-  }),
-  requestedAccess: Schema.optional(AuthMcpClientAccess).annotate({
-    description: "Suggested access. The user picks; default approval-required.",
-  }),
-  clientRequestId: Schema.optional(OrchestratorMcpClientRequestId),
-});
-export type OrchestratorMcpEnvironmentLinkInput = typeof OrchestratorMcpEnvironmentLinkInput.Type;
-
-export const OrchestratorMcpEnvironmentLinkResult = Schema.Union([
-  Schema.Struct({
-    status: Schema.Literal("pending").annotate({
-      description:
-        "The card is waiting for the user. Their answer arrives as a message in this thread.",
-    }),
-    turnItemId: TurnItemId,
-  }),
-  Schema.Struct({
-    status: Schema.Literal("linked"),
-    environmentId: EnvironmentId.annotate({
-      description: "Pass it as environmentId to act there; t3_environment_links lists it.",
-    }),
-    label: Schema.String,
-    access: AuthMcpClientAccess.annotate({ description: "The access the user chose." }),
-  }),
-  Schema.Struct({
-    status: Schema.Literals(["declined", "cancelled"]).annotate({
-      description:
-        "declined: the user chose not to. cancelled: the card closed unanswered, when the thread was stopped or archived.",
-    }),
-  }),
-  Schema.Struct({
-    status: Schema.Literal("failed"),
-    message: Schema.String.annotate({
-      description: "Why the other environment refused the link, as the user saw it.",
-    }),
-  }),
-]);
-export type OrchestratorMcpEnvironmentLinkResult = typeof OrchestratorMcpEnvironmentLinkResult.Type;
-
-export const OrchestratorMcpEnvironmentUnlinkInput = Schema.Struct({
-  environmentId: EnvironmentId.annotate({
-    description: "The linked environment to forget, from t3_environment_links.",
-  }),
-});
-export type OrchestratorMcpEnvironmentUnlinkInput =
-  typeof OrchestratorMcpEnvironmentUnlinkInput.Type;
-
-export const OrchestratorMcpEnvironmentUnlinkResult = Schema.Struct({
-  environmentId: EnvironmentId,
-  removed: Schema.Boolean,
-  endedThere: Schema.Boolean,
-});
-export type OrchestratorMcpEnvironmentUnlinkResult =
-  typeof OrchestratorMcpEnvironmentUnlinkResult.Type;
-
 export const OrchestratorMcpDeleteScheduledTaskInput = Schema.Struct({
-  environmentId: OrchestratorMcpEnvironmentTarget,
   scheduledTaskId: ScheduledTaskId,
 });
 export type OrchestratorMcpDeleteScheduledTaskInput =

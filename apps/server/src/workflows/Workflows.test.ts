@@ -370,7 +370,6 @@ const fix = workflow(
     version: 1,
     payload: Schema.Struct({
       project: Schema.String,
-      environment: Schema.optional(Schema.String),
       // Lands with a model of its own, which a continued thread cannot take.
       reshape: Schema.optional(Schema.Boolean),
       /** The address of the issue the fix is for. */
@@ -383,7 +382,6 @@ const fix = workflow(
       const written = yield* agent("write", {
         brief: "Write the fix.",
         project: payload.project,
-        ...(payload.environment === undefined ? {} : { environment: payload.environment }),
         ...(payload.issue === undefined
           ? {}
           : { issue: { project: payload.project, url: payload.issue } }),
@@ -643,7 +641,6 @@ const fakeAgents = () => {
   >();
   const interrupted: Array<{
     readonly threadId: string;
-    readonly environment?: string | undefined;
     readonly turnId?: string | undefined;
   }> = [];
   let threads = 0;
@@ -685,7 +682,6 @@ const fakeAgents = () => {
           return {
             threadId: input.thread ?? `thread-${++threads}`,
             turnId: input.key,
-            ...(input.environment === undefined ? {} : { environment: input.environment }),
           };
         }),
       result: (started) => {
@@ -1618,7 +1614,7 @@ it.effect(
           );
           const [question] = yield* workflows.questions;
           // The agent whose work raised the question is one click from it.
-          assert.deepStrictEqual(question?.thread, { threadId: "thread-1", environmentId: null });
+          assert.deepStrictEqual(question?.threadId, "thread-1");
           assert.deepStrictEqual(question?.request, {
             title: "Merge fix/1?",
             choices: ["Merge", "Leave"],
@@ -2191,7 +2187,7 @@ it.effect("two agents run side by side, and one past its time limit is stopped",
   }).pipe(Effect.provide(NodeServices.layer), Effect.scoped),
 );
 
-it.effect("an agent step in a linked environment keeps its thread there", () =>
+it.effect("a step that continues a thread is stopped by its own turn only", () =>
   Effect.gen(function* () {
     const { boot, agents } = yield* harness();
     yield* boot(
@@ -2199,11 +2195,10 @@ it.effect("an agent step in a linked environment keeps its thread there", () =>
         const workflows = yield* Workflows.Workflows;
         const run = yield* workflows.start(
           "fix",
-          { project: "/work/app", environment: "env-b" },
+          { project: "/work/app" },
           { idempotencyKey: "e1" },
         );
-        const write = yield* agents.started(run.runId, "write/0");
-        assert.equal(write.environment, "env-b");
+        yield* agents.started(run.runId, "write/0");
         yield* agents.end(run.runId, "write/0", { output: { branch: "fix/1" } });
         yield* workflows.waitFor(run.runId, status("waiting"));
         yield* workflows.signal(
@@ -2212,29 +2207,22 @@ it.effect("an agent step in a linked environment keeps its thread there", () =>
           { id: "m1" },
         );
 
-        // The step that continues the thread names no environment: the thread carries it.
         const land = yield* agents.started(run.runId, "land/0");
-        assert.equal(land.environment, "env-b");
         assert.equal(land.thread, "thread-1");
         yield* workflows.waitFor(run.runId, (current) => current.detail === "agent land");
-        const { steps } = yield* workflows.get(run.runId);
-        assert.deepStrictEqual(
-          steps.filter((step) => step.kind === "agent").map((step) => step.environmentId),
-          ["env-b", "env-b"],
-        );
         yield* workflows.cancel(run.runId, "not needed");
         // Only the step's own turn: someone else's turn on that thread is left alone.
         assert.deepStrictEqual(agents.interrupted, [
-          { threadId: "thread-1", environment: "env-b", turnId: `${run.runId}/land/0` },
+          { threadId: "thread-1", turnId: `${run.runId}/land/0` },
         ]);
       }),
     );
   }).pipe(Effect.provide(NodeServices.layer), Effect.scoped),
 );
 
-it.effect("stops a cancelled workflow's agent when its linked environment returns", () =>
+it.effect("tries again to stop a cancelled workflow's agent when the first stop fails", () =>
   Effect.gen(function* () {
-    let online = true;
+    let stoppable = true;
     let workerStatus = "idle";
     let deliveredStops = 0;
     const { boot, agents } = yield* harness(undefined, ({ service }) => ({
@@ -2243,8 +2231,8 @@ it.effect("stops a cancelled workflow's agent when its linked environment return
         Effect.tap(service.start(input), () => Effect.sync(() => (workerStatus = "working"))),
       interrupt: (turn) =>
         Effect.suspend(() => {
-          if (!online) return Effect.fail(new WorkflowAgentError({ reason: "the link is down" }));
-          if (turn.environment !== "env-b" || !turn.turnId?.endsWith("/write/0")) {
+          if (!stoppable) return Effect.fail(new WorkflowAgentError({ reason: "not now" }));
+          if (!turn.turnId?.endsWith("/write/0")) {
             return Effect.succeed("ended" as const);
           }
           workerStatus = "stopped";
@@ -2257,17 +2245,17 @@ it.effect("stops a cancelled workflow's agent when its linked environment return
         const workflows = yield* Workflows.Workflows;
         const { runId } = yield* workflows.start(
           "fix",
-          { project: "p1", environment: "env-b" },
+          { project: "p1" },
           { idempotencyKey: "offline-cancel" },
         );
         yield* agents.started(runId, "write/0");
         yield* workflows.waitFor(runId, (run) => run.detail === "agent write");
-        online = false;
+        stoppable = false;
         yield* workflows.cancel(runId);
         assert.equal((yield* workflows.get(runId)).run.status, "cancelled");
         yield* workflows.sweep;
         yield* TestClock.adjust("20 minutes");
-        online = true;
+        stoppable = true;
         yield* workflows.sweep;
         assert.equal(workerStatus, "stopped");
         yield* workflows.sweep;

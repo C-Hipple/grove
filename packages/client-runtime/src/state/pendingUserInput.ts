@@ -1,4 +1,4 @@
-/** The question fields answer handling reads. Web and mobile question types both fit it. */
+/** The question fields answer handling reads. */
 export interface PendingUserInputQuestion {
   readonly id: string;
   readonly options: ReadonlyArray<{ readonly label: string; readonly value?: string | undefined }>;
@@ -115,24 +115,6 @@ export function setPendingUserInputCustomAnswer(
     customAnswer,
     ...(selectedOptionValues && selectedOptionValues.length > 0 ? { selectedOptionValues } : {}),
   };
-}
-
-export function isPendingUserInputOptionSelected(
-  question: PendingUserInputQuestion,
-  draft: PendingUserInputDraftAnswer | undefined,
-  optionValue: string,
-): boolean {
-  if (question.allowCustomAnswer !== false && normalizeDraftAnswer(draft?.customAnswer)) {
-    return false;
-  }
-
-  const resolvedOptionValue = resolvePendingUserInputOptionValue(question, optionValue);
-  return (
-    resolvedOptionValue !== null &&
-    normalizeSelectedOptionValues(question, draft?.selectedOptionValues).includes(
-      resolvedOptionValue,
-    )
-  );
 }
 
 /** Toggles an offered option. An unknown option returns the same draft. */

@@ -196,12 +196,7 @@ const make = Effect.gen(function* () {
       if (thread === null || thread.deletedAt !== null || thread.archivedAt !== null) {
         return yield* new ThreadWorkspaceError({ reason: "Thread is unavailable." });
       }
-      if (
-        thread.lineage.relationshipToParent === "subagent" ||
-        thread.handoff?.state === "pending" ||
-        thread.handoff?.state === "departing" ||
-        thread.handoff?.state === "departed"
-      ) {
+      if (thread.lineage.relationshipToParent === "subagent") {
         return yield* new ThreadWorkspaceError({
           reason: "This thread cannot change workspace.",
         });

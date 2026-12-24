@@ -5,7 +5,6 @@ import {
   AuthSessionId,
   ForwardCompatibleArray,
   ClientSurface,
-  ClientWebDeployment,
   TrimmedNonEmptyString,
 } from "./baseSchemas.ts";
 import { RuntimeMode } from "./providerPolicy.ts";
@@ -41,13 +40,19 @@ export const AuthTerminalOperateScope = "terminal:operate" as const;
 export const AuthSourceControlWriteScope = "source-control:write" as const;
 export const AuthFilesystemReadScope = "filesystem:read" as const;
 export const AuthFilesystemWriteScope = "filesystem:write" as const;
-/** Retained for decoding existing credentials; grants no current RPC access. */
+/** Retained for decoding existing credentials; these grant no current RPC access. */
 const AuthReviewWriteScope = "review:write" as const;
+const AuthRelayReadScope = "relay:read" as const;
+const AuthRelayWriteScope = "relay:write" as const;
+const AuthRelayConfigureScope = "relay:configure" as const;
+const retiredScopes = new Set<string>([
+  AuthReviewWriteScope,
+  AuthRelayReadScope,
+  AuthRelayWriteScope,
+  AuthRelayConfigureScope,
+]);
 export const AuthAccessReadScope = "access:read" as const;
 export const AuthAccessWriteScope = "access:write" as const;
-export const AuthRelayReadScope = "relay:read" as const;
-export const AuthRelayWriteScope = "relay:write" as const;
-export const AuthRelayConfigureScope = "relay:configure" as const;
 export const AuthEnvironmentScope = Schema.Literals([
   AuthOrchestrationReadScope,
   AuthOrchestrationOperateScope,
@@ -73,7 +78,7 @@ export const AuthEnvironmentScopes = Schema.Array(AuthEnvironmentScope);
 export type AuthEnvironmentScopes = typeof AuthEnvironmentScopes.Type;
 
 export const AuthGrantScope = Schema.Literals(
-  AuthEnvironmentScope.literals.filter((scope) => scope !== AuthReviewWriteScope),
+  AuthEnvironmentScope.literals.filter((scope) => !retiredScopes.has(scope)),
 );
 export type AuthGrantScope = typeof AuthGrantScope.Type;
 export const AuthGrantScopes = Schema.Array(AuthGrantScope);
@@ -115,10 +120,7 @@ const legacyParents: Partial<Record<AuthEnvironmentScope, AuthEnvironmentScope>>
 /** Keep permission denials decodable by clients with the original scope enum. */
 export function authScopeRequiredResponse(requiredPermission: AuthEnvironmentScope) {
   return {
-    requiredScope:
-      requiredPermission === AuthRelayConfigureScope
-        ? AuthRelayWriteScope
-        : (legacyParents[requiredPermission] ?? requiredPermission),
+    requiredScope: legacyParents[requiredPermission] ?? requiredPermission,
     requiredPermission,
   };
 }
@@ -152,7 +154,7 @@ export function sessionHasLegacyPermissions(session: SessionGrantInput): boolean
   );
 }
 
-// Shell and full-access agent scopes already confer access and relay authority.
+// Shell and full-access agent scopes already confer access authority.
 export const AuthStandardClientScopes = [
   AuthOrchestrationReadScope,
   AuthOrchestrationOperateScope,
@@ -166,15 +168,8 @@ export const AuthStandardClientScopes = [
   AuthSourceControlWriteScope,
   AuthFilesystemReadScope,
   AuthFilesystemWriteScope,
-  AuthRelayReadScope,
   AuthAccessReadScope,
   AuthAccessWriteScope,
-  AuthRelayWriteScope,
-] as const;
-
-export const AuthAdministrativeClientScopes = [
-  ...AuthStandardClientScopes,
-  AuthRelayConfigureScope,
 ] as const;
 
 export const AuthTokenExchangeGrantType =
@@ -222,7 +217,6 @@ export const AuthClientPresentationMetadata = Schema.Struct({
   osMajorVersion: Schema.optionalKey(Schema.Int),
   deviceModel: Schema.optionalKey(TrimmedNonEmptyString),
   surface: Schema.optionalKey(ClientSurface),
-  webDeployment: Schema.optionalKey(ClientWebDeployment),
   browser: Schema.optionalKey(TrimmedNonEmptyString),
   appVersion: Schema.optionalKey(TrimmedNonEmptyString),
 });
@@ -231,8 +225,7 @@ export type AuthClientPresentationMetadata = typeof AuthClientPresentationMetada
 export const AuthTokenExchangeRequest = Schema.Struct({
   grant_type: Schema.Literal(AuthTokenExchangeGrantType),
   subject_token: TrimmedNonEmptyString,
-  /** An access token renews its own session, with a DPoP proof from the key it is bound to. */
-  subject_token_type: Schema.Literals([AuthEnvironmentBootstrapTokenType, AuthAccessTokenType]),
+  subject_token_type: Schema.Literal(AuthEnvironmentBootstrapTokenType),
   requested_token_type: Schema.Literal(AuthAccessTokenType),
   scope: Schema.optionalKey(TrimmedNonEmptyString),
   client_label: Schema.optionalKey(TrimmedNonEmptyString),
@@ -244,7 +237,7 @@ export type AuthTokenExchangeRequest = typeof AuthTokenExchangeRequest.Type;
 export const AuthAccessTokenResult = Schema.Struct({
   access_token: TrimmedNonEmptyString,
   issued_token_type: Schema.Literal(AuthAccessTokenType),
-  token_type: Schema.Literals(["Bearer", "DPoP"]),
+  token_type: Schema.Literal("Bearer"),
   expires_in: Schema.Number,
   scope: TrimmedNonEmptyString,
 });
@@ -256,12 +249,7 @@ export const AuthWebSocketTicketResult = Schema.Struct({
 });
 export type AuthWebSocketTicketResult = typeof AuthWebSocketTicketResult.Type;
 
-/**
- * Media routes share a ticket across requests; RPC uses a separate ticket.
- * Use a path segment so the DPoP mint proof covers it; `htu` excludes query parameters,
- * which could be stripped to change the ticket's use.
- * Older clients mint at the bare path and receive tickets valid for either use.
- */
+/** Media routes share a ticket across requests; RPC uses a separate ticket. */
 export const AuthWebSocketTicketUse = Schema.Literals(["rpc", "media"]);
 export type AuthWebSocketTicketUse = typeof AuthWebSocketTicketUse.Type;
 
@@ -328,26 +316,10 @@ export const AuthPairingCredentialResult = Schema.Struct({
   credential: TrimmedNonEmptyString,
   label: Schema.optionalKey(TrimmedNonEmptyString),
   expiresAt: Schema.DateTimeUtc,
-  purpose: Schema.optionalKey(Schema.Literal("peer-link")),
   /** Set when the code approves one agent sign-in at this level. Older servers omit it. */
   access: Schema.optionalKey(AuthMcpClientAccess),
 });
 export type AuthPairingCredentialResult = typeof AuthPairingCredentialResult.Type;
-
-const BASE64URL_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
-
-/**
- * A short code both sides show for a T3 Connect device, read from its proof key thumbprint.
- * The waiting device and the approver compare it so an approval lands on the device in hand.
- */
-export function connectDeviceVerificationCode(proofKeyThumbprint: string): string {
-  let code = "";
-  for (const character of proofKeyThumbprint.slice(0, 8)) {
-    const value = Math.max(0, BASE64URL_ALPHABET.indexOf(character));
-    code += PAIRING_CODE_ALPHABET[value % PAIRING_CODE_ALPHABET.length]!;
-  }
-  return `${code.slice(0, 4)}-${code.slice(4)}`;
-}
 
 export const AuthClientMetadata = Schema.Struct({
   label: Schema.optionalKey(TrimmedNonEmptyString),
@@ -359,14 +331,6 @@ export const AuthClientMetadata = Schema.Struct({
 });
 export type AuthClientMetadata = typeof AuthClientMetadata.Type;
 
-/** A T3 Connect device waiting for someone on this environment to approve it. */
-export const AuthConnectDeviceRequest = Schema.Struct({
-  verificationCode: TrimmedNonEmptyString,
-  /** What the device said about itself when it first asked. Absent until it does. */
-  client: Schema.optionalKey(AuthClientMetadata),
-});
-export type AuthConnectDeviceRequest = typeof AuthConnectDeviceRequest.Type;
-
 export const AuthPairingLink = Schema.Struct({
   id: TrimmedNonEmptyString,
   ...authScopeResponseFields,
@@ -374,19 +338,8 @@ export const AuthPairingLink = Schema.Struct({
   label: Schema.optionalKey(TrimmedNonEmptyString),
   createdAt: Schema.DateTimeUtc,
   expiresAt: Schema.DateTimeUtc,
-  /** Set while a T3 Connect device waits for approval. Older servers never send it. */
-  connectDeviceRequest: Schema.optionalKey(AuthConnectDeviceRequest),
 });
 export type AuthPairingLink = typeof AuthPairingLink.Type;
-
-/** A T3 Connect device key this environment trusts to connect without asking again. */
-export const AuthConnectDevice = Schema.Struct({
-  proofKeyThumbprint: TrimmedNonEmptyString,
-  verificationCode: TrimmedNonEmptyString,
-  client: Schema.optionalKey(AuthClientMetadata),
-  approvedAt: Schema.DateTimeUtc,
-});
-export type AuthConnectDevice = typeof AuthConnectDevice.Type;
 
 export const AuthClientSession = Schema.Struct({
   sessionId: AuthSessionId,
@@ -405,8 +358,6 @@ export type AuthClientSession = typeof AuthClientSession.Type;
 export const AuthAccessSnapshot = Schema.Struct({
   pairingLinks: Schema.Array(AuthPairingLink),
   clientSessions: Schema.Array(AuthClientSession),
-  /** Older servers omit it; they have no device approval. */
-  connectDevices: Schema.optionalKey(Schema.Array(AuthConnectDevice)),
 });
 export type AuthAccessSnapshot = typeof AuthAccessSnapshot.Type;
 
@@ -491,48 +442,15 @@ export const AuthRevokeClientSessionInput = Schema.Struct({
 });
 export type AuthRevokeClientSessionInput = typeof AuthRevokeClientSessionInput.Type;
 
-export const AuthApproveConnectDeviceInput = Schema.Struct({
-  pairingLinkId: TrimmedNonEmptyString,
-});
-export type AuthApproveConnectDeviceInput = typeof AuthApproveConnectDeviceInput.Type;
-
-export const AuthApproveConnectDeviceResult = Schema.Struct({
-  approved: Schema.Boolean,
-});
-export type AuthApproveConnectDeviceResult = typeof AuthApproveConnectDeviceResult.Type;
-
-export const AuthRevokeConnectDeviceInput = Schema.Struct({
-  proofKeyThumbprint: TrimmedNonEmptyString,
-});
-export type AuthRevokeConnectDeviceInput = typeof AuthRevokeConnectDeviceInput.Type;
-
-export const AuthRevokeConnectDeviceResult = Schema.Struct({
-  revoked: Schema.Boolean,
-});
-export type AuthRevokeConnectDeviceResult = typeof AuthRevokeConnectDeviceResult.Type;
-
 const pairingCredentialFields = {
   label: Schema.optionalKey(TrimmedNonEmptyString),
   scopes: Schema.optionalKey(AuthGrantScopes),
 };
 
-export const AuthCreatePairingCredentialInput = Schema.Union([
-  Schema.Struct({
-    ...pairingCredentialFields,
-    access: Schema.optionalKey(AuthMcpClientAccess),
-    purpose: Schema.optionalKey(Schema.Undefined),
-    /**
-     * Only a proof from the requesting session's own DPoP key can redeem the code, so a code
-     * read off a plain-HTTP network is useless to anyone else. Hosts advertise `sessionKeyPairing`.
-     */
-    bindToSessionKey: Schema.optionalKey(Schema.Literal(true)),
-  }),
-  Schema.Struct({
-    ...pairingCredentialFields,
-    access: AuthMcpClientAccess,
-    purpose: Schema.Literal("peer-link"),
-  }),
-]);
+export const AuthCreatePairingCredentialInput = Schema.Struct({
+  ...pairingCredentialFields,
+  access: Schema.optionalKey(AuthMcpClientAccess),
+});
 export type AuthCreatePairingCredentialInput = typeof AuthCreatePairingCredentialInput.Type;
 
 export const AuthSessionState = Schema.Struct({
@@ -571,13 +489,6 @@ export const AuthMcpAuthorizationServerMetadata = Schema.Struct({
   authorization_response_iss_parameter_supported: Schema.Boolean,
 });
 export type AuthMcpAuthorizationServerMetadata = typeof AuthMcpAuthorizationServerMetadata.Type;
-
-/**
- * The `software_id` another T3 Code environment registers with when it links
- * to this one. Its session is then a peer link: the work it starts here stays
- * within that link. Claiming it only ever adds limits.
- */
-export const MCP_PEER_LINK_SOFTWARE_ID = "t3code-peer-link";
 
 export const AuthMcpClientRegistration = Schema.Struct({
   client_name: Schema.optionalKey(Schema.String),

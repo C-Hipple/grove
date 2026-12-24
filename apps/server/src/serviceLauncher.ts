@@ -7,8 +7,8 @@ import * as NodeFS from "node:fs";
 import * as NodeFSP from "node:fs/promises";
 import * as NodePath from "node:path";
 import * as NodeUtil from "node:util";
-import { acquireServiceSelectionLock } from "./cloud/serviceSelectionLock.ts";
-import { RESTORE_OOMD_WATCH_SCRIPT } from "./cloud/userManagerOom.ts";
+import { acquireServiceSelectionLock } from "./service/serviceSelectionLock.ts";
+import { RESTORE_OOMD_WATCH_SCRIPT } from "./service/userManagerOom.ts";
 import { windowsSystem32Path } from "@t3tools/shared/windowsSystem";
 import { isNoCopyOnWrite, markNoCopyOnWrite, onBtrfs, setNoCopyOnWrite } from "./noCopyOnWrite.ts";
 
@@ -19,7 +19,7 @@ import type {
   ServiceLauncherParentMessage,
   ServiceState,
   ServiceUpdateRecord,
-} from "./cloud/serviceProtocol.ts";
+} from "./service/serviceProtocol.ts";
 import {
   compareExactServiceVersions,
   decodeServiceLauncherChildMessage,
@@ -34,7 +34,6 @@ import {
   serviceUnitLogPathOf,
   SERVICE_ENV_FILE,
   SERVICE_LAUNCHER_LOCK_FILE,
-  SERVICE_SERVING_LOCK_FILE,
   SERVICE_LAUNCHER_CONTEXT_ENV,
   SERVICE_LAUNCHER_PROTOCOL,
   SERVICE_STATE_FILE,
@@ -42,7 +41,7 @@ import {
   SERVICE_STOP_MARKER_FILE,
   SERVICE_UNIT_ENV,
   systemdUnitDirectoryOf,
-} from "./cloud/serviceProtocol.ts";
+} from "./service/serviceProtocol.ts";
 import {
   legacyOwnerStartedBeforeRecord,
   legacyOwnerStartTimeCommand,
@@ -271,7 +270,7 @@ const SERVICE_UNIT_LAUNCHER_COPY =
 
 /**
  * The unit contents with their program pointed at `version`'s runtime. A unit
- * already at that version or a newer one is returned unchanged: `t3 update`
+ * already at that version or a newer one is returned unchanged: an install
  * may have repointed it to a later version while this commit was in flight.
  */
 function repointServiceUnit(contents: string, version: string): string {
@@ -1318,13 +1317,6 @@ export async function serviceLauncherIsRunning(lockPath: string): Promise<boolea
   return lock === undefined;
 }
 
-const servingLockPath = (baseDir: string) =>
-  NodePath.join(baseDir, "runtime", SERVICE_SERVING_LOCK_FILE);
-
-/** Whether a launcher has, or is about to start, a server for this home. An idle one does not. */
-export const serviceLauncherIsServing = (baseDir: string): Promise<boolean> =>
-  serviceLauncherIsRunning(servingLockPath(baseDir)).catch(() => false);
-
 /** Resolves once no launcher holds the lock; the caller bounds the wait through `signal`. */
 export async function waitForServiceLauncherExit(
   lockPath: string,
@@ -1338,7 +1330,7 @@ export async function waitForServiceLauncherExit(
 
 // Mirror acquireServerOwnership: the lock, then a live pre-lock server-runtime.json owner;
 // leave other failures for server startup to report.
-export async function stateDirOwned(baseDir: string): Promise<boolean> {
+async function stateDirOwned(baseDir: string): Promise<boolean> {
   const stateDir = NodePath.join(baseDir, "userdata");
   const lock = await tryAcquireSqliteLock(NodePath.join(stateDir, "server-owner.sqlite")).catch(
     () => null,
@@ -1408,7 +1400,6 @@ export class Launcher {
   readonly #onChildSpawn: ((child: NodeChildProcess.ChildProcess) => void) | undefined;
   readonly #removeBackupStaging: ((stagingDir: string) => Promise<void>) | undefined;
   readonly #lockPath: string | undefined;
-  #servingLock: { readonly close: () => void } | undefined;
   readonly #stopChildOverIpc: boolean;
 
   constructor(
@@ -1470,7 +1461,6 @@ export class Launcher {
         }
       }
     } finally {
-      this.#releaseServing();
       process.off("SIGTERM", onSigterm);
       process.off("SIGINT", onSigint);
     }
@@ -1486,19 +1476,6 @@ export class Launcher {
       await new Promise((resolve) => setTimeout(resolve, LOCK_RETRY_MS));
     }
     return undefined;
-  }
-
-  // Advisory: without it an SSH launch may start its own server, as it does beside no service.
-  async #claimServing(): Promise<void> {
-    // An SSH launch probes this lock for a moment; wait out that probe.
-    this.#servingLock ??= await tryAcquireSqliteLock(servingLockPath(this.#baseDir), 250).catch(
-      () => undefined,
-    );
-  }
-
-  #releaseServing(): void {
-    this.#servingLock?.close();
-    this.#servingLock = undefined;
   }
 
   #terminate(child: NodeChildProcess.ChildProcess, signal: NodeJS.Signals = "SIGTERM") {
@@ -1550,7 +1527,7 @@ export class Launcher {
     this.#stopSignal.abort();
     this.#clearTimer();
     this.#enqueue(async () => {
-      // Let in-progress updates start replacements first; replacements observe the marker and own pre-activation tunnel cleanup.
+      // Let in-progress updates start replacements first; replacements observe the marker.
       this.#stopping = true;
       // An exit-78 transition queued before this one may have started the owner poll.
       this.#clearTimer();
@@ -1602,7 +1579,6 @@ export class Launcher {
     // A stop during the probe must not arm a retry that outlives it.
     if (this.#stopRequested) return true;
     this.#clearTimer();
-    this.#releaseServing();
     this.#log(`[service-launcher] ${reason} Waiting for free space before retrying.\n`);
     this.#timer = setInterval(
       () =>
@@ -1610,7 +1586,6 @@ export class Launcher {
           if (this.#child !== null || this.#stopping) return;
           if ((await this.#serviceStartDiskSpaceBlocker()) !== undefined) return;
           this.#clearTimer();
-          await this.#claimServing();
           await retry();
         }),
       DISK_SPACE_RETRY_MS,
@@ -1661,8 +1636,7 @@ export class Launcher {
   }
 
   async #recover(): Promise<void> {
-    await this.#claimServing();
-    // Clear old stop markers to preserve future tunnels; clear restart-pending only for the awaited version to avoid CLI races.
+    // Clear restart-pending only for the awaited version to avoid CLI races.
     await NodeFSP.rm(stopMarkerPath(this.#baseDir), { force: true }).catch(() => undefined);
     const restartPending = restartPendingPath(this.#baseDir);
     try {
@@ -2062,7 +2036,6 @@ export class Launcher {
         await this.#repointServiceUnit(next.activeVersion);
       }
     }
-    this.#releaseServing();
     this.#log(
       "[service-launcher] Another T3 Code server owns this T3 home. This service starts again once it stops.\n",
     );
@@ -2087,7 +2060,6 @@ export class Launcher {
     this.#stateDirFreeProbes = owned ? 0 : this.#stateDirFreeProbes + 1;
     if (this.#stateDirFreeProbes < 2) return;
     this.#clearTimer();
-    await this.#claimServing();
     this.#log("[service-launcher] The T3 home is free again. Starting the server.\n");
     const update = this.#state.update;
     if (update?.status === "pending") await this.#startTrial(update);

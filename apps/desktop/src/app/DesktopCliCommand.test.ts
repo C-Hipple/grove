@@ -46,7 +46,6 @@ const commandIn = (
     env?: NodeJS.ProcessEnv;
     /** Turns WSL-only mode on for this distro. */
     wslOnly?: string;
-    localEnvironmentEnabled?: boolean;
   },
   spawner?: ChildProcessSpawner.ChildProcessSpawner["Service"],
   userPathStore?: DesktopCliCommand.WindowsUserPathStoreService,
@@ -70,7 +69,6 @@ const commandIn = (
             ...(input.wslOnly === undefined
               ? {}
               : { wslOnly: true, wslBackendEnabled: true, wslDistro: input.wslOnly }),
-            localEnvironmentEnabled: input.localEnvironmentEnabled ?? true,
           }),
           DesktopWslEnvironment.layerTest({ isAvailable: true }),
         ),
@@ -440,14 +438,6 @@ it.layer(NodeServices.layer)("DesktopCliCommand", (it) => {
           onPath: false,
           launcherPath: launcher,
         });
-        expect(spawned).toEqual(["wsl.exe"]);
-
-        // With the local environment off the app runs remote-only and manages the Windows command.
-        const remoteOnly = yield* commandIn(
-          { home, platform: "win32", wslOnly: "Ubuntu", localEnvironmentEnabled: false },
-          spawner,
-        );
-        expect(yield* remoteOnly.state).toMatchObject({ supported: true, launcherPath: launcher });
         expect(spawned).toEqual(["wsl.exe"]);
       }),
   );

@@ -1,28 +1,28 @@
 # Running T3 Code in the background
 
-Run T3 Code as a background user service on Linux, macOS, or Windows so your host stays reachable without keeping a terminal open.
+Run T3 Code as a background user service on Linux, macOS, or Windows so your agents keep working without a terminal open.
 
 ## Manage the service
 
-Install the `t3` CLI first ([Command line](./install.md#command-line)), then run these commands on the host machine:
+Install the `t3` CLI first ([Command line](./install.md#command-line)), then run these commands:
 
 | Task                                    | Command                                                   |
 | --------------------------------------- | --------------------------------------------------------- |
-| Set up access from other devices        | `t3 up`                                                   |
-| Check how other devices reach it        | `t3 status`                                               |
+| Open it in a browser                    | `t3 pair`                                                 |
 | Install and start (or repair)           | `t3 service install`                                      |
 | Check status and log path               | `t3 service status`                                       |
-| Update to a newer release               | `t3 update`                                               |
 | Restart                                 | `t3 service restart`                                      |
 | Stop and remove from startup            | `t3 service uninstall`                                    |
 | Remove service, launcher, and downloads | `t3 uninstall` (keeps `~/.t3/userdata` and `service.env`) |
 
-- Pairing codes are never written to logs; run `t3 pair` or `t3 up` on the host to connect a device.
-- `t3 update` asks before restarting (pass `--yes` in scripts). Pin a version with `t3 update 0.0.42`, switch tracks with `--channel nightly`, or downgrade with `--allow-downgrade`.
+## Open it in a browser
 
-## Local network access
+T3 Code only accepts connections from the computer it runs on. A new browser needs a one-time link: run `t3 pair`, or choose **Settings → Environment → Create link** in a browser that is already signed in, and open the link within 5 minutes.
 
-New services bind to localhost only. Run `t3 up --lan` (sets `T3CODE_LAN=true` in `service.env`) to listen on LAN and Tailscale addresses for direct desktop/mobile connections, or `t3 up --no-lan` to disable it. Anyone on that network can reach the port (gated by pairing). `T3CODE_HOST` overrides `T3CODE_LAN`. Hosted `app.t3.codes` always uses T3 Connect.
+- Links are never written to logs. Treat one as a password until it has been used.
+- A browser stays signed in while you use it. After 30 days without use it needs a new link.
+- See and revoke signed-in browsers and agents under **Settings → Environment → Authorized clients**, or with `t3 auth session list` and `t3 auth session revoke <id>`.
+- To allow less than full control, pass `--scope <scope>` (repeatable), such as `t3 pair --scope orchestration:read`.
 
 ## Configure the service environment
 
@@ -30,10 +30,10 @@ Add `KEY=VALUE` entries to `service.env` in your T3 home directory (`~/.t3/servi
 
 ```dotenv
 T3CODE_PORT=3773
-T3CODE_HOST=127.0.0.1
 ```
 
 - `PATH`, `T3CODE_HOME`, `T3_BOOT_SERVICE_UNIT`, and `T3_SERVICE_LAUNCHER_CONTEXT` cannot be overridden here.
+- `T3CODE_HOST` accepts only an address on this computer, such as `127.0.0.1` or `::1`. T3 Code does not start with any other.
 - Run `t3 service restart` after editing (and `chmod 600 ~/.t3/service.env` if it holds secrets).
 
 ## Platform support
@@ -41,8 +41,6 @@ T3CODE_HOST=127.0.0.1
 - **Linux**: Requires systemd user services with lingering enabled so T3 Code starts at boot and survives logout.
 - **macOS**: Starts at login, stops at logout. Keep the Mac logged in and awake for unattended access. If agents can't read Desktop/Documents/Downloads, grant Full Disk Access to the `t3` path in `~/Library/LaunchAgents/com.t3tools.t3code.service.plist`. That path stays the same across updates, so the grant carries over; a service installed by an older version moves to it on its next update and needs the grant once more.
 - **Windows**: Runs windowless via Task Scheduler (`t3code-<domain>-<user>`) while signed in and auto-restarts on exit. Lock the screen instead of signing out for unattended access.
-
-> Note: Signing out of T3 Connect does not stop or uninstall the background service.
 
 ## Keep the server responsive under memory pressure (Linux)
 
@@ -54,8 +52,7 @@ t3 service protect
 
 It previews system changes, asks for confirmation and `sudo`, and optionally protects Tailscale and SSH too. Run `t3 service restart` for OOM-killer protection to take effect, or `t3 service protect --undo` to remove it.
 
-When the host is in trouble, the sidebar (or a pill at the bottom of the thread
-list on mobile) says so: **Low on memory** (this can happen before
+When the host is in trouble, the sidebar says so: **Low on memory** (this can happen before
 memory runs out), **Almost out of disk space** (where T3 Code keeps its data and
 worktrees), **Machine overloaded** (work waiting for a CPU), or **Disk I/O waits**
 (some tasks are waiting for disk reads or writes).
@@ -64,28 +61,22 @@ one notice covers them all. On Linux the warning names the agents using the most
 memory or CPU, and you can force stop one there to free the machine for the
 rest. Their threads also show a warning icon in the thread list.
 
-You can hide the notice until the problem clears, for an hour, or until tomorrow
-(on mobile, swipe the pill away to hide it until the problem clears). Hiding
-lasts only on that device, and a different problem always shows. A notice hidden
-until the problem clears also shows again if the problem comes back later, or if
-no device was connected to that machine for a while. The thread warning icons
-stay. A machine running an older T3
-Code can't tell when a problem clears, so there only the timed choices are
-offered and a swipe hides the pill for an hour.
+You can hide the notice until the problem clears, for an hour, or until tomorrow.
+Hiding lasts only in that browser or app, and a different problem always shows. A
+notice hidden until the problem clears also shows again if the problem comes back
+later. The thread warning icons stay.
 
 ## Troubleshooting
 
 Run `t3 service status` on the host to see the log path and health checks:
 
-| Status                                 | Fix                                                                                                                                             |
-| -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `linger-disabled`                      | Run `sudo loginctl enable-linger "$(id -un)"` (or `ssh -t your-server '...'`), then retry setup as your normal user. Never run T3 Code as root. |
-| `linger-unavailable`                   | Check `loginctl show-user "$(id -un)" --property=Linger` and verify `systemd-logind`.                                                           |
-| `user-manager-unavailable`             | Run `systemctl --user status` in a login session to verify systemd user support.                                                                |
-| `service-disabled` / `service-stopped` | Check the log and `systemctl --user status t3code.service`, then run `t3 service install`.                                                      |
-| `restart-pending`                      | Run `t3 service restart` to switch to the newly installed version.                                                                              |
-
-For T3 Connect issues, see [T3 Connect troubleshooting](./t3-connect-troubleshooting.md).
+| Status                                 | Fix                                                                                                             |
+| -------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `linger-disabled`                      | Run `sudo loginctl enable-linger "$(id -un)"`, then retry setup as your normal user. Never run T3 Code as root. |
+| `linger-unavailable`                   | Check `loginctl show-user "$(id -un)" --property=Linger` and verify `systemd-logind`.                           |
+| `user-manager-unavailable`             | Run `systemctl --user status` in a login session to verify systemd user support.                                |
+| `service-disabled` / `service-stopped` | Check the log and `systemctl --user status t3code.service`, then run `t3 service install`.                      |
+| `restart-pending`                      | Run `t3 service restart` to switch to the newly installed version.                                              |
 
 ## Reclaim database space
 

@@ -4,7 +4,6 @@ import {
   AuthStandardClientScopes,
   type AuthCreatePairingCredentialInput,
   EnvironmentHttpApi,
-  MCP_PEER_LINK_SOFTWARE_ID,
 } from "@t3tools/contracts";
 import { expect, it } from "@effect/vitest";
 import * as Clock from "effect/Clock";
@@ -19,7 +18,6 @@ import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder";
 import * as Schema from "effect/Schema";
 
 import * as ServerConfig from "../config.ts";
-import { makeDpopKey } from "./dpop.testkit.ts";
 import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
 import * as ServerHttp from "../http.ts";
 import * as ServerSettings from "../serverSettings.ts";
@@ -43,14 +41,7 @@ const layerEnvironmentAuth = EnvironmentAuth.layer.pipe(
   Layer.provideMerge(ServerEnvironment.layerIdentity),
   Layer.provide(layerConfig),
 );
-const notLinked: McpOAuthHttp.McpOAuthCloudLinkState = {
-  linked: false,
-};
-
-const makeLayerRoutes = (
-  capture: (auth: EnvironmentAuth.EnvironmentAuth["Service"]) => void,
-  linkState: McpOAuthHttp.McpOAuthCloudLinkState,
-) =>
+const makeLayerRoutes = (capture: (auth: EnvironmentAuth.EnvironmentAuth["Service"]) => void) =>
   Layer.mergeAll(
     Layer.effectDiscard(
       EnvironmentAuth.EnvironmentAuth.pipe(Effect.tap((auth) => Effect.sync(() => capture(auth)))),
@@ -58,7 +49,7 @@ const makeLayerRoutes = (
     HttpApiBuilder.layer(AuthTestApi).pipe(
       Layer.provide(AuthHttp.layer),
       Layer.provide(
-        McpOAuthHttp.layerWithLinkState(() => Effect.succeed(linkState)).pipe(
+        McpOAuthHttp.layer.pipe(
           Layer.provide(McpOAuth.layer),
           Layer.provide(ServerSettings.layerTest()),
         ),
@@ -98,14 +89,13 @@ type Handler = (request: Request) => Effect.Effect<Response>;
 
 const withRoutes = <A, E>(
   use: (handler: Handler, auth: EnvironmentAuth.EnvironmentAuth["Service"]) => Effect.Effect<A, E>,
-  linkState = notLinked,
 ) =>
   Effect.gen(function* () {
     const clock = yield* Clock.Clock;
     let routerAuth: EnvironmentAuth.EnvironmentAuth["Service"] | undefined;
     const layerRoutes = makeLayerRoutes((auth) => {
       routerAuth = auth;
-    }, linkState).pipe(Layer.provideMerge(Layer.succeed(Clock.Clock, clock)));
+    }).pipe(Layer.provideMerge(Layer.succeed(Clock.Clock, clock)));
     return yield* Effect.acquireUseRelease(
       Effect.sync(() => HttpRouter.toWebHandler(layerRoutes, { disableLogger: true })),
       (web) =>
@@ -120,19 +110,17 @@ const withRoutes = <A, E>(
 
 const json = <A>(response: Response) => Effect.promise(() => response.json() as Promise<A>);
 
-/** `credential` is a browser cookie, `Bearer <token>`, or the headers of a DPoP request. */
-const postJson = (path: string, body: unknown, credential?: string | Record<string, string>) =>
+/** `credential` is a browser cookie or `Bearer <token>`. */
+const postJson = (path: string, body: unknown, credential?: string) =>
   at(path, {
     method: "POST",
     headers: {
       "content-type": "application/json",
       ...(credential === undefined
         ? {}
-        : typeof credential !== "string"
-          ? credential
-          : credential.startsWith("Bearer ")
-            ? { authorization: credential }
-            : { cookie: credential }),
+        : credential.startsWith("Bearer ")
+          ? { authorization: credential }
+          : { cookie: credential }),
     },
     body: encodeJson(body),
   });
@@ -141,7 +129,7 @@ const decide = (
   handler: Handler,
   authorization: Record<string, string>,
   decision: Record<string, string>,
-  cookie?: string | Record<string, string>,
+  cookie?: string,
 ) =>
   handler(postJson("/oauth/mcp/decision", { authorization, decision }, cookie)).pipe(
     Effect.flatMap((response) =>
@@ -558,81 +546,62 @@ it.effect("rejects a wrong PKCE verifier and spends the code", () =>
   ),
 );
 
-it.effect(
-  "denies and refuses codes bound to another client's key or without the scopes it grants",
-  () =>
-    withRoutes((handler, auth) =>
-      Effect.gen(function* () {
-        const clientId = yield* registeredClientId(handler);
-        const params = authorizeParams(clientId);
+it.effect("denies and refuses codes without the scopes it grants", () =>
+  withRoutes((handler, auth) =>
+    Effect.gen(function* () {
+      const clientId = yield* registeredClientId(handler);
+      const params = authorizeParams(clientId);
 
-        const denied = yield* decide(handler, params, { _tag: "deny" });
-        const deniedUrl = new URL(denied.redirectTo!);
-        expect(deniedUrl.searchParams.get("error")).toBe("access_denied");
-        expect(deniedUrl.searchParams.get("state")).toBe("state-1");
+      const denied = yield* decide(handler, params, { _tag: "deny" });
+      const deniedUrl = new URL(denied.redirectTo!);
+      expect(deniedUrl.searchParams.get("error")).toBe("access_denied");
+      expect(deniedUrl.searchParams.get("state")).toBe("state-1");
 
-        const approveWith = (code: string) =>
-          decide(handler, params, { _tag: "pairing-code", access: "auto", code });
+      const approveWith = (code: string) =>
+        decide(handler, params, { _tag: "pairing-code", access: "auto", code });
 
-        const bound = yield* auth.createPairingLink({
-          proofKeyThumbprint: "device-key-thumbprint",
-        });
-        expect((yield* approveWith(bound.credential)).status).toBe(400);
-        const stillValid = yield* auth
-          .exchangeBootstrapCredentialForAccessToken(
-            bound.credential,
-            undefined,
-            { deviceType: "mobile" },
-            { proofKeyThumbprint: "device-key-thumbprint" },
-          )
-          .pipe(
-            Effect.as(true),
-            Effect.orElseSucceed(() => false),
-          );
-        expect(stillValid).toBe(true);
+      const readOnly = yield* auth.issuePairingCredential({ scopes: ["orchestration:read"] });
+      const readOnlyResponse = yield* approveWith(readOnly.credential);
+      expect(readOnlyResponse.status).toBe(400);
+      expect(readOnlyResponse.message).toContain("cannot grant this access");
+      const operator = yield* auth.issuePairingCredential({
+        scopes: ["orchestration:read", "orchestration:operate"],
+      });
+      const operatorFull = yield* decide(handler, params, {
+        _tag: "pairing-code",
+        access: "full-access",
+        code: operator.credential,
+      });
+      expect(operatorFull.status).toBe(400);
 
-        const readOnly = yield* auth.issuePairingCredential({ scopes: ["orchestration:read"] });
-        const readOnlyResponse = yield* approveWith(readOnly.credential);
-        expect(readOnlyResponse.status).toBe(400);
-        expect(readOnlyResponse.message).toContain("cannot grant this access");
-        const operator = yield* auth.issuePairingCredential({
-          scopes: ["orchestration:read", "orchestration:operate"],
-        });
-        const operatorFull = yield* decide(handler, params, {
-          _tag: "pairing-code",
-          access: "full-access",
-          code: operator.credential,
-        });
-        expect(operatorFull.status).toBe(400);
-
-        const readOnlyApproval = yield* decide(handler, params, {
-          _tag: "pairing-code",
-          access: "read-only",
-          code: readOnly.credential,
-        });
-        expect(readOnlyApproval.status).toBe(200);
-        const readOnlyToken = yield* handler(
-          at(
-            "/oauth/mcp/token",
-            form({
-              grant_type: "authorization_code",
-              code: new URL(readOnlyApproval.redirectTo!).searchParams.get("code")!,
-              redirect_uri: params.redirect_uri,
-              client_id: clientId,
-              code_verifier: verifier,
-              resource: `${ORIGIN}/mcp`,
-            }),
-          ),
-        ).pipe(Effect.flatMap(json<{ access_token: string; scope: string }>));
-        expect(readOnlyToken.scope).toBe("orchestration:read");
-        const readOnlyClient = yield* auth.authenticateMcpClient(
-          HttpServerRequest.fromWeb(
-            at("/mcp", { headers: { authorization: `Bearer ${readOnlyToken.access_token}` } }),
-          ),
-        );
-        expect(readOnlyClient.access).toBe("read-only");
-      }),
-    ),
+      const readOnlyApproval = yield* decide(handler, params, {
+        _tag: "pairing-code",
+        access: "read-only",
+        code: readOnly.credential,
+      });
+      expect(readOnlyApproval.status).toBe(200);
+      const readOnlyToken = yield* handler(
+        at(
+          "/oauth/mcp/token",
+          form({
+            grant_type: "authorization_code",
+            code: new URL(readOnlyApproval.redirectTo!).searchParams.get("code")!,
+            redirect_uri: params.redirect_uri,
+            client_id: clientId,
+            code_verifier: verifier,
+            resource: `${ORIGIN}/mcp`,
+          }),
+        ),
+      ).pipe(Effect.flatMap(json<{ access_token: string; scope: string }>));
+      expect(readOnlyToken.scope).toBe("orchestration:read");
+      const readOnlyClient = yield* auth.authenticateMcpClient(
+        HttpServerRequest.fromWeb(
+          at("/mcp", { headers: { authorization: `Bearer ${readOnlyToken.access_token}` } }),
+        ),
+      );
+      expect(readOnlyClient.access).toBe("read-only");
+    }),
+  ),
 );
 
 it.effect("an app approval code approves only an app sign-in, at its own level", () =>
@@ -645,7 +614,7 @@ it.effect("an app approval code approves only an app sign-in, at its own level",
       const code = issued.credential;
       expect(code).toMatch(/^SUPERVISED-[2-9A-HJ-NP-Z]{12}$/);
 
-      // Signing in a browser, a token exchange and linking all refuse it and leave it unspent.
+      // Signing in a browser and a token exchange both refuse it and leave it unspent.
       const browser = yield* handler(
         at("/api/auth/browser-session", {
           method: "POST",
@@ -658,23 +627,6 @@ it.effect("an app approval code approves only an app sign-in, at its own level",
         .exchangeBootstrapCredentialForAccessToken(code, undefined, { deviceType: "bot" })
         .pipe(Effect.flip);
       expect(exchanged._tag).toBe("ServerAuthInvalidCredentialError");
-      const peer = yield* handler(
-        at("/oauth/mcp/register", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: encodeJson({
-            client_name: "Studio",
-            software_id: MCP_PEER_LINK_SOFTWARE_ID,
-            redirect_uris: [REDIRECT],
-          }),
-        }),
-      ).pipe(Effect.flatMap(json<{ client_id: string }>));
-      const linked = yield* decide(handler, authorizeParams(peer.client_id), {
-        _tag: "pairing-code",
-        access: "approval-required",
-        code,
-      });
-      expect(linked.status).toBe(400);
 
       // Supervised and Auto share scopes, so only the code's own level may spend it.
       const otherLevel = yield* decide(handler, params, {
@@ -717,49 +669,6 @@ it.effect("an app approval code approves only an app sign-in, at its own level",
       ).toBe(400);
     }),
   ),
-);
-
-it.effect(
-  "sends an app sign-in on the linked tunnel to the hosted app, and a link to its own page",
-  () =>
-    Effect.gen(function* () {
-      const handoff = (tunnelHostname: string, peerLink = false) =>
-        withRoutes(
-          (handler) =>
-            Effect.gen(function* () {
-              const registered = yield* handler(
-                at("/oauth/mcp/register", {
-                  method: "POST",
-                  headers: { "content-type": "application/json" },
-                  body: encodeJson({
-                    client_name: "Agent",
-                    redirect_uris: [REDIRECT],
-                    token_endpoint_auth_method: "none",
-                    ...(peerLink ? { software_id: MCP_PEER_LINK_SOFTWARE_ID } : {}),
-                  }),
-                }),
-              ).pipe(Effect.flatMap(json<{ client_id: string }>));
-              const query = new URLSearchParams(
-                authorizeParams(registered.client_id, "http://localhost:51234/callback"),
-              );
-              const response = yield* handler(at(`/oauth/mcp/authorize?${query}`));
-              return { location: response.headers.get("location")!, query: query.toString() };
-            }),
-          { ...notLinked, linked: true, tunnelHostname },
-        );
-
-      const onTunnel = yield* handoff("box.example.ts.net");
-      const hosted = new URL(onTunnel.location);
-      expect(`${hosted.origin}${hosted.pathname}`).toBe("https://app.t3.codes/approve-agent");
-      expect(hosted.searchParams.get("environment")).toEqual(expect.any(String));
-      hosted.searchParams.delete("environment");
-      expect(hosted.searchParams.toString()).toBe(onTunnel.query);
-
-      const elsewhere = yield* handoff("other.t3coderelay.com");
-      expect(elsewhere.location).toBe(`/connect-agent?${elsewhere.query}`);
-      const peerLink = yield* handoff("box.example.ts.net", true);
-      expect(peerLink.location).toBe(`/connect-agent?${peerLink.query}`);
-    }),
 );
 
 it.effect("one-click approves only access the browser session holds the scopes for", () =>
@@ -832,61 +741,17 @@ it.effect("one-click approves only access the browser session holds the scopes f
       );
       expect(new URL(readOnly.redirectTo!).searchParams.get("code")).toEqual(expect.any(String));
 
-      // The hosted app approves with the owner's T3 Connect session, which sends no cookie.
-      const connect = `Bearer ${(yield* auth.issueSession({ scopes: [...AuthStandardClientScopes] })).token}`;
-      const connectDetails = yield* details(connect);
-      expect(connectDetails.oneClickAccess).toContain("full-access");
-      const viaConnect = yield* decide(
+      // A bearer session approves too; it sends no cookie.
+      const bearer = `Bearer ${(yield* auth.issueSession({ scopes: [...AuthStandardClientScopes] })).token}`;
+      const bearerDetails = yield* details(bearer);
+      expect(bearerDetails.oneClickAccess).toContain("full-access");
+      const viaBearer = yield* decide(
         handler,
         params,
-        { _tag: "browser-session", access: "auto", csrfToken: connectDetails.csrfToken! },
-        connect,
+        { _tag: "browser-session", access: "auto", csrfToken: bearerDetails.csrfToken! },
+        bearer,
       );
-      expect(new URL(viaConnect.redirectTo!).searchParams.get("code")).toEqual(expect.any(String));
-
-      // The hosted app may load and decide with two credentials minted for the same browser key.
-      const key = makeDpopKey();
-      const dpopSession = (thumbprint: string) =>
-        auth.issuePairingCredential({ scopes: [...AuthStandardClientScopes] }).pipe(
-          Effect.flatMap((pairing) =>
-            auth.exchangeBootstrapCredentialForAccessToken(
-              pairing.credential,
-              undefined,
-              { deviceType: "desktop" },
-              { proofKeyThumbprint: thumbprint },
-            ),
-          ),
-          Effect.map((exchanged) => exchanged.access_token),
-        );
-      const iat = Math.floor((yield* Clock.currentTimeMillis) / 1_000);
-      const dpopHeaders = (signer: typeof key, token: string, path: string) => ({
-        authorization: `DPoP ${token}`,
-        dpop: signer.sign({ method: "POST", url: `${ORIGIN}${path}`, token, iat }),
-      });
-      const loadedWith = yield* dpopSession(key.thumbprint);
-      const loaded = yield* handler(
-        postJson(
-          "/oauth/mcp/approval",
-          params,
-          dpopHeaders(key, loadedWith, "/oauth/mcp/approval"),
-        ),
-      ).pipe(Effect.flatMap(json<{ csrfToken?: string }>));
-      const renewed = yield* dpopSession(key.thumbprint);
-      const sameKey = yield* decide(
-        handler,
-        params,
-        { _tag: "browser-session", access: "auto", csrfToken: loaded.csrfToken! },
-        dpopHeaders(key, renewed, "/oauth/mcp/decision"),
-      );
-      expect(new URL(sameKey.redirectTo!).searchParams.get("code")).toEqual(expect.any(String));
-      const otherKey = makeDpopKey();
-      const elsewhere = yield* decide(
-        handler,
-        params,
-        { _tag: "browser-session", access: "auto", csrfToken: loaded.csrfToken! },
-        dpopHeaders(otherKey, yield* dpopSession(otherKey.thumbprint), "/oauth/mcp/decision"),
-      );
-      expect(elsewhere.status).toBe(400);
+      expect(new URL(viaBearer.redirectTo!).searchParams.get("code")).toEqual(expect.any(String));
     }),
   ),
 );

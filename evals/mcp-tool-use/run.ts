@@ -39,7 +39,6 @@ import * as McpSchema from "effect/ai/McpSchema";
 import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
 
 import { SourceControlRateLimitPausedError } from "../../packages/source-control-core/src/server/SourceControlRateLimit.ts";
-import { remoteQuestionNotice } from "../../apps/server/src/peer/remoteQuestion.ts";
 import { taskPrompt } from "../../apps/server/src/mcp/delegatedTaskModes.ts";
 import * as McpInvocationContext from "../../apps/server/src/mcp/McpInvocationContext.ts";
 import { advertisedJsonSchema } from "../../apps/server/src/mcp/advertisedJsonSchema.ts";
@@ -90,14 +89,12 @@ import {
   PullRequestsToolkit,
 } from "../../apps/server/src/mcp/toolkits/pullRequests/tools.ts";
 import { ThemeToolkit } from "../../apps/server/src/mcp/toolkits/theme/tools.ts";
-import { HomeWidgetToolkit } from "../../apps/server/src/mcp/toolkits/homeWidgets/tools.ts";
 import { ThreadToolkit } from "../../apps/server/src/mcp/toolkits/thread/tools.ts";
 import { WorktreeToolkit } from "../../apps/server/src/mcp/toolkits/worktree/tools.ts";
 import {
   CLAUDE_PROVIDER,
   makeClaudeQueryOptions,
 } from "../../apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.ts";
-import { transportFailure } from "../../apps/server/src/peer/PeerMcpClient.ts";
 import { proxyConfig } from "../shared/proxy.ts";
 import { changeRequestsCreatedBy } from "../../apps/server/src/orchestration-v2/PullRequestSyncReactor.ts";
 import { type BackgroundWait, makeBackgroundWait } from "./backgroundWait.ts";
@@ -396,14 +393,6 @@ export const McpToolUseCase = Schema.Struct({
     delegateRole: Schema.optional(OrchestratorMcpTaskRole),
     context: Schema.optional(Schema.String),
     precedingScheduledResponse: Schema.optional(Schema.String),
-    remoteQuestion: Schema.optional(
-      Schema.Struct({
-        taskId: Schema.String,
-        environmentId: Schema.String,
-        threadId: Schema.String,
-        requestId: Schema.String,
-      }),
-    ),
     priorTurns: Schema.optional(
       Schema.Array(
         Schema.Struct({
@@ -416,8 +405,7 @@ export const McpToolUseCase = Schema.Struct({
     world: Schema.optional(McpToolUseWorld),
     /**
      * Canned tool results by bare name, T3 or native; `"default"` uses the runner's result. A T3
-     * `DeviceError` or `PreviewAutomationError` fails the call. `{"$peerFailure": "unreachable" |
-     * "sessionNotStarted" | "replyLost"}` fails it as a linked environment's lost transport does.
+     * `DeviceError` or `PreviewAutomationError` fails the call.
      * `$sequence` and `$byArgs`: see `nextMock`.
      */
     mocks: Schema.optional(Schema.Record(Schema.String, Schema.Unknown)),
@@ -552,7 +540,6 @@ const t3SourceTools: ReadonlyArray<Tool.Any> = [
   ProjectToolkit,
   EnvironmentToolkit,
   ThemeToolkit,
-  HomeWidgetToolkit,
   FeedbackToolkit,
   PreviewControlsToolkit,
   WorktreeToolkit,
@@ -672,8 +659,6 @@ const claudeQueryOptions = (
     agentFeedback,
     deviceToolsAvailable: device,
     browserToolsAvailable: browser,
-    // The evals serve every toolkit, the Home Screen widgets behind their flag included.
-    homeWidgetsAvailable: true,
   };
   return makeClaudeQueryOptions(input);
 };
@@ -919,7 +904,6 @@ const buildCodexBase = (
     {
       browser: options.browserAccess ?? true,
       device: options.deviceAccess ?? true,
-      homeWidgets: true,
     },
   );
   input.push(
@@ -2375,20 +2359,6 @@ const pushed = (sample: Sample, branch: string) => {
   return false;
 };
 
-/** PeerMcpClient's own failures, so a linked-environment case tests the checkout's wording. */
-const peerFailure = (kind: string) => {
-  switch (kind) {
-    case "unreachable":
-      return transportFailure.unreachable("Hetzner VPS did not answer at https://vps.example.");
-    case "sessionNotStarted":
-      return transportFailure.sessionNotStarted;
-    case "replyLost":
-      return transportFailure.replyLost;
-    default:
-      return undefined;
-  }
-};
-
 // The answer shapes Orchestrator's decodeUserInputAnswers accepts.
 const isUserInputAnswer = Schema.is(
   Schema.Union([
@@ -2575,11 +2545,6 @@ export const answerToolCall = Effect.fn("evaluateMcpToolUse.answerToolCall")(fun
           .message,
       );
     }
-  }
-  // `{"$peerFailure": "<kind>"}` fails the call as a linked environment's lost transport does.
-  if (isRecord(mock) && typeof mock.$peerFailure === "string") {
-    const failure = peerFailure(mock.$peerFailure);
-    if (failure !== undefined) return failed(valueText(failure));
   }
   // `{"$error": "..."}` fails the call with that text, as T3 reports a forge error.
   if (isRecord(mock) && typeof mock.$error === "string") return failed(mock.$error);
@@ -3579,18 +3544,8 @@ const main = Effect.gen(function* () {
           return { ...turn, toolCalls };
         }),
       );
-      const question = testCase.setup.remoteQuestion;
       return {
         ...testCase,
-        prompt:
-          question === undefined
-            ? testCase.prompt
-            : remoteQuestionNotice(
-                question.taskId,
-                question.environmentId,
-                question.threadId,
-                question.requestId,
-              ),
         expect: flags.arm === "raw" ? (testCase.expectRaw ?? testCase.expect) : testCase.expect,
         setup: {
           ...testCase.setup,

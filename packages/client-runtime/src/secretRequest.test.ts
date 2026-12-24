@@ -13,7 +13,6 @@ import {
   secretRequestAnswerInput,
   secretRequestDisplay,
   secretRequestFailureMessage,
-  secretRequestLink,
   secretRequestPrivacyNote,
   secretRequestReasonParts,
   secretRequestSources,
@@ -82,22 +81,6 @@ describe("secretRequestPrivacyNote", () => {
   it("does not promise to hide a value that the agent's commands can read", () => {
     expect(secretRequestPrivacyNote({})).toBe("Stored securely, never shown to the agent");
     expect(secretRequestPrivacyNote({ delivery: "file" })).not.toContain("never shown");
-  });
-});
-
-describe("secretRequestLink", () => {
-  it.each([
-    [
-      "Open this link and sign in: https://a.dev/x?s=1. Then paste the code.",
-      "https://a.dev/x?s=1",
-    ],
-    ["Open [https://a.dev/x?s=1](https://a.dev/x?s=1) and sign in.", "https://a.dev/x?s=1"],
-    ["Open **https://a.dev/x?s=1** and sign in.", "https://a.dev/x?s=1"],
-    ["Open https://a.dev or https://b.dev.", undefined],
-    ["Open [https://a.dev](https://b.dev).", undefined],
-    ["Paste the code the CLI printed.", undefined],
-  ])("finds the one link in a reason: %s", (reason, href) => {
-    expect(secretRequestLink({ reason })?.href).toBe(href);
   });
 });
 

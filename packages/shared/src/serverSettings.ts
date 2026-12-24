@@ -788,7 +788,7 @@ type FavoriteCatalog = ReadonlyArray<Pick<ServerProvider, "instanceId" | "models
 const slugsByModelName = new WeakMap<ServerProvider["models"], Map<string, string>>();
 
 /**
- * The catalog slug of the row a saved favorite sits on. Older mobile builds saved a favorite
+ * The catalog slug of the row a saved favorite sits on. Older clients saved a favorite
  * under an alias of its model, such as Antigravity's default. An exact slug wins over an alias,
  * and a model the instance does not list keeps its saved name.
  */
@@ -810,33 +810,6 @@ export function resolveModelFavoriteSlug(
     slugsByModelName.set(models, slugs);
   }
   return slugs.get(favorite.model) ?? favorite.model;
-}
-
-/**
- * The `setModelFavorites` changes that star or unstar the catalog row `row.model`. A star saves
- * the slug. An unstar also names each saved alias of the row, because the server removes by exact
- * model.
- */
-export function modelFavoriteChanges(
-  providers: FavoriteCatalog,
-  favorites: ReadonlyArray<ModelFavorite>,
-  row: ModelFavorite,
-  favorite: boolean,
-): NonNullable<ServerSettingsPatch["setModelFavorites"]> {
-  const saved = favorite
-    ? []
-    : favorites
-        .filter(
-          (candidate) =>
-            candidate.provider === row.provider &&
-            resolveModelFavoriteSlug(providers, candidate) === row.model,
-        )
-        .map((candidate) => candidate.model);
-  return [...new Set([row.model, ...saved])].map((model) => ({
-    provider: row.provider,
-    model,
-    favorite,
-  }));
 }
 
 /** Empty legacy values do not claim ownership before another client can migrate its saved list. */

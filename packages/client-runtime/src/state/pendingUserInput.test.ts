@@ -2,7 +2,6 @@ import { describe, expect, it } from "vite-plus/test";
 
 import {
   buildPendingUserInputAnswers,
-  isPendingUserInputOptionSelected,
   resolvePendingUserInputAnswer,
   setPendingUserInputCustomAnswer,
   togglePendingUserInputOptionSelection,
@@ -80,8 +79,6 @@ describe("togglePendingUserInputOptionSelection", () => {
       undefined,
       " first\t",
     );
-    expect(isPendingUserInputOptionSelected(nativeChoiceQuestion, first, " first\t")).toBe(true);
-    expect(isPendingUserInputOptionSelected(nativeChoiceQuestion, first, "second")).toBe(false);
     expect(buildPendingUserInputAnswers([nativeChoiceQuestion], { result: first })).toEqual({
       result: " first\t",
     });

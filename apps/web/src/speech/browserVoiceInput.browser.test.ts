@@ -78,6 +78,8 @@ const target = new BearerConnectionTarget({
   environmentId: EnvironmentId.make("remote-transcription"),
   label: "Remote transcription",
   connectionId: "remote",
+  httpBaseUrl: "https://transcription.example.test",
+  wsBaseUrl: "wss://transcription.example.test/ws",
 });
 const prepared = {
   environmentId: target.environmentId,

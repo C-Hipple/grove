@@ -1,8 +1,6 @@
 import {
   BearerConnectionTarget,
   PrimaryConnectionTarget,
-  RelayConnectionTarget,
-  type EnvironmentConnectionPhase,
 } from "@t3tools/client-runtime/connection";
 import { EnvironmentId, type KeybindingRule, type ServerConfig } from "@t3tools/contracts";
 import {
@@ -11,32 +9,24 @@ import {
   compileResolvedKeybindingsConfig,
   extractKeybindingOverrides,
 } from "@t3tools/shared/keybindings";
-import { AsyncResult, Atom, AtomRegistry } from "effect/reactivity";
-import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { Atom, AtomRegistry } from "effect/reactivity";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 
 import {
   shouldSubscribeEnvironmentThemes,
   WEB_SERVER_CONFIG_SUBSCRIPTION_OPTIONS,
 } from "../connection/runtime";
 import { resolveShortcutCommand } from "../keybindings";
-import { primaryEnvironmentIdAtom } from "./primaryEnvironment";
 import {
   createProviderLastCheckedAtAtom,
-  createShortcutKeybindingsAtom,
   latestProviderCheckedAt,
-  primaryRelayTracingAllowedAtom,
+  primaryServerConfigAtom,
+  primaryServerKeybindingsAtom,
   providerManualRefreshStampAtom,
-  serverEnvironment,
 } from "./server";
-import { environmentSession } from "./session";
 
 const PRIMARY = EnvironmentId.make("primary");
 const A = EnvironmentId.make("a");
-const B = EnvironmentId.make("b");
-
-// The reporter's swap: Cmd+N opens a local thread instead of a regular one.
-const SWAPPED: KeybindingRule[] = [{ key: "mod+n", command: "chat.newLocal" }];
-const STALE: KeybindingRule[] = [{ key: "mod+n", command: "chat.newWithoutProject" }];
 
 function config(rules: readonly KeybindingRule[], relayTracingAllowed?: boolean) {
   return {
@@ -46,136 +36,29 @@ function config(rules: readonly KeybindingRule[], relayTracingAllowed?: boolean)
   } as unknown as ServerConfig;
 }
 
-function environment(phase: EnvironmentConnectionPhase, serverConfig: ServerConfig | null) {
-  return { connection: { phase, error: null, traceId: null }, serverConfig };
-}
+const registries: AtomRegistry.AtomRegistry[] = [];
 
-type Environment = ReturnType<typeof environment>;
-
-function makeHarness(input: {
-  primaryEnvironmentId?: EnvironmentId | null;
-  localEnvironmentId?: EnvironmentId | null;
-  primaryConfig?: ServerConfig | null;
-  environments?: ReadonlyArray<readonly [EnvironmentId, Environment]>;
-}) {
-  const primaryEnvironmentIdAtom = Atom.make(input.primaryEnvironmentId ?? null);
-  const localEnvironmentIdAtom = Atom.make(input.localEnvironmentId ?? null);
-  const primaryConfigAtom = Atom.make(input.primaryConfig ?? null);
-  const environmentsAtom = Atom.make<ReadonlyMap<EnvironmentId, Environment>>(
-    new Map(input.environments ?? []),
-  );
-  const keybindingsAtom = createShortcutKeybindingsAtom({
-    primaryEnvironmentIdAtom,
-    localEnvironmentIdAtom,
-    primaryConfigAtom,
-    environmentsAtom,
-  });
-  const registry = AtomRegistry.make();
+function makeHarness(primaryConfig: ServerConfig) {
+  const registry = AtomRegistry.make({ initialValues: [[primaryServerConfigAtom, primaryConfig]] });
   registries.push(registry);
-  // Keep the atom mounted, like the shortcut handlers do.
-  registry.subscribe(keybindingsAtom, () => {});
   return {
-    registry,
-    primaryEnvironmentIdAtom,
-    primaryConfigAtom,
-    environmentsAtom,
-    keybindings: () => registry.get(keybindingsAtom),
+    keybindings: () => registry.get(primaryServerKeybindingsAtom),
     cmdN: () =>
       resolveShortcutCommand(
         { key: "n", metaKey: true, ctrlKey: false, shiftKey: false, altKey: false },
-        registry.get(keybindingsAtom),
+        registry.get(primaryServerKeybindingsAtom),
         { platform: "MacIntel" },
       ),
   };
 }
 
-const registries: AtomRegistry.AtomRegistry[] = [];
 afterEach(() => {
   for (const registry of registries.splice(0)) registry.dispose();
 });
 
-describe("createShortcutKeybindingsAtom", () => {
-  it("prefers this computer's connected environment without a primary", () => {
-    const harness = makeHarness({
-      localEnvironmentId: B,
-      environments: [
-        [A, environment("connected", config(STALE))],
-        [B, environment("connected", config(SWAPPED))],
-      ],
-    });
-    expect(harness.cmdN()).toBe("chat.newLocal");
-
-    harness.registry.set(
-      harness.environmentsAtom,
-      new Map([
-        [A, environment("connected", config(STALE))],
-        [B, environment("offline", config(SWAPPED))],
-      ]),
-    );
-    expect(harness.cmdN()).toBe("chat.newWithoutProject");
-  });
-
-  it("updates shortcuts from the first connected, configured environment without a primary", () => {
-    const harness = makeHarness({});
-    const aConfig = config(STALE);
-    const bConfig = config(SWAPPED);
-    const edited = config([{ key: "mod+n", command: "sidebar.toggle" }]);
-    expect(harness.cmdN()).toBe("chat.new");
-
-    // One mounted consumer follows config loading, edits, disconnects and reconnects.
-    for (const [a, b, command] of [
-      [environment("offline", aConfig), environment("connected", bConfig), "chat.newLocal"],
-      [environment("connected", null), environment("connected", bConfig), "chat.newLocal"],
-      [
-        environment("connected", aConfig),
-        environment("connected", bConfig),
-        "chat.newWithoutProject",
-      ],
-      [environment("connected", edited), environment("connected", bConfig), "sidebar.toggle"],
-      [environment("offline", edited), environment("connected", bConfig), "chat.newLocal"],
-      [environment("offline", edited), environment("offline", bConfig), "chat.new"],
-      [environment("reconnecting", edited), environment("offline", bConfig), "chat.new"],
-      [
-        environment("connected", aConfig),
-        environment("offline", bConfig),
-        "chat.newWithoutProject",
-      ],
-    ] as const) {
-      harness.registry.set(
-        harness.environmentsAtom,
-        new Map([
-          [A, a],
-          [B, b],
-        ]),
-      );
-      expect(harness.cmdN()).toBe(command);
-    }
-  });
-
-  it("uses the primary config or defaults until the primary is removed", () => {
-    const harness = makeHarness({
-      environments: [[B, environment("connected", config(SWAPPED))]],
-    });
-    expect(harness.cmdN()).toBe("chat.newLocal");
-
-    harness.registry.set(harness.primaryEnvironmentIdAtom, PRIMARY);
-    expect(harness.cmdN()).toBe("chat.new");
-
-    harness.registry.set(harness.primaryConfigAtom, config(STALE));
-    expect(harness.cmdN()).toBe("chat.newWithoutProject");
-
-    harness.registry.set(harness.primaryConfigAtom, null);
-    expect(harness.cmdN()).toBe("chat.new");
-
-    harness.registry.set(harness.primaryEnvironmentIdAtom, null);
-    expect(harness.cmdN()).toBe("chat.newLocal");
-  });
-
+describe("primaryServerKeybindingsAtom", () => {
   it("produces identical shortcuts for overrides-only defaults, custom bindings, and unbinds", () => {
-    const emptyOverrides = makeHarness({
-      primaryEnvironmentId: PRIMARY,
-      primaryConfig: config([]),
-    });
+    const emptyOverrides = makeHarness(config([]));
     expect(emptyOverrides.keybindings()).toEqual(DEFAULT_RESOLVED_KEYBINDINGS);
     expect(emptyOverrides.cmdN()).toBe("chat.new");
 
@@ -190,11 +73,8 @@ describe("createShortcutKeybindingsAtom", () => {
     const overrides = extractKeybindingOverrides(resolvedFull);
     expect(overrides).toHaveLength(2);
     const withUnbind = makeHarness({
-      primaryEnvironmentId: PRIMARY,
-      primaryConfig: {
-        ...config([]),
-        keybindings: overrides,
-      },
+      ...config([]),
+      keybindings: overrides,
     });
     expect(withUnbind.cmdN()).toBeNull();
     expect(
@@ -214,11 +94,8 @@ describe("createShortcutKeybindingsAtom", () => {
     const extractedSteer = extractKeybindingOverrides(reorderedSteerFull);
     expect(extractedSteer).toBe(reorderedSteerFull);
     const withReorderedSteer = makeHarness({
-      primaryEnvironmentId: PRIMARY,
-      primaryConfig: {
-        ...config([]),
-        keybindings: extractedSteer,
-      },
+      ...config([]),
+      keybindings: extractedSteer,
     });
     for (const composerRequiresModifier of [false, true]) {
       for (const platform of ["MacIntel", "Win32"] as const) {
@@ -299,39 +176,6 @@ describe("createShortcutKeybindingsAtom", () => {
   });
 });
 
-it("clears relay tracing permission when the primary session ends", () => {
-  const allowed = config([], true);
-  const sessionConfig = Atom.make<ServerConfig | null>(allowed);
-  using _session = vi
-    .spyOn(environmentSession, "initialConfigValueAtom")
-    .mockReturnValue(sessionConfig);
-  // The previous session's config stream can retain its last live value across disconnect.
-  const lastProjection = serverEnvironment.configProjection({ environmentId: PRIMARY, input: {} });
-  const registry = AtomRegistry.make({
-    initialValues: [
-      [primaryEnvironmentIdAtom, PRIMARY],
-      [
-        lastProjection,
-        AsyncResult.success({
-          config: allowed,
-          latestEvent: { type: "snapshot", config: allowed },
-          source: "live",
-        }),
-      ],
-    ],
-  });
-  registries.push(registry);
-  const answers: Array<boolean | null> = [];
-  registry.subscribe(primaryRelayTracingAllowedAtom, (answer) => answers.push(answer), {
-    immediate: true,
-  });
-
-  registry.set(sessionConfig, null);
-  registry.set(sessionConfig, config([], false));
-
-  expect(answers).toEqual([true, null, false]);
-});
-
 describe("web server config subscription options", () => {
   it("enables on-demand provider catalogs, digests, and status deltas for web and desktop", () => {
     expect(WEB_SERVER_CONFIG_SUBSCRIPTION_OPTIONS).toMatchObject({
@@ -344,7 +188,7 @@ describe("web server config subscription options", () => {
     });
   });
 
-  it("subscribes to environmentThemes only for the primary target unless desktop local env is disabled", () => {
+  it("subscribes to environmentThemes only for the primary target", () => {
     const primaryTarget = new PrimaryConnectionTarget({
       environmentId: PRIMARY,
       label: "Local",
@@ -353,28 +197,14 @@ describe("web server config subscription options", () => {
     });
     const bearerTarget = new BearerConnectionTarget({
       environmentId: A,
-      label: "Remote LAN",
-      connectionId: "bearer:remote",
-    });
-    const relayTarget = new RelayConnectionTarget({
-      environmentId: B,
-      label: "Remote Relay",
+      label: "WSL",
+      connectionId: "desktop-local:wsl",
+      httpBaseUrl: "http://127.0.0.1:4100",
+      wsBaseUrl: "ws://127.0.0.1:4100",
     });
 
     expect(shouldSubscribeEnvironmentThemes(primaryTarget)).toBe(true);
     expect(shouldSubscribeEnvironmentThemes(bearerTarget)).toBe(false);
-    expect(shouldSubscribeEnvironmentThemes(relayTarget)).toBe(false);
-
-    vi.stubGlobal("window", {
-      desktopBridge: { getLocalEnvironmentEnabled: () => false },
-    });
-    try {
-      expect(shouldSubscribeEnvironmentThemes(primaryTarget)).toBe(true);
-      expect(shouldSubscribeEnvironmentThemes(bearerTarget)).toBe(true);
-      expect(shouldSubscribeEnvironmentThemes(relayTarget)).toBe(true);
-    } finally {
-      vi.unstubAllGlobals();
-    }
   });
 });
 

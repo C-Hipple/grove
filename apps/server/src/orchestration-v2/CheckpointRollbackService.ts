@@ -323,7 +323,7 @@ export const layer: Layer.Layer<
         yield* taskFolders.restore({
           taskFolder,
           branch,
-          projectCommands: TaskFolders.projectCommandsForLink(context.thread.linkOrigin),
+          projectCommands: "permitted",
           recreate: (checkout) =>
             gitWorkflow.pruneWorktrees({ cwd: checkout.repositoryPath }).pipe(
               Effect.andThen(

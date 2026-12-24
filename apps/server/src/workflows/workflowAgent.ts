@@ -33,8 +33,6 @@ import * as WorkflowStore from "./WorkflowStore.ts";
 /** A thread an agent step ran in, to hand to a later step that should continue it. */
 export interface AgentThread {
   readonly threadId: string;
-  /** The linked environment it is in. Absent for this one. */
-  readonly environment?: string | undefined;
 }
 
 const CORRECTIONS = 2;
@@ -46,11 +44,10 @@ export interface AgentOptions<A, I> extends AgentLaunch {
   readonly returns?: Schema.Codec<A, I>;
   readonly model?: AgentModel;
   readonly project?: string;
-  readonly environment?: string;
   readonly thread?: AgentThread;
   /**
    * The issue this job is about. Its thread shows the issue, and the issue's page lists the
-   * thread. Only for a thread on this server, not one in a linked `environment`.
+   * thread.
    */
   readonly issue?: IssueAddress;
   /** How long the agent has. Past it the thread is stopped and the step has failed. */
@@ -73,7 +70,6 @@ const AGENT_OPTIONS = [
   "returns",
   "model",
   "project",
-  "environment",
   "thread",
   "issue",
   "timeout",
@@ -84,10 +80,9 @@ const AGENT_OPTIONS = [
   "interactionMode",
 ];
 
-// What only shapes a new thread: a continued one keeps its project, machine, model and modes.
+// What only shapes a new thread: a continued one keeps its project, model and modes.
 const NEW_THREAD_OPTIONS = [
   "project",
-  "environment",
   "model",
   "title",
   "workspace",
@@ -122,7 +117,6 @@ export const settleTurn = Effect.fn("workflow.agent.settle")(function* ({
 }: TurnWatch): Effect.fn.Return<TurnEnd, never, WorkflowAgents> {
   const agents = yield* WorkflowAgents;
   const { turn, startedAt } = watch;
-  const threadOf = { threadId: turn.threadId, environment: turn.environment };
   const resultOf = (quiet: number | undefined) =>
     agents
       .result(turn, { quiet: quiet === undefined ? undefined : Duration.millis(quiet) })
@@ -148,7 +142,7 @@ export const settleTurn = Effect.fn("workflow.agent.settle")(function* ({
     // A stop that still fails pauses the run, so resuming tries the stop again. A step that
     // returns its failure says the turn may still be running.
     const stopping = agents
-      .interrupt({ ...threadOf, turnId: turn.turnId })
+      .interrupt({ threadId: turn.threadId, turnId: turn.turnId })
       .pipe(Effect.retry({ times: 2 }));
     const stop: "stopped" | "ended" | "failed" = yield* watch.onFailure === "pause"
       ? stopping
@@ -225,10 +219,7 @@ const attempt = Effect.fn("workflow.agent")(function* <A, I>(
     options.timeout === undefined
       ? undefined
       : Duration.toMillis(Duration.fromInputUnsafe(options.timeout));
-  const threadOf = (turn: AgentTurn): AgentThread => ({
-    threadId: turn.threadId,
-    ...(turn.environment === undefined ? {} : { environment: turn.environment }),
-  });
+  const threadOf = (turn: AgentTurn): AgentThread => ({ threadId: turn.threadId });
   const launch: AgentLaunch | undefined =
     options.workspace === undefined &&
     options.runtimeMode === undefined &&
@@ -253,26 +244,17 @@ const attempt = Effect.fn("workflow.agent")(function* <A, I>(
         outputSchema,
         model: options.model,
         project: options.project,
-        environment: thread === undefined ? options.environment : thread.environment,
         thread: thread?.threadId,
         issue: options.issue,
       })
       .pipe(
         Effect.provideContext(touches),
-        Effect.tap((turn) =>
-          run.store.stepThread(
-            run.runId,
-            name,
-            turn.threadId,
-            turn.environment ?? null,
-            turn.turnId,
-          ),
-        ),
+        Effect.tap((turn) => run.store.stepThread(run.runId, name, turn.threadId, turn.turnId)),
         Effect.zipWith(Clock.currentTimeMillis, (turn, startedAt): AgentTurn => ({
           ...turn,
           startedAt,
         })),
-        // No machine, no project, no link: for a step that takes failure as an answer, that is one.
+        // No project or model: for a step that takes failure as an answer, that is one.
         onFailure === "pause"
           ? identity
           : Effect.catch((error) =>
@@ -497,14 +479,13 @@ const orPause = <A = string, I = string>(
 
 /**
  * An agent doing one job in a thread a person can open. It returns data checked against `returns`,
- * or its last message without one. It starts a thread in `project`, in the linked `environment`
- * when one is named, or continues `thread` where that is. Past `timeout` it is stopped. A turn
- * that dies is tried once more, then the run pauses at this step.
+ * or its last message without one. It starts a thread in `project`, or continues `thread`. Past
+ * `timeout` it is stopped. A turn that dies is tried once more, then the run pauses at this step.
  */
 export const agent = Object.assign(orPause, {
   /**
-   * For a workflow that decides for itself what a failed agent means: another model, another
-   * machine, or stop. An agent that could not be started, died twice, ran out of time or never
+   * For a workflow that decides for itself what a failed agent means: another model, or
+   * stop. An agent that could not be started, died twice, ran out of time or never
    * gave its result comes back as `failed` with the reason, and the run goes on.
    */
   try: <A = string, I = string>(

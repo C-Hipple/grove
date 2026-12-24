@@ -27,7 +27,6 @@ import {
 import { subagentRequest, threadFamilyRead } from "@t3tools/client-runtime/state/threads";
 import {
   AuthOrchestrationOperateScope,
-  type OrchestrationV2Subagent,
   type OrchestrationV2ThreadShell,
   type ScopedThreadRef,
   type ServerProvider,
@@ -36,7 +35,7 @@ import {
 import { deriveSubagentElapsedMs } from "@t3tools/shared/orchestrationTiming";
 import { useNavigate } from "@tanstack/react-router";
 import * as DateTime from "effect/DateTime";
-import { part, plural, T, useGT, useMessages, Var } from "gt-react";
+import { part, plural, T, useGT, useMessages } from "gt-react";
 import {
   ArrowUpRightIcon,
   BotIcon,
@@ -61,13 +60,10 @@ import {
   useProjects,
   useQuietThreadProjection,
   useQuietThreadShell,
-  useReopenedRemoteTasks,
   useServerConfigs,
 } from "~/state/entities";
-import { useEnvironment, useEnvironmentProvidersIgnoringCheckedAt } from "~/state/environments";
-import { useLinkedThreadOpener } from "~/state/linkedThreadView";
+import { useEnvironmentProvidersIgnoringCheckedAt } from "~/state/environments";
 import { orchestrationEnvironment } from "~/state/orchestration";
-import { useEnvironmentQuery } from "~/state/query";
 import { useEnvironmentScope } from "~/state/session";
 import { threadEnvironment, threadFamilies } from "~/state/threads";
 import { useAtomCommand } from "~/state/use-atom-command";
@@ -340,98 +336,6 @@ function SubagentRowLayout(props: {
   );
 }
 
-function RemoteSubagentRow(props: {
-  readonly row: ThreadSubagentOverviewRow;
-  readonly subagent: OrchestrationV2Subagent & {
-    readonly remoteChild: NonNullable<OrchestrationV2Subagent["remoteChild"]>;
-  };
-}) {
-  const ctx = use(PanelCtx)!;
-  const gt = useGT();
-  const trigger = useSideThreadTrigger();
-  const { row, subagent } = props;
-  const { remoteChild } = subagent;
-  const childRef = scopeThreadRef(remoteChild.environmentId, remoteChild.threadId);
-  const childShell = useQuietThreadShell(childRef);
-  const connected = useEnvironment(remoteChild.environmentId)?.connection.phase === "connected";
-  const titles = useEnvironmentQuery(
-    connected && childShell === null
-      ? orchestrationEnvironment.threadTitles({
-          environmentId: childRef.environmentId,
-          input: { threadIds: [childRef.threadId] },
-        })
-      : null,
-  );
-  const title = formatSubagentDisplayTitle(
-    nonEmptyTitle(childShell?.title) ??
-      nonEmptyTitle(titles.data?.[childRef.threadId]) ??
-      nonEmptyTitle(subagent.title) ??
-      gt`Subagent`,
-  );
-  const opener = useLinkedThreadOpener(ctx.threadRef, remoteChild, title);
-  const provider = ctx.providersByEnvironment
-    .get(remoteChild.environmentId)
-    ?.find((entry) => entry.instanceId === subagent.providerInstanceId);
-  const preview = formatCompactPreview(subagentDetailPreview(subagent));
-
-  return (
-    <li className="list-none">
-      <SubagentRowLayout
-        rowId={row.key}
-        depth={row.depth}
-        avatar={
-          <EnvironmentSubagentAvatar
-            environmentId={ctx.threadRef.environmentId}
-            providerInstanceId={subagent.providerInstanceId}
-            driver={provider?.driver}
-            remote={remoteChild}
-            status={row.status}
-          />
-        }
-        title={title}
-        titleBadge={
-          <span className="shrink-0 text-2xs text-muted-foreground">
-            <T>
-              on <Var>{remoteChild.label}</Var>
-            </T>
-          </span>
-        }
-        trailing={
-          <SubagentRowTrailing
-            status={row.status}
-            active={row.active}
-            timing={toSubagentElapsedInput(row)}
-          />
-        }
-        meta={
-          preview ? (
-            <span
-              className={cn(
-                "min-w-0 flex-1 truncate",
-                row.status === "failed" ? "text-destructive/90" : "text-muted-foreground/85",
-              )}
-            >
-              {preview}
-            </span>
-          ) : null
-        }
-        updatedAt={!row.active && row.updatedAt ? DateTime.formatIso(row.updatedAt) : null}
-        triggerProps={opener ? trigger(opener.open, { panel: opener.mode === "linked" }) : null}
-        tooltip={
-          <TooltipPopup side="left">
-            <span className="block font-medium">{title}</span>
-            <span className="block text-muted-foreground">
-              {opener?.mode === "linked"
-                ? gt`Read the thread on ${{ label: remoteChild.label }}`
-                : gt`Open on ${{ label: remoteChild.label }}`}
-            </span>
-          </TooltipPopup>
-        }
-      />
-    </li>
-  );
-}
-
 function SubagentRowItem(props: {
   readonly row: ThreadSubagentOverviewRow;
   readonly depthOverride?: number;
@@ -447,12 +351,6 @@ function SubagentRowItem(props: {
     workflowGroup !== null && row.subtreeActive,
   );
   const [phaseOpen, setPhaseOpen] = useState<ReadonlyMap<number, boolean>>(() => new Map());
-
-  if (subagent?.remoteChild !== undefined) {
-    return (
-      <RemoteSubagentRow row={row} subagent={{ ...subagent, remoteChild: subagent.remoteChild }} />
-    );
-  }
 
   const title = formatSubagentDisplayTitle(
     nonEmptyTitle(workflowGroup?.workflow.workflowName) ??
@@ -849,7 +747,6 @@ function EnabledThreadSubagentsPanel({ threadRef }: { readonly threadRef: Scoped
   const providersByEnvironment = useEnvironmentProvidersIgnoringCheckedAt();
   const hiddenKeys = useHiddenThreadKeys();
   const allProjects = useProjects();
-  const reopenedRemoteTasks = useReopenedRemoteTasks(threadRef);
   const openSurfaces = useRightPanelStore(
     (state) => selectThreadRightPanelState(state.byThreadKey, threadRef).surfaces,
   );
@@ -866,7 +763,6 @@ function EnabledThreadSubagentsPanel({ threadRef }: { readonly threadRef: Scoped
     currentThreadId: threadId,
     projection,
     shells: descendantShells,
-    reopenedRemoteTaskIds: reopenedRemoteTasks,
     isThreadHidden: (targetId) => hiddenKeys.has(threadKey({ environmentId, threadId: targetId })),
     resolve: m,
   });

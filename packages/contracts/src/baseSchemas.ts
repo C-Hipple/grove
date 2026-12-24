@@ -91,16 +91,6 @@ export const NonNegativeInt = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0))
 export const PositiveInt = Schema.Int.check(Schema.isGreaterThanOrEqualTo(1));
 export const PortSchema = Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 65535 }));
 
-export const DpopFailureReason = Schema.Literals([
-  "time_window",
-  "key_mismatch",
-  "request_mismatch",
-  "token_mismatch",
-  "replay",
-  "invalid_proof",
-]);
-export type DpopFailureReason = typeof DpopFailureReason.Type;
-
 export const IsoDateTime = Schema.String;
 export type IsoDateTime = typeof IsoDateTime.Type;
 
@@ -334,10 +324,6 @@ export const RunAttemptId = makeEntityId("RunAttemptId");
 export type RunAttemptId = typeof RunAttemptId.Type;
 export const NodeId = makeEntityId("NodeId");
 export type NodeId = typeof NodeId.Type;
-export const GuestShareId = makeEntityId("GuestShareId");
-export type GuestShareId = typeof GuestShareId.Type;
-export const GuestMessageId = makeEntityId("GuestMessageId");
-export type GuestMessageId = typeof GuestMessageId.Type;
 export const AuthSessionId = makeEntityId("AuthSessionId");
 export type AuthSessionId = typeof AuthSessionId.Type;
 export const RpcClientId = NonNegativeInt.pipe(Schema.brand("RpcClientId"));
@@ -361,12 +347,6 @@ export type ClientOs = typeof ClientOs.Type;
 export const ClientDeviceType = Schema.Literals(["desktop", "phone", "tablet", "unknown"]);
 export type ClientDeviceType = typeof ClientDeviceType.Type;
 
-export const ClientWebDeployment = Schema.Literals(["hosted", "server"]);
-export type ClientWebDeployment = typeof ClientWebDeployment.Type;
-
-export const ClientConnectionMethod = Schema.Literals(["direct", "ssh", "relay", "unknown"]);
-export type ClientConnectionMethod = typeof ClientConnectionMethod.Type;
-
 export const ProviderItemId = makeEntityId("ProviderItemId");
 export type ProviderItemId = typeof ProviderItemId.Type;
 export const ProviderSessionId = makeEntityId("ProviderSessionId");
@@ -380,8 +360,6 @@ export type TurnItemId = typeof TurnItemId.Type;
 export const RuntimeRequestId = makeEntityId("RuntimeRequestId");
 export type RuntimeRequestId = typeof RuntimeRequestId.Type;
 export const ScheduledTaskId = makeEntityId("ScheduledTaskId");
-export const HomeWidgetId = makeEntityId("HomeWidgetId");
-export type HomeWidgetId = typeof HomeWidgetId.Type;
 /** A one-use handle to a secret the user entered for an agent; the agent never sees the value. */
 export const SecretRef = makeEntityId("SecretRef");
 export type SecretRef = typeof SecretRef.Type;

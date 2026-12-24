@@ -88,8 +88,6 @@ export const WorkflowStep = Schema.Struct({
   detail: Schema.NullOr(Schema.String),
   /** The thread an agent step ran in. */
   threadId: Schema.NullOr(Schema.String),
-  /** The linked environment that thread is in; null when it is this one. */
-  environmentId: Schema.NullOr(Schema.String),
   /** What it produced: a step's value, an agent's data or reply, the answer to a question. */
   result: Schema.NullOr(Schema.Json),
   /** What an agent said in closing, when its result is data and not that reply. */
@@ -111,9 +109,7 @@ export const WorkflowQuestion = Schema.Struct({
   kind: Schema.optional(Schema.String),
   askedAt: Schema.String,
   /** The run's latest agent thread, for talking it through before answering. */
-  thread: Schema.NullOr(
-    Schema.Struct({ threadId: Schema.String, environmentId: Schema.NullOr(Schema.String) }),
-  ),
+  threadId: Schema.NullOr(Schema.String),
 });
 export type WorkflowQuestion = typeof WorkflowQuestion.Type;
 

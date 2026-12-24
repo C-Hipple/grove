@@ -12,7 +12,6 @@ import {
   allWorkflowRunNodes,
   buildWorkflowFeed,
   buildWorkflowTimeline,
-  defaultWorkflowListTab,
   defaultWorkflowRunId,
   groupWorkflowRuns,
   readWorkflowQuestion,
@@ -67,7 +66,6 @@ const step = (
   attempts: 1,
   detail: null,
   threadId: null,
-  environmentId: null,
   result: null,
   said: null,
   startedAt: from,
@@ -79,7 +77,7 @@ const question = (runId: string, request: unknown = { title: "Ship?" }): Workflo
   name: "approve",
   request: request as never,
   askedAt: at(1),
-  thread: null,
+  threadId: null,
 });
 
 describe("groupWorkflowRuns", () => {
@@ -198,13 +196,6 @@ describe("the list of runs", () => {
     expect(ids(lists["needs-you"])).toEqual(["stuck"]);
     expect(ids(lists.running)).toEqual(["busy"]);
     expect(ids(lists.all)).toEqual(["stuck", "busy", "new", "old"]);
-    expect(defaultWorkflowListTab(groups)).toBe("needs-you");
-    expect(defaultWorkflowListTab(groupWorkflowRuns([], [run("busy")], []))).toBe("running");
-    expect(
-      defaultWorkflowListTab(
-        groupWorkflowRuns([], [run("old", { status: "completed", endedAt: at(1) })], []),
-      ),
-    ).toBe("all");
     const invoked = workflowRunLists(
       groupWorkflowRuns(
         [],

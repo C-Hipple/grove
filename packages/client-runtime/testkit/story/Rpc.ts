@@ -13,7 +13,6 @@ import {
 import { splitSocketFrame } from "@t3tools/shared/socketFrameParts";
 import { expect } from "@effect/vitest";
 import * as Clock from "effect/Clock";
-import * as DateTime from "effect/DateTime";
 import * as Deferred from "effect/Deferred";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
@@ -37,17 +36,10 @@ import {
   type ConnectionAttemptError,
   type PreparedConnection,
 } from "../../src/connection/model.ts";
-import * as EnvironmentRegistry from "../../src/connection/registry.ts";
 import * as EnvironmentSupervisor from "../../src/connection/supervisor.ts";
-import { makeBackgroundActivity } from "../../src/rpc/backgroundActivity.ts";
 import * as RpcSession from "../../src/rpc/session.ts";
 import { makeEnvironmentServerConfigState } from "../../src/state/environmentServers.ts";
-import {
-  FakeWebSocket,
-  type FakeHost,
-  type FakeHostOptions,
-  type FakeRpcRequestFrame,
-} from "../FakeHost.ts";
+import { FakeWebSocket, type FakeHostOptions, type FakeRpcRequestFrame } from "../FakeHost.ts";
 import { Host, doStep, expectStep } from "./Actors.ts";
 import {
   awaitRef,
@@ -63,9 +55,6 @@ const encodeServerConfig = Schema.encodeSync(ServerConfig);
 const encodeServerConfigStreamEvent = Schema.encodeSync(ServerConfigStreamEvent);
 const encodeJson = Schema.encodeUnknownSync(Schema.fromJsonString(Schema.Unknown));
 const encodeDefect = Schema.encodeSync(Schema.Defect());
-const decodeActivityReport = Schema.decodeUnknownSync(
-  Schema.toCodecJson(ClientActivityReportInput),
-);
 
 const snapshot = (config: ServerConfigType) => ({
   version: 1 as const,
@@ -118,14 +107,6 @@ const awaitSocketRequest = Effect.fn("RpcStory.awaitSocketRequest")(function* (
     yield* Queue.take(socket.sentChanges);
   }
 });
-
-type ActivityDeliveryMode =
-  | "normal"
-  | "delay-bg-2s"
-  | "slow-500ms"
-  | "fail-once"
-  | "fail-always"
-  | "hang-once";
 
 export interface ActivityDeliveryRecord {
   readonly envId: EnvironmentId;
@@ -196,39 +177,7 @@ interface RpcBoxContext {
   readonly streams: Map<string, ActiveStreamHandle>;
 }
 
-interface ActivityStoryContext {
-  activity?: ReturnType<typeof makeBackgroundActivity> | undefined;
-  reporterScope?: Scope.Closeable | undefined;
-  clientIdCalls: number;
-  deliveryNotify?: Queue.Queue<void> | undefined;
-  readonly installedHosts: Set<EnvironmentId>;
-  readonly vcsReleases: Map<string, Effect.Effect<void>>;
-  readonly deliveryModes: Map<EnvironmentId, ActivityDeliveryMode>;
-  readonly deliveries: Array<ActivityDeliveryRecord>;
-  readonly marks: Map<
-    EnvironmentId,
-    { readonly count: number; readonly lastAtMs: number | undefined }
-  >;
-  totalMark: number;
-}
-
-const storyStore = createStoryStore(
-  (): {
-    readonly boxes: Map<EnvironmentId, RpcBoxContext>;
-    readonly activity: ActivityStoryContext;
-  } => ({
-    boxes: new Map(),
-    activity: {
-      clientIdCalls: 0,
-      installedHosts: new Set(),
-      vcsReleases: new Map(),
-      deliveryModes: new Map(),
-      deliveries: [],
-      marks: new Map(),
-      totalMark: 0,
-    },
-  }),
-);
+const storyStore = createStoryStore(() => ({ boxes: new Map<EnvironmentId, RpcBoxContext>() }));
 
 const getBox = (state: ClientStoryState, box: HostRef): RpcBoxContext => {
   const { boxes } = storyStore.get(state);
@@ -239,9 +188,6 @@ const getBox = (state: ClientStoryState, box: HostRef): RpcBoxContext => {
   }
   return ctx;
 };
-
-const resolveEnvId = (target: HostRef | string): EnvironmentId =>
-  typeof target === "string" ? EnvironmentId.make(target) : target.environmentId;
 
 const resolveSocket = (state: ClientStoryState, box: HostRef): FakeWebSocket => {
   const socket = getBox(state, box).directSocket ?? state.host(box).sockets.at(-1);
@@ -276,82 +222,11 @@ const closeDirectSession = Effect.fn("RpcStory.closeDirectSession")(function* (c
   }
 });
 
-const closeActivityReporter = Effect.fn("RpcStory.closeActivityReporter")(function* (
-  actCtx: ActivityStoryContext,
-  expectedScope?: Scope.Closeable,
-) {
-  const scope = actCtx.reporterScope;
-  if (scope !== undefined && (expectedScope === undefined || scope === expectedScope)) {
-    actCtx.reporterScope = undefined;
-    yield* Scope.close(scope, Exit.void);
-  }
-});
-
 const requireStream = (state: ClientStoryState, box: HostRef, name: string): ActiveStreamHandle => {
   const handle = getBox(state, box).streams.get(name);
   if (handle === undefined) throw new Error(`No active stream '${name}' on '${box.environmentId}'`);
   return handle;
 };
-
-const requireActivity = (state: ClientStoryState) => {
-  const act = storyStore.get(state).activity.activity;
-  if (act === undefined) throw new Error("Background activity reporter has not been mounted yet");
-  return act;
-};
-
-const activityEntriesFor = (actCtx: ActivityStoryContext, box?: HostRef) =>
-  box === undefined
-    ? actCtx.deliveries
-    : actCtx.deliveries.filter((d) => d.envId === box.environmentId);
-
-const installActivityHandler = Effect.fn("RpcStory.installActivityHandler")(function* (
-  state: ClientStoryState,
-  host: FakeHost,
-) {
-  const actCtx = storyStore.get(state).activity;
-  if (actCtx.deliveryNotify === undefined) {
-    actCtx.deliveryNotify = yield* Queue.unbounded<void>();
-  }
-  if (actCtx.installedHosts.has(host.environmentId)) return;
-  actCtx.installedHosts.add(host.environmentId);
-  const envId = host.environmentId;
-  const notify = actCtx.deliveryNotify;
-
-  const record = (report: ClientActivityReportInput) =>
-    Clock.currentTimeMillis.pipe(
-      Effect.andThen((atMs) => {
-        host.activityReports.push(report);
-        actCtx.deliveries.push({ envId, report, visible: report.visible, atMs });
-        return Queue.offer(notify, undefined);
-      }),
-    );
-
-  host.setRpcHandler(WS_METHODS.serverReportClientActivity, ({ socket, request, interrupted }) =>
-    Effect.gen(function* () {
-      const report = decodeActivityReport(request.payload);
-      const mode = actCtx.deliveryModes.get(envId) ?? "normal";
-      if (mode === "delay-bg-2s" && !report.visible) {
-        yield* Effect.sleep("2 seconds");
-      } else if (mode === "slow-500ms") {
-        yield* Effect.sleep("500 millis");
-      } else if (mode === "fail-once" || mode === "fail-always") {
-        if (mode === "fail-once") actCtx.deliveryModes.set(envId, "normal");
-        yield* record(report);
-        socket.sendExitFailure(
-          request.id,
-          authErrorExit(mode === "fail-once" ? "transient" : "offline"),
-        );
-        return;
-      } else if (mode === "hang-once") {
-        actCtx.deliveryModes.set(envId, "normal");
-        yield* record(report);
-        return yield* Deferred.await(interrupted);
-      }
-      yield* record(report);
-      socket.sendExitSuccess(request.id, null);
-    }),
-  );
-});
 
 const runClientStream = <A, E>(
   stream: Stream.Stream<A, E>,
@@ -441,6 +316,8 @@ export const Rpc = {
                   environmentId: host.environmentId,
                   label: host.descriptor.label,
                   connectionId: `conn-${host.environmentId}`,
+                  httpBaseUrl: host.httpBaseUrl,
+                  wsBaseUrl: host.wsBaseUrl,
                 }),
           descriptor: host.descriptor,
           httpBaseUrl: host.httpBaseUrl,
@@ -931,230 +808,5 @@ export const Rpc = {
         Effect.map((matched) => check(Option.getOrThrow(matched).config)),
       );
     });
-  },
-
-  Activity: {
-    mount(options: {
-      readonly clientKind?: "mobile" | "web" | "desktop-renderer" | "unknown";
-      readonly clientId: "counting" | string;
-    }): StoryStep {
-      return doStep("mount background activity reporter", (state) =>
-        Effect.gen(function* () {
-          const actCtx = storyStore.get(state).activity;
-          for (const host of state.hosts.values()) {
-            yield* installActivityHandler(state, host);
-          }
-          const activity = makeBackgroundActivity({
-            clientKind: options.clientKind ?? "mobile",
-            clientId:
-              options.clientId === "counting"
-                ? Effect.sync(() => `mobile-device-${(actCtx.clientIdCalls += 1)}`)
-                : Effect.succeed(options.clientId),
-            appState: state.platform.appState,
-          });
-          const reporterScope = yield* Scope.make();
-          actCtx.activity = activity;
-          actCtx.reporterScope = reporterScope;
-          yield* Effect.addFinalizer(() => closeActivityReporter(actCtx, reporterScope));
-          yield* Layer.buildWithScope(
-            activity.layerReporter.pipe(
-              Layer.provide(
-                Layer.succeed(EnvironmentRegistry.EnvironmentRegistry, state.registry()),
-              ),
-            ),
-            reporterScope,
-          );
-        }),
-      );
-    },
-
-    close(): StoryStep {
-      return doStep("close background activity reporter", (state) =>
-        closeActivityReporter(storyStore.get(state).activity),
-      );
-    },
-
-    observeVcs(
-      target: HostRef | string,
-      options: { readonly as: string; readonly cwd: string; readonly includeRemote?: boolean },
-    ): StoryStep {
-      const envId = resolveEnvId(target);
-      return doStep(`observe VCS status '${options.as}' on ${envId}`, (state) =>
-        Effect.gen(function* () {
-          const release = yield* requireActivity(state).observeSubscription({
-            environmentId: envId,
-            method: WS_METHODS.subscribeVcsStatus,
-            input: {
-              cwd: options.cwd,
-              ...(options.includeRemote === undefined
-                ? {}
-                : { includeRemote: options.includeRemote }),
-            },
-          });
-          storyStore.get(state).activity.vcsReleases.set(options.as, release);
-        }),
-      );
-    },
-
-    releaseVcs(...names: ReadonlyArray<string>): StoryStep {
-      return doStep(`release VCS observation(s): ${names.join(", ")}`, (state) => {
-        const releases = storyStore.get(state).activity.vcsReleases;
-        return Effect.forEach(
-          names,
-          (name) => {
-            const release = releases.get(name);
-            if (release === undefined) throw new Error(`No VCS observation named '${name}'`);
-            releases.delete(name);
-            return release;
-          },
-          { discard: true },
-        );
-      });
-    },
-
-    addThrowingListener(): StoryStep {
-      return doStep("attach throwing retained-scopes listener", (state) => {
-        const remove = requireActivity(state).onRetainedScopesChange(() => {
-          throw new Error("listener failed");
-        });
-        return Effect.addFinalizer(() => Effect.sync(remove));
-      });
-    },
-
-    expectRetainedScopes(
-      target: HostRef | string,
-      expected: ReadonlyArray<Record<string, unknown>>,
-    ): StoryStep {
-      const envId = resolveEnvId(target);
-      return expectStep(`retained scopes on ${envId}`, (state) => {
-        expect(requireActivity(state).retainedScopes(envId)).toEqual(expected);
-      });
-    },
-
-    expectClientIdCalls(expected: number): StoryStep {
-      return expectStep(`clientId resolved ${expected} time(s)`, (state) => {
-        expect(storyStore.get(state).activity.clientIdCalls).toBe(expected);
-      });
-    },
-
-    setAppState(appState: "active" | "inactive" | "background" | "unknown"): StoryStep {
-      return doStep(`appState -> ${appState}`, (state) =>
-        Effect.sync(() => state.platform.appState.set(appState)).pipe(
-          Effect.andThen(Effect.yieldNow),
-        ),
-      );
-    },
-
-    setDeliveryMode(box: HostRef, mode: ActivityDeliveryMode): StoryStep {
-      return doStep(`set ${box.environmentId} activity mode -> ${mode}`, (state) =>
-        installActivityHandler(state, state.host(box)).pipe(
-          Effect.map(() => {
-            storyStore.get(state).activity.deliveryModes.set(box.environmentId, mode);
-          }),
-        ),
-      );
-    },
-
-    markReports(box?: HostRef): StoryStep {
-      return doStep(
-        box === undefined
-          ? "mark total activity reports"
-          : `mark activity reports on ${box.environmentId}`,
-        (state) => {
-          const actCtx = storyStore.get(state).activity;
-          actCtx.totalMark = actCtx.deliveries.length;
-          if (box !== undefined) {
-            const entries = activityEntriesFor(actCtx, box);
-            actCtx.marks.set(box.environmentId, {
-              count: entries.length,
-              lastAtMs: entries.at(-1)?.atMs,
-            });
-          }
-        },
-      );
-    },
-
-    awaitReport(
-      box: HostRef,
-      label: string,
-      options?: {
-        readonly maxAdvanceSeconds?: number;
-        readonly check?: (
-          report: ClientActivityReportInput,
-          info: { readonly modeAfter: ActivityDeliveryMode },
-        ) => void;
-      },
-    ): StoryStep {
-      return expectStep(`await activity report on ${box.environmentId}: ${label}`, (state) =>
-        Effect.gen(function* () {
-          const actCtx = storyStore.get(state).activity;
-          const mark = actCtx.marks.get(box.environmentId)?.count ?? 0;
-          if (options?.maxAdvanceSeconds !== undefined) {
-            for (let s = 0; s < options.maxAdvanceSeconds; s += 1) {
-              yield* TestClock.adjust("1 second");
-              if (activityEntriesFor(actCtx, box).length > mark) break;
-            }
-            expect(activityEntriesFor(actCtx, box)).toHaveLength(mark + 1);
-          } else {
-            while (activityEntriesFor(actCtx, box).length <= mark) {
-              yield* Queue.take(actCtx.deliveryNotify!);
-            }
-          }
-          options?.check?.(activityEntriesFor(actCtx, box)[mark]!.report, {
-            modeAfter: actCtx.deliveryModes.get(box.environmentId) ?? "normal",
-          });
-        }),
-      );
-    },
-
-    expectReports(
-      box: HostRef | undefined,
-      label: string,
-      check: (
-        reports: ReadonlyArray<ClientActivityReportInput>,
-        helpers: {
-          readonly mark: number;
-          readonly lastAtMs: number | undefined;
-          readonly sinceMark: ReadonlyArray<ClientActivityReportInput>;
-          readonly entriesSinceMark: ReadonlyArray<ActivityDeliveryRecord>;
-          readonly allVisible: ReadonlyArray<boolean>;
-          readonly visibleSinceMark: ReadonlyArray<boolean>;
-          readonly gapsMsSinceMark: ReadonlyArray<{
-            readonly gapMs: number;
-            readonly prevTtlMs: number;
-          }>;
-        },
-      ) => void,
-    ): StoryStep {
-      return expectStep(
-        `${box === undefined ? "all hosts" : box.environmentId} activity reports: ${label}`,
-        (state) => {
-          const actCtx = storyStore.get(state).activity;
-          const entries = activityEntriesFor(actCtx, box);
-          const markEntry = box === undefined ? undefined : actCtx.marks.get(box.environmentId);
-          const mark = box === undefined ? actCtx.totalMark : (markEntry?.count ?? 0);
-          const entriesSinceMark = entries.slice(mark);
-          const sinceMark = entriesSinceMark.map((d) => d.report);
-          const gapsMsSinceMark = sinceMark.slice(1).map((report, i) => ({
-            gapMs:
-              DateTime.toEpochMillis(report.observedAt) -
-              DateTime.toEpochMillis(sinceMark[i]!.observedAt),
-            prevTtlMs: sinceMark[i]!.ttlMs!,
-          }));
-          check(
-            entries.map((d) => d.report),
-            {
-              mark,
-              lastAtMs: markEntry?.lastAtMs,
-              sinceMark,
-              entriesSinceMark,
-              allVisible: entries.map((d) => d.visible),
-              visibleSinceMark: entriesSinceMark.map((d) => d.visible),
-              gapsMsSinceMark,
-            },
-          );
-        },
-      );
-    },
   },
 };

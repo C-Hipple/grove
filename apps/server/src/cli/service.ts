@@ -1,19 +1,16 @@
-import * as NodeUtil from "node:util";
-
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as Console from "effect/Console";
 import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 import { Command, Flag, GlobalFlag, Prompt } from "effect/cli";
 
 import packageJson from "../../package.json" with { type: "json" };
-import * as BootService from "../cloud/bootService.ts";
-import type { PinnedRuntimeProgress } from "../cloud/pinnedRuntime.ts";
-import * as ServiceProtection from "../cloud/serviceProtection.ts";
-import { compareExactServiceVersions, SERVICE_ENV_FILE } from "../cloud/serviceProtocol.ts";
+import * as BootService from "../service/bootService.ts";
+import type { PinnedRuntimeProgress } from "../service/pinnedRuntime.ts";
+import * as ServiceProtection from "../service/serviceProtection.ts";
+import { compareExactServiceVersions } from "../service/serviceProtocol.ts";
 import * as ServerConfig from "../config.ts";
 import * as ProcessRunner from "../processRunner.ts";
 import { projectLocationFlags, resolveCliAuthConfig } from "./config.ts";
@@ -46,81 +43,7 @@ export type ServiceReconcileResult =
       readonly plan: BootService.BootServicePlan;
     };
 
-// util.parseEnv takes any text before `=` as the key, so match it the same way
-// or a quoted multiline value under an unusual key is read as separate lines.
-const SERVICE_ENV_KEY = /^\s*(?:export\s+)?([^\s#=][^=]*)=/u;
-
-/**
- * Sets or removes (`undefined`) entries in `service.env` text and keeps every
- * other line, including comments, as the user wrote it.
- */
-export const upsertServiceEnv = (
-  contents: string,
-  entries: Readonly<Record<string, string | undefined>>,
-): string => {
-  const written = new Set<string>();
-  const source = contents.split("\n");
-  const lines: string[] = [];
-  for (let index = 0, offset = 0; index < source.length;) {
-    const line = source[index]!;
-    const match = SERVICE_ENV_KEY.exec(line);
-    let end = index + 1;
-    if (match !== null) {
-      // util.parseEnv lets a quoted value run to its closing quote across lines,
-      // skipping only spaces, tabs and CRs before the opening quote.
-      const rest = line.slice(match[0].length).replace(/^[ \t\r]+/u, "");
-      const quote = rest[0];
-      if ((quote === '"' || quote === "'" || quote === "`") && !rest.includes(quote, 1)) {
-        const closing = contents.indexOf(quote, offset + line.length);
-        if (closing !== -1) {
-          end += contents.slice(offset + line.length, closing).split("\n").length - 1;
-        }
-      }
-    }
-    const span = source.slice(index, end);
-    offset += span.reduce((length, part) => length + part.length + 1, 0);
-    index = end;
-    const key = match?.[1]?.trimEnd();
-    if (key === undefined || !Object.hasOwn(entries, key)) {
-      lines.push(span.join("\n"));
-      continue;
-    }
-    const value = entries[key];
-    if (value === undefined || written.has(key)) continue;
-    written.add(key);
-    lines.push(`${key}=${value}`);
-  }
-  while (lines.at(-1) === "") lines.pop();
-  for (const [key, value] of Object.entries(entries)) {
-    if (value !== undefined && !written.has(key)) lines.push(`${key}=${value}`);
-  }
-  return lines.length === 0 ? "" : `${lines.join("\n")}\n`;
-};
-
-/** `service.env` under `baseDir`, parsed as the service launcher parses it. */
-export const readServiceEnv = Effect.fn("cli.service.read_env")(function* (baseDir: string) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = (yield* Path.Path).join(baseDir, SERVICE_ENV_FILE);
-  const contents = (yield* fs.exists(path)) ? yield* fs.readFileString(path) : "";
-  const entries = Object.entries(NodeUtil.parseEnv(contents)).flatMap(([key, value]) =>
-    value === undefined ? [] : [[key, value] as const],
-  );
-  return { path, contents, entries: Object.fromEntries(entries) };
-});
-
-export const writeServiceEnv = Effect.fn("cli.service.write_env")(function* (
-  baseDir: string,
-  entries: Readonly<Record<string, string | undefined>>,
-) {
-  const fs = yield* FileSystem.FileSystem;
-  const current = yield* readServiceEnv(baseDir);
-  const next = upsertServiceEnv(current.contents, entries);
-  if (next === current.contents) return;
-  yield* fs.makeDirectory(baseDir, { recursive: true });
-  yield* fs.writeFileString(current.path, next);
-});
-
-export const reconcileService = Effect.fn("cli.service.reconcile")(function* (options?: {
+const reconcileService = Effect.fn("cli.service.reconcile")(function* (options?: {
   readonly allowDowngrade?: boolean;
   readonly start?: boolean;
   readonly onProgress?: (progress: PinnedRuntimeProgress) => void;
@@ -137,13 +60,6 @@ export const reconcileService = Effect.fn("cli.service.reconcile")(function* (op
   }
   if (status.installed && status.current) {
     return { changed: false, status } satisfies ServiceReconcileResult;
-  }
-  if (status.supported && !status.installed) {
-    // A new service listens on this machine only, until `t3 up` opens the local network.
-    const { entries } = yield* readServiceEnv(baseDir);
-    if (entries.T3CODE_LAN === undefined && entries.T3CODE_HOST === undefined) {
-      yield* writeServiceEnv(baseDir, { T3CODE_LAN: "false" });
-    }
   }
   if (
     status.installedVersion !== undefined &&
@@ -163,7 +79,7 @@ export const reconcileService = Effect.fn("cli.service.reconcile")(function* (op
   } satisfies ServiceReconcileResult;
 });
 
-export function formatServiceChange(
+function formatServiceChange(
   result: Extract<ServiceReconcileResult, { readonly changed: true }>,
 ): string {
   if (result.plan.handedOff === true) {
@@ -192,7 +108,7 @@ function formatProtection(
 function formatServiceStatus(
   status: BootService.BootServiceStatus,
   cliVersion: string,
-  commands: { readonly install: string; readonly restart: string; readonly update: string },
+  commands: { readonly install: string; readonly restart: string },
   protection?: ServiceProtection.ServiceProtectionState,
 ): string {
   if (!status.supported) {
@@ -225,7 +141,7 @@ function formatServiceStatus(
       `  Logs: ${status.logPath}`,
       ...formatProtection(protection),
       ...problems,
-      `  Next: Run \`${commands.update}\` to match it, or pass \`--allow-downgrade\` to \`${commands.install}\` explicitly.`,
+      `  Next: Pass \`--allow-downgrade\` to \`${commands.install}\` to replace it with this version.`,
     ].join("\n");
   }
   return [
@@ -257,9 +173,7 @@ const serviceReconcileFlags = {
 };
 
 const serviceInstallCommand = Command.make("install", serviceReconcileFlags).pipe(
-  Command.withDescription(
-    "Install T3 Code as a background service for this user. `t3 up` also chooses how your other devices reach it.",
-  ),
+  Command.withDescription("Install T3 Code as a background service for this user."),
   Command.withHandler((flags) =>
     runServiceCommand(
       flags,
@@ -286,14 +200,14 @@ const serviceInstallCommand = Command.make("install", serviceReconcileFlags).pip
 );
 
 const serviceUpdateCommand = Command.make("update", serviceReconcileFlags).pipe(
-  Command.withDescription("Deprecated. Run `t3 update` to move to a newer release."),
+  Command.withDescription("Deprecated. Run `t3 service install` to repair the service."),
   Command.unlisted,
   Command.withHandler((flags) =>
     runServiceCommand(
       flags,
       Effect.gen(function* () {
         yield* Console.log(
-          "`t3 service update` is deprecated: run `t3 update` to move to a newer release, or `t3 service install` to repair the service. Repairing now.",
+          "`t3 service update` is deprecated: run `t3 service install` to repair the service. Repairing now.",
         );
         const result = yield* reconcileService({ allowDowngrade: flags.allowDowngrade });
         if (!result.changed) {
@@ -310,7 +224,7 @@ const serviceUpdateCommand = Command.make("update", serviceReconcileFlags).pipe(
 
 const serviceRestartCommand = Command.make("restart", projectLocationFlags).pipe(
   Command.withDescription(
-    "Restart the background service. Picks up a version installed by `t3 update` that was not restarted at the time.",
+    "Restart the background service. Picks up a newly installed version the service is not running yet.",
   ),
   Command.withHandler((flags) =>
     runServiceCommand(
@@ -382,9 +296,6 @@ const serviceStatusCommand = Command.make("status", projectLocationFlags).pipe(
         const commands = {
           install: yield* resolveHostCliHint("service install", flags.baseDir),
           restart: yield* resolveHostCliHint("service restart", flags.baseDir),
-          update: yield* resolveHostCliHint("update", flags.baseDir, [
-            status.installedVersion ?? packageJson.version,
-          ]),
         };
         yield* Console.log(formatServiceStatus(status, packageJson.version, commands, protection));
       }),

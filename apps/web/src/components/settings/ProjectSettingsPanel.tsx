@@ -438,7 +438,6 @@ function ProjectDetail({
           draftStore.setDraftThreadContext(DraftId.make(draftId), {
             projectRef: scopeProjectRef(remainingMember.environmentId, remainingMember.id),
             environmentSelection: "manual",
-            loadBalancedEnvironmentId: null,
           });
         }
       }

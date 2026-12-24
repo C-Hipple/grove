@@ -87,7 +87,6 @@ import { routineSpan, withoutRoutineSpans } from "@t3tools/shared/observability"
 
 const SWEEP_EVERY = Duration.seconds(15);
 const STOP_RETRY_EVERY = Duration.seconds(30);
-// A remote peer may need time both to answer its probe and to start an MCP session.
 const STOP_TIMEOUT = Duration.seconds(30);
 const STOP_CONCURRENCY = 4;
 const LOOK_EVERY = Duration.minutes(1);
@@ -118,7 +117,7 @@ const DELIVERY_HEADERS = [
   "webhook-id",
   "idempotency-key",
 ];
-// The relay's limit for one hook, kept here too: a hook's URL can be called without the relay.
+// Per hook, so a misbehaving sender cannot flood the server with runs.
 const HOOK_RUNS_PER_MINUTE = 60;
 const CANCEL_WAITS = Duration.seconds(30);
 const decodeTurnWatch = Schema.decodeUnknownEffect(Schema.toCodecJson(TurnWatch));
@@ -756,7 +755,6 @@ const make = Effect.fn("WorkflowEngine.make")(function* (
       const key =
         authored ??
         (sent === undefined ? undefined : `${sent}:${delivery.request.headers[sent]}`) ??
-        delivery.deliveryId ??
         (yield* random.uuidV4());
       const idempotencyKey = `hook:${hook.hookId}:${key}`;
       // A retry of a run that exists starts nothing, so it takes none of the minute.
@@ -1055,7 +1053,7 @@ const make = Effect.fn("WorkflowEngine.make")(function* (
         request,
         ...(typeof kind === "string" ? { kind } : {}),
         askedAt: wait.opened_at,
-        thread: threads.get(wait.run_id) ?? null,
+        threadId: threads.get(wait.run_id) ?? null,
       };
     });
   });
@@ -1418,7 +1416,7 @@ const make = Effect.fn("WorkflowEngine.make")(function* (
       threads,
       ({ name, turn }) =>
         Effect.gen(function* () {
-          const result = yield* stopTurn(turn, { once: true }).pipe(
+          const result = yield* stopTurn(turn).pipe(
             Effect.result,
             Effect.timeoutOption(STOP_TIMEOUT),
           );
@@ -1592,7 +1590,6 @@ const make = Effect.fn("WorkflowEngine.make")(function* (
           attempts: Number(step.attempts),
           detail: step.detail,
           threadId: step.thread_id,
-          environmentId: step.environment_id,
           result: step.result_json === null ? null : WorkflowStore.jsonValue(step.result_json),
           said: step.said,
           ...(step.ahead === null ? {} : { ahead: Number(step.ahead) }),

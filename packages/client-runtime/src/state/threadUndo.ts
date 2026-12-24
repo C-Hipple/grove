@@ -3,13 +3,6 @@ import { effectiveSnoozed, type ThreadSnoozeShell } from "./threadSettled.ts";
 // Shared across hook instances so sidebar, header and menu actions invalidate each other.
 const currentActions = new Map<string, symbol>();
 const listeners = new Set<() => void>();
-let actionSequence = 0;
-
-/** Monotonic token captured when an undoable action starts so slower batches cannot replace newer notices. */
-export function nextSequence(): number {
-  actionSequence += 1;
-  return actionSequence;
-}
 
 export function subscribe(listener: () => void) {
   listeners.add(listener);
@@ -105,19 +98,6 @@ export function planThreadUndo(
       ? { action: "unsettle" }
       : { action: "unsettle", restoreUnsettledAt: thread.unsettledAt ?? null };
   return [unsettle, ...placement, ...snooze];
-}
-
-/** True when a snooze restore failed because its prior wake time already elapsed. */
-export function isExpiredSnoozeRestoreFailure(error: unknown, snoozedUntil: string): boolean {
-  // oxlint-disable-next-line effecttsgo/global-date -- synchronous predicate comparing a wake time with the wall clock
-  if (Date.parse(snoozedUntil) <= Date.now()) return true;
-  const message =
-    error instanceof Error
-      ? error.message
-      : typeof error === "object" && error !== null && "cause" in error
-        ? String((error as { readonly cause?: unknown }).cause)
-        : String(error);
-  return /is not in the future/i.test(message);
 }
 
 /**

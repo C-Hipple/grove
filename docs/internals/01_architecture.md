@@ -1,24 +1,36 @@
 # Architecture
 
-T3 Code keeps execution in the environment that owns the workspace. Web, desktop, and mobile
-clients control it over authenticated RPC. A remote client must never substitute its own filesystem,
-provider credentials, or machine state for the environment's. The desktop app bundles a server,
-but its renderer follows the same boundary.
+T3 Code keeps execution in the environment that owns the workspace. The web and desktop clients
+control it over authenticated RPC, on the same computer. The desktop app bundles a server, but its
+renderer follows the same boundary.
 
 ## Ownership boundaries
 
 - **Server (`apps/server`).** Owns provider processes, terminals, Git, checkpoints, durable state,
   and project files.
 - **Client runtime (`packages/client-runtime`).** Owns shared connection management and domain
-  state across web, desktop, and mobile so reconnect and multi-environment behavior do not diverge.
-  Clients supply platform services and UI. See [connection runtime](./09_connection-runtime.md) and
-  [remote environments](./05_remote.md).
+  state for web and desktop so reconnect and multi-environment behavior do not diverge.
+  Clients supply platform services and UI. See [connection runtime](./09_connection-runtime.md).
 - **Contracts (`packages/contracts`).** The typed wire boundary between independently versioned
   clients and servers. Subscriptions send only the state a client needs. Authentication of a socket
   does not authorize every method on it; see [environment auth](./04_environment-auth.md).
 - **Providers (`packages/provider-*`).** Provider-specific protocols and quirks stay behind an
   adapter. Orchestration and clients read capabilities, never provider names. See
   [providers](./03_providers.md).
+
+## Local only
+
+A server listens on loopback and nothing in the product reaches it from another device. The one
+exception is the desktop app's WSL backend: Windows reaches it at the distro's address, so only the
+desktop bootstrap envelope may bind wider. More than one environment therefore means backends on
+the same computer (Windows and WSL), and code still keys state by environment ID for them. Repository
+identity can correlate clones across environments (preferring `upstream` for PR features, grouping
+forks by `origin`), but work never silently crosses environments.
+
+An environment keeps its ID across restarts and address changes.
+[ID initialization](../../apps/server/src/environment/ServerEnvironment.ts) publishes atomically and
+retains repair state so concurrent initializers choose the same winner; do not sweep that recovery
+state as temp cleanup.
 
 ## Settings ownership
 

@@ -51,7 +51,6 @@ it.effect("saving a file refreshes uncommitted diffs of the repositories that co
     const state: SupervisorConnectionState = {
       ...AVAILABLE_CONNECTION_STATE,
       desired: true,
-      network: "online",
       phase: "connected",
       attempt: 1,
       generation: 1,

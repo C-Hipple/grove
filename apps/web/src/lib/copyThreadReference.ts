@@ -2,6 +2,7 @@ import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { formatFilePathForClipboard } from "@t3tools/client-runtime/media-actions";
 import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
+import { threadLinkPath } from "@t3tools/shared/threadLinks";
 import {
   resolveThreadReferenceCopyTarget,
   threadChipCopyTarget,
@@ -25,8 +26,8 @@ import { stackedThreadToast, toastManager } from "../components/ui/toast";
 import type { DiffPanelSelection } from "../diffPanelStore";
 import { type ClipboardTarget, writeTextToClipboard } from "../hooks/useCopyToClipboard";
 import type { MessageResolver } from "../i18n/messages";
-import { linkedThreadTitle } from "../linkedThreadSurface";
 import type { RightPanelSurface } from "../rightPanelStore";
+import { appLinkFor } from "./appLinks";
 
 const COPY_FEEDBACK_TOAST_TIMEOUT_MS = 2_500;
 let activeCopyFeedbackToastId: ReturnType<typeof toastManager.add> | null = null;
@@ -72,7 +73,6 @@ export interface ResolveActiveReferenceCopyTargetInput {
     readonly pullRequests?: ReadonlyArray<ThreadPullRequestLink> | undefined;
     readonly linkedPullRequestUrl?: string | null | undefined;
   } | null;
-  readonly hostedAppUrl?: string | undefined;
 }
 
 function pullRequestCopyTarget(url: string, resolve: MessageResolver): ActiveReferenceCopyTarget {
@@ -300,19 +300,16 @@ export function resolveActiveReferenceCopyTarget(
         if (input.panelEnvironmentId) {
           const ref = scopeThreadRef(input.panelEnvironmentId, activeSurface.threadId);
           return threadCopyTarget(
-            threadChipCopyTarget(ref, input.sideThreadTitle ?? "", input.hostedAppUrl, resolve),
+            threadChipCopyTarget(
+              ref,
+              input.sideThreadTitle ?? "",
+              appLinkFor(threadLinkPath(ref)),
+              resolve,
+            ),
             resolve,
           );
         }
         break;
-      }
-      case "linked-thread": {
-        const ref = scopeThreadRef(activeSurface.environmentId, activeSurface.threadId);
-        const title = linkedThreadTitle(activeSurface, activeSurface.label);
-        return threadCopyTarget(
-          threadChipCopyTarget(ref, title, input.hostedAppUrl, resolve),
-          resolve,
-        );
       }
       case "pull-requests":
       case "subagents":
@@ -334,7 +331,7 @@ export function resolveActiveReferenceCopyTarget(
       ...(input.thread.linkedPullRequestUrl === undefined
         ? {}
         : { linkedPullRequestUrl: input.thread.linkedPullRequestUrl }),
-      ...(input.hostedAppUrl === undefined ? {} : { hostedAppUrl: input.hostedAppUrl }),
+      threadLink: appLinkFor(threadLinkPath(input.thread.threadRef)),
     },
     resolve,
   );

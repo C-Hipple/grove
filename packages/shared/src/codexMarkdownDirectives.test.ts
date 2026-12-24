@@ -6,7 +6,6 @@ import {
   remarkCodexDirectives,
   renderCodexDirectivesForCopy,
   renderCodexInlineDirectivesAsMarkdown,
-  splitCodexArtifactTemplateMarkdown,
 } from "./codexMarkdownDirectives.ts";
 import { parseMarkdownFileLink, resolveMarkdownFileLinkTarget } from "./markdownLinks.ts";
 
@@ -143,27 +142,6 @@ describe("native Markdown adapters", () => {
     );
     const code = `[^1]: Summary\n\n        code ${citation}`;
     expect(gfm(code)).toBe(code);
-  });
-
-  it("splits artifact cards from surrounding native Markdown", () => {
-    expect(splitCodexArtifactTemplateMarkdown(`Before\n\n${ARTIFACT_TEMPLATE}\n\nAfter`)).toEqual([
-      { kind: "markdown", markdown: "Before\n\n", sourceOffset: 0 },
-      {
-        kind: "artifact-template",
-        sourceOffset: 8,
-        template: {
-          artifactKind: "document",
-          displayName: "Hello World",
-          skillDirectory: "/Users/test/.codex/skills/artifact-template-hello-world",
-          skillName: "artifact-template-hello-world",
-        },
-      },
-      {
-        kind: "markdown",
-        markdown: "\n\nAfter",
-        sourceOffset: 8 + ARTIFACT_TEMPLATE.length,
-      },
-    ]);
   });
 });
 

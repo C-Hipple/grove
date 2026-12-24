@@ -39,8 +39,6 @@ export interface AgentLaunch {
 export const AgentTurn = Schema.Struct({
   threadId: Schema.String,
   turnId: Schema.String,
-  /** The linked environment the thread is in. Absent for this one. */
-  environment: Schema.optional(Schema.String),
   /** When the step's first turn started, which its time limit counts from. */
   startedAt: Schema.optional(Schema.Number),
   /** Why no turn was started, for a step that takes that as an answer. The ids are then empty. */
@@ -86,8 +84,6 @@ export class WorkflowAgents extends Context.Service<
       readonly model: AgentModel | undefined;
       /** The project a new thread is made in: its id, or its folder. Not needed to continue `thread`. */
       readonly project: string | undefined;
-      /** The linked environment to run in. Absent for this one. */
-      readonly environment: string | undefined;
       /** Continue this thread instead of starting one. */
       readonly thread: string | undefined;
       /** An issue the thread is about, which it is linked to. */
@@ -109,14 +105,10 @@ export class WorkflowAgents extends Context.Service<
      * Stop whatever the thread is doing, when its run is cancelled. `ended` when there was nothing
      * to stop: the turn had already ended.
      */
-    readonly interrupt: (
-      thread: {
-        readonly threadId: string;
-        readonly environment?: string | undefined;
-        /** The step's own turn. With it, a turn of someone else's on the same thread is left alone. */
-        readonly turnId?: string | undefined;
-      },
-      options?: { readonly once?: boolean },
-    ) => Effect.Effect<"stopped" | "ended", WorkflowAgentError>;
+    readonly interrupt: (thread: {
+      readonly threadId: string;
+      /** The step's own turn. With it, a turn of someone else's on the same thread is left alone. */
+      readonly turnId?: string | undefined;
+    }) => Effect.Effect<"stopped" | "ended", WorkflowAgentError>;
   }
 >()("t3/workflows/WorkflowAgents") {}

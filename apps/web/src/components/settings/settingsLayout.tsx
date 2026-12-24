@@ -16,10 +16,6 @@ import {
   useId,
 } from "react";
 
-import {
-  PRIMARY_SETTINGS_UNAVAILABLE_MESSAGE,
-  usePrimarySettingsAvailable,
-} from "../../hooks/useSettings";
 import { cn } from "../../lib/utils";
 import { WorkspacePageContainer, type WorkspacePageWidth } from "../WorkspacePageContainer";
 import { Button } from "../ui/button";
@@ -578,7 +574,6 @@ export function useSettingsControlLock({
   managed?: string | undefined;
 }) {
   const gt = useGT();
-  const primarySettingsAvailable = usePrimarySettingsAvailable();
   const context = useOptionalSettingsScope();
   const primaryEnvironmentId = usePrimaryEnvironmentId();
   const primaryEnvironment = usePrimaryEnvironment();
@@ -612,10 +607,8 @@ export function useSettingsControlLock({
   const scopedKeys = settingKeys.filter(isProjectScopedSettingKey);
   const environmentWide = isProjectScope && serverScoped && scopedKeys.length === 0;
   const deviceReadOnly = isProjectScope && devicePreference;
-  const unavailable =
-    serverScoped &&
-    (!canWriteSettings ||
-      !(context ? context.connectedEnvironments.length > 0 : primarySettingsAvailable));
+  const noneConnected = context !== null && context.connectedEnvironments.length === 0;
+  const unavailable = serverScoped && (!canWriteSettings || noneConnected);
   const lackingPermissionMessage = () => {
     const environments = context
       ? context.connectedEnvironments
@@ -634,10 +627,8 @@ export function useSettingsControlLock({
     (managedBy !== undefined
       ? gt`Managed by ${{ organization: managedBy }}.`
       : unavailable
-        ? !(context ? context.connectedEnvironments.length > 0 : primarySettingsAvailable)
-          ? context && (context.environments.length > 0 || primarySettingsAvailable)
-            ? gt`Reconnect the selected environment to change this setting.`
-            : PRIMARY_SETTINGS_UNAVAILABLE_MESSAGE
+        ? noneConnected
+          ? gt`Reconnect the selected environment to change this setting.`
           : lackingPermissionMessage()
         : environmentWide
           ? gt`Environment-wide setting. Select an environment to change it.`

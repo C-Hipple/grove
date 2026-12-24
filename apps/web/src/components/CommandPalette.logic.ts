@@ -472,8 +472,6 @@ export type BuildThreadActionItemsThread = Pick<
       | "branchPullRequest"
       | "opens"
       | "latestUserAuthoredMessageAt"
-      | "delegatedFrom"
-      | "handoff"
       | "settledOverride"
       | "pinnedAt"
     >

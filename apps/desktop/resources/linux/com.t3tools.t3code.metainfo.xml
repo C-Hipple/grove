@@ -14,9 +14,6 @@
       existing agent subscriptions, review code changes, and run commands in
       your projects.
     </p>
-    <p>
-      Connect from desktop, web, or mobile to continue working remotely.
-    </p>
   </description>
   <launchable type="desktop-id">t3code.desktop</launchable>
   <icon type="stock">t3code</icon>

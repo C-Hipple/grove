@@ -43,7 +43,6 @@ import * as Struct from "effect/Struct";
 import * as Option from "effect/Option";
 import { AsyncResult, Atom } from "effect/reactivity";
 import { toastManager } from "~/components/ui/toast";
-import { isHostedStaticApp } from "~/hostedPairing";
 import { environmentCatalog } from "~/connection/catalog";
 import { primaryServerSettingsAtom, serverEnvironment } from "~/state/server";
 import { useEnvironments, usePrimaryEnvironment } from "~/state/environments";
@@ -563,16 +562,6 @@ export function usePrimarySettings<T = UnifiedSettings>(
   return useMergedSettings(settings, selector);
 }
 
-export const PRIMARY_SETTINGS_UNAVAILABLE_MESSAGE = msg(
-  "This setting is saved on a server, and the hosted app is not anchored to one. Change it from the desktop app or from the server's own address.",
-);
-
-/** Hosted clients have no primary: usePrimarySettings reads defaults and cannot write. */
-export function usePrimarySettingsAvailable(): boolean {
-  const primaryEnvironment = usePrimaryEnvironment();
-  return primaryEnvironment !== null || !isHostedStaticApp();
-}
-
 function deniedSettingsDescription(environmentLabel: string | null | undefined, m: M): string {
   return environmentLabel == null
     ? m(msg("This connection lacks permission to change settings on the selected environment."))
@@ -650,7 +639,7 @@ function useUpdateSettingsTarget(environmentId: EnvironmentId | null) {
         toastManager.add({
           type: "warning",
           title: m(msg("Setting not saved")),
-          description: m(PRIMARY_SETTINGS_UNAVAILABLE_MESSAGE),
+          description: m(msg("Reconnect to the server to change this setting.")),
         });
       }
     }

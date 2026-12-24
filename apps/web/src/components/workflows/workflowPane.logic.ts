@@ -5,8 +5,8 @@ import { WorkflowReferenceKind } from "@t3tools/contracts";
  * lives in the address, so a reload or a shared link opens the same tabs.
  */
 export type WorkflowPaneTab =
-  /** An agent's thread, and the linked environment it is in when not the run's own. */
-  | { readonly thread: string; readonly env?: string }
+  /** An agent's thread. */
+  | { readonly thread: string }
   /** One of the run's references, by its kind and key. */
   | { readonly kind: string; readonly key: string };
 
@@ -29,11 +29,8 @@ function readTab(raw: unknown): WorkflowPaneTab | null {
   if (typeof raw !== "object" || raw === null) return null;
   const fields = raw as Readonly<Record<string, unknown>>;
   if (text(fields.thread)) {
-    // Blank ids cannot be made into a ThreadId or EnvironmentId, and a blank env is not this one.
-    if (!fields.thread.trim() || (text(fields.env) && !fields.env.trim())) return null;
-    return text(fields.env)
-      ? { thread: fields.thread, env: fields.env }
-      : { thread: fields.thread };
+    // A blank id cannot be made into a ThreadId.
+    return fields.thread.trim() ? { thread: fields.thread } : null;
   }
   if (!text(fields.kind)) return null;
   return text(fields.key, fields.kind === WorkflowReferenceKind.url ? LONGEST_URL : LONGEST)
@@ -43,7 +40,7 @@ function readTab(raw: unknown): WorkflowPaneTab | null {
 
 const sameWorkflowPaneTab = (left: WorkflowPaneTab, right: WorkflowPaneTab) =>
   "thread" in left
-    ? "thread" in right && left.thread === right.thread && left.env === right.env
+    ? "thread" in right && left.thread === right.thread
     : "kind" in right && left.kind === right.kind && left.key === right.key;
 
 /** The pane an address names, without what it cannot read or holds twice. */

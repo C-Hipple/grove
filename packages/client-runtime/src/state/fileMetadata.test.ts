@@ -58,6 +58,8 @@ const makeHarness = Effect.fnUntraced(function* () {
       environmentId: ENVIRONMENT_ID,
       label: "Test",
       connectionId: "test",
+      httpBaseUrl: "http://127.0.0.1:3773",
+      wsBaseUrl: "ws://127.0.0.1:3773",
     }),
     session,
     state,
@@ -68,6 +70,8 @@ const makeHarness = Effect.fnUntraced(function* () {
       environmentId: OTHER_ENVIRONMENT_ID,
       label: "Test",
       connectionId: "test",
+      httpBaseUrl: "http://127.0.0.1:3773",
+      wsBaseUrl: "ws://127.0.0.1:3773",
     }),
     session: yield* SubscriptionRef.make(Option.some(makeSession())),
   } as EnvironmentSupervisor.EnvironmentSupervisor["Service"];

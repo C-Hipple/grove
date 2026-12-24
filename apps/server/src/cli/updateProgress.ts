@@ -1,4 +1,4 @@
-import type { PinnedRuntimeProgress } from "../cloud/pinnedRuntime.ts";
+import type { PinnedRuntimeProgress } from "../service/pinnedRuntime.ts";
 
 export function createUpdateProgress(
   output: Pick<NodeJS.WriteStream, "write" | "isTTY" | "columns"> = process.stderr,
@@ -24,15 +24,6 @@ export function createUpdateProgress(
   };
   return {
     finish,
-    status,
-    heading(message: string, detail = "") {
-      finish();
-      output.write(`  ${style(2, message)}${detail ? ` ${style(1, detail)}` : ""}\n\n`);
-    },
-    success(message: string) {
-      finish();
-      output.write(`  ${style(32, message)}\n\n`);
-    },
     report(progress: PinnedRuntimeProgress) {
       if (progress.stage !== stage) {
         stage = progress.stage;

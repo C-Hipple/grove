@@ -14,6 +14,7 @@ import {
   replaceThreadLinks,
   threadLinkCandidates,
   threadLinkLabelText,
+  threadLinkPath,
   threadLinkRefs,
 } from "./threadLinks.ts";
 import { parseMarkdownWithMath } from "./markdownMath.ts";
@@ -298,17 +299,30 @@ describe("hosted thread links", () => {
     }
   });
 
+  it("reads links that name this computer's app, but not another app's thread pages", () => {
+    const thread = ref("0f8fad5b-d9cb-469f-a165-70867728950e");
+    const path = threadLinkPath(thread);
+    for (const link of [
+      `http://localhost:3773${path}`,
+      `http://127.0.0.1${path}`,
+      `t3code:/${path}`,
+    ]) {
+      expect(threadLinkRefs(`See [Login](${link}).`, local)).toEqual([thread]);
+      expect(threadLinkRefs(`See ${link}.`, local)).toEqual([thread]);
+    }
+    for (const link of ["http://localhost:3000/threads/forum/42", `http://10.0.0.2:3773${path}`]) {
+      expect(threadLinkRefs(`See ${link}`, local)).toEqual([]);
+    }
+  });
+
   it("escapes every id character a sentence or path could claim, and reads it back", () => {
     const thread = ref("env.1", "thread:delegated/mcp%3A1.");
-    const link = hostedThreadLink(thread);
+    const link = hostedThreadLink(thread, "https://app.t3.codes");
     expect(link).toBe("https://app.t3.codes/threads/env%2E1/thread%3Adelegated%2Fmcp%253A1%2E");
     expect(parseThreadLinkHref(link)).toEqual({ ...thread, hosted: true });
-    expect(hostedThreadLink(thread, "https://preview.t3.codes/")).toMatch(
-      /^https:\/\/preview\.t3\.codes\/threads\//,
-    );
 
     const literal = ref("local", "task%3A1");
-    const literalUrl = hostedThreadLink(literal);
+    const literalUrl = hostedThreadLink(literal, "https://app.t3.codes");
     expect(literalUrl).toBe("https://app.t3.codes/threads/local/task%253A1");
     expect(threadLinkCandidates(parseThreadLinkHref(literalUrl)!, local)).toEqual([literal]);
     expect(threadLinkRefs(literalUrl, local)).toEqual([literal]);

@@ -48,11 +48,11 @@ vi.mock(
 );
 vi.mock(import("../state/primaryEnvironment"), async () => {
   const { Atom } = await import("effect/reactivity");
-  return { localEnvironmentIdAtom: Atom.make<string | null>("env-1") } as never;
+  return { primaryEnvironmentIdAtom: Atom.make<string | null>("env-1") } as never;
 });
 
 import { appAtomRegistry } from "../rpc/atomRegistry";
-import { localEnvironmentIdAtom } from "../state/primaryEnvironment";
+import { primaryEnvironmentIdAtom } from "../state/primaryEnvironment";
 import { THEME_APPEARANCE_MODE_STORAGE_KEY } from "../themePalette";
 import {
   defaultThemeGeneration,
@@ -126,7 +126,7 @@ describe("adopting both defaults together", () => {
 
   it("applies each newer agent layout once, and never over a later local edit", async () => {
     // Hosted web has no local environment; a paired server's set still applies.
-    appAtomRegistry.set(localEnvironmentIdAtom as never, null);
+    appAtomRegistry.set(primaryEnvironmentIdAtom as never, null);
     const stop = startDefaultThemeAdoption();
     const serverSets = (...sets: Array<[string, object]>) => {
       appAtomRegistry.set(
@@ -173,7 +173,7 @@ describe("adopting both defaults together", () => {
       expect(client.settings).toEqual(edited);
     } finally {
       stop();
-      appAtomRegistry.set(localEnvironmentIdAtom as never, "env-1");
+      appAtomRegistry.set(primaryEnvironmentIdAtom as never, "env-1");
     }
   });
 });

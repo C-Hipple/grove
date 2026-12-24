@@ -40,7 +40,6 @@ import * as SubscriptionRef from "effect/SubscriptionRef";
 import { HttpClient } from "effect/http";
 
 import { observeServerTime } from "../clock.ts";
-import * as RemoteEnvironmentAuthorization from "../authorization/service.ts";
 import { connectionProjectionPhase } from "../connection/model.ts";
 import * as EnvironmentRegistry from "../connection/registry.ts";
 import * as EnvironmentSupervisor from "../connection/supervisor.ts";
@@ -49,7 +48,6 @@ import { safeErrorLogAttributes } from "../errors/safeLog.ts";
 import * as ClientCapabilities from "../platform/capabilities.ts";
 import * as Persistence from "../platform/persistence.ts";
 import { runCachePersistence } from "./cachePersistence.ts";
-import * as ManagedRelay from "../relay/managedRelay.ts";
 import {
   isAuthorizationFailure,
   request,
@@ -95,7 +93,9 @@ import {
   THREAD_SYNC_ERROR,
   ThreadSyncError,
 } from "./threadState.ts";
-import { MAX_TEXT_DELTA_RESYNCS, THREAD_SUBSCRIPTION_RETRY_DELAY } from "./threadStream.ts";
+
+const THREAD_SUBSCRIPTION_RETRY_DELAY = "250 millis";
+const MAX_TEXT_DELTA_RESYNCS = 2;
 
 function statusWithoutLiveData(
   data: Option.Option<OrchestrationV2ThreadProjection>,
@@ -321,10 +321,6 @@ export const makeEnvironmentThreadState = Effect.fn("EnvironmentThreadState.make
     ThreadHistoryController.ThreadHistoryController,
   );
   const httpClient = yield* Effect.serviceOption(HttpClient.HttpClient);
-  const dpopSigner = yield* Effect.serviceOption(ManagedRelay.ManagedRelayDpopSigner);
-  const remoteAuthorization = yield* Effect.serviceOption(
-    RemoteEnvironmentAuthorization.RemoteEnvironmentAuthorization,
-  );
   const wakeups = yield* Effect.serviceOption(ConnectionWakeups.ConnectionWakeups);
   const registry = yield* Effect.serviceOption(EnvironmentRegistry.EnvironmentRegistry);
   const environmentId = supervisor.target.environmentId;
@@ -1214,7 +1210,7 @@ export const makeEnvironmentThreadState = Effect.fn("EnvironmentThreadState.make
             .map((row) => String(row.sourceItemId))
             .reverse()
         : [];
-    // Jumps without a known runId (mobile / citations) expand folds in bounded steps
+    // Jumps without a known runId (citations) expand folds in bounded steps
     // newest-first so they stop as soon as the target loads instead of blasting every fold.
     const MAX_UNTARGETED_DEFERRED_TURN_EXPANDS = 2;
     const deferredTurnAnchors =
@@ -1353,8 +1349,6 @@ export const makeEnvironmentThreadState = Effect.fn("EnvironmentThreadState.make
           detach: detach || throughStart,
           throughStart: throughStart && fetchCursor === initialCursor,
           deferTurns,
-          signer: dpopSigner,
-          remoteAuthorization,
         }).pipe(Effect.provideService(HttpClient.HttpClient, httpClient.value), Effect.result);
         // Transport errors carry the request URL and cursor; the fetch span keeps them.
         if (Result.isFailure(pageResult)) return yield* failLoad(HISTORY_LOAD_ERROR);

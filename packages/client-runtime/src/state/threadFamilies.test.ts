@@ -104,7 +104,6 @@ describe("createThreadFamilyAtoms", () => {
         state: yield* SubscriptionRef.make<SupervisorConnectionState>({
           ...AVAILABLE_CONNECTION_STATE,
           desired: true,
-          network: "online",
           phase: "connected",
           attempt: 1,
           generation: 1,

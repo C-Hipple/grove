@@ -27,7 +27,7 @@ const question = (runId: string, askedAt: string, kind: string) => ({
   request: { title: `${runId}?`, choices: ["Yes", "No"] },
   kind,
   askedAt,
-  thread: null,
+  threadId: null,
 });
 const snapshot: WorkflowRunsSnapshot = {
   workflows: [],

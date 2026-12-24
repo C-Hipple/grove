@@ -61,7 +61,6 @@ import { useAtomValue } from "@effect/atom-react";
 import { AsyncResult, Atom } from "effect/reactivity";
 import { environmentPresentations } from "../../state/presentation";
 import { orchestrationEnvironment } from "../../state/orchestration";
-import { useLinkedEnvironments } from "../../state/peerLinks";
 import { useEnvironmentQuerySelector } from "../../state/query";
 import { useTurnItemDetail } from "../../state/queries";
 import { workEntryDisplayLabel, workEntryReadOutput } from "./MessagesTimeline.logic";
@@ -106,20 +105,19 @@ export function useThreadReadTarget(
 ) {
   const target = threadReadTarget(entry.structuredPayload, sourceEnvironmentId);
   const ref = target?.ref ?? null;
-  const remote = ref !== null && ref.environmentId !== sourceEnvironmentId;
-  const connectionPhase = useAtomValue(
-    canNavigate && remote
+  const elsewhere = ref !== null && ref.environmentId !== sourceEnvironmentId;
+  const connected = useAtomValue(
+    canNavigate && elsewhere
       ? environmentPresentations.presentationAtom(ref.environmentId)
       : NO_TARGET,
-    (environment) => environment?.connection.phase ?? null,
+    (environment) => environment?.connection.phase === "connected",
   );
-  const connected = connectionPhase === "connected";
   const shellTitle = useAtomValue(
     canNavigate && ref !== null ? environmentThreadShells.quietThreadShellAtom(ref) : NO_TARGET,
     readShellTitle,
   );
   const titles = useEnvironmentQuerySelector(
-    canNavigate && ref && shellTitle === null && (!remote || connected)
+    canNavigate && ref && shellTitle === null && (!elsewhere || connected)
       ? orchestrationEnvironment.threadTitles({
           environmentId: ref.environmentId,
           input: { threadIds: [ref.threadId] },
@@ -136,10 +134,7 @@ export function useThreadReadTarget(
   return {
     environmentId,
     threadId,
-    sourceEnvironmentId,
     title,
-    useLinkedRoute: remote && connectionPhase === null,
-    checkLinkedRoute: remote && !connected,
   };
 }
 
@@ -202,41 +197,24 @@ export function ThreadReadLabel({
   label: NonNullable<ReturnType<typeof threadReadLabel>>;
   linked: boolean;
 }) {
-  const links = useLinkedEnvironments(
-    linked && label.checkLinkedRoute ? label.sourceEnvironmentId : null,
-    linked && label.checkLinkedRoute ? label.environmentId : undefined,
-  );
   const dir = textDirection(label.title);
-  const linkProps = {
-    className:
-      "min-w-0 truncate rounded-sm text-foreground underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-ring",
-    onClick: stopRowToggle,
-    onKeyDown: stopRowToggle,
-    dir,
-    children: label.title,
-  };
   const title = !linked ? (
     // Not `truncate`: the live row's `background-clip: text` shine paints a right-to-left
     // scroll container's text at the wrong offset, so this clips without scrolling.
     <span className="min-w-0 overflow-clip text-ellipsis whitespace-nowrap" dir={dir}>
       {label.title}
     </span>
-  ) : label.useLinkedRoute || links.has(label.environmentId) ? (
-    <Link
-      {...linkProps}
-      to="/linked/$viaEnvironmentId/$linkedEnvironmentId/$linkedThreadId"
-      params={{
-        viaEnvironmentId: label.sourceEnvironmentId,
-        linkedEnvironmentId: label.environmentId,
-        linkedThreadId: label.threadId,
-      }}
-    />
   ) : (
     <Link
-      {...linkProps}
+      className="min-w-0 truncate rounded-sm text-foreground underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+      dir={dir}
+      onClick={stopRowToggle}
+      onKeyDown={stopRowToggle}
       to="/$environmentId/$threadId"
       params={{ environmentId: label.environmentId, threadId: label.threadId }}
-    />
+    >
+      {label.title}
+    </Link>
   );
   return (
     <span className="flex min-w-0">
@@ -302,7 +280,6 @@ function ReasoningTraceEntry({
           revision: turnItemDetailRevision(projected.item),
         }
       : null,
-    ctx.turnItemSource?.detail,
   );
   const fetchedItem = detail.data?.item;
   const fetchedReasoning = fetchedItem?.type === "reasoning" ? fetchedItem : null;
@@ -915,7 +892,6 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
               workspaceRoot={workspaceRoot}
               onOpenToolDiff={ctx.onOpenToolDiff}
               onImageExpand={expandImage}
-              source={ctx.turnItemSource}
               rowLabel={previewText}
             />
           ) : showsPlainToolOutput && workEntry.projectedItem ? (
@@ -927,7 +903,6 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
               workspaceRoot={workspaceRoot}
               fallbackBody={plainBody}
               onImageExpand={expandImage}
-              source={ctx.turnItemSource}
               showsViewedImage={Boolean(viewedImage)}
             />
           ) : (

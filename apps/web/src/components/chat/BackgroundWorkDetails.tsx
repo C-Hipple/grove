@@ -242,11 +242,8 @@ function BackgroundWorkDetailsContent(
   const agents = sections
     .filter((row) => row.task.kind === "subagent")
     .map((row) => {
-      const remote = row.agent?.remoteChild;
       const request = requests.find(
-        (child) =>
-          child.environmentId === (remote?.environmentId ?? props.environmentId) &&
-          child.id === (remote?.threadId ?? row.childThreadId),
+        (child) => child.environmentId === props.environmentId && child.id === row.childThreadId,
       );
       const action = request ? (
         <span className="text-info-foreground group-hover/subagent:underline underline-offset-2">

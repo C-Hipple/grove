@@ -17,7 +17,7 @@ describe("filesystem read access", () => {
     (isCatalogReady) => {
       const input = {
         isCatalogReady,
-        connection: { phase: "offline", error: null },
+        connection: { phase: "error", error: null },
         session: { authenticated: true, scopes: [AuthFilesystemReadScope] },
         sessionError: null,
       } as const;

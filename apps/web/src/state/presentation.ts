@@ -16,7 +16,7 @@ import {
   providersByEnvironmentIgnoringCheckedAtAtom,
   serverEnvironment,
 } from "./server";
-import { expectsPrimaryEnvironment } from "./shell";
+import { catalogHasPrimary } from "./shell";
 
 const presentationConfigAtom = Atom.family((environmentId: EnvironmentId) =>
   Atom.make((get) => {
@@ -85,16 +85,7 @@ export const environmentUnreachableAtom = Atom.family((environmentId: Environmen
   Atom.make((get) => {
     if (environmentId === null) return false;
     const catalog = get(environmentCatalog.catalogValueAtom);
-    if (!catalog.isReady) return false;
-    // The catalog is ready before primary discovery lands; until then it cannot prove absence.
-    if (
-      expectsPrimaryEnvironment() &&
-      !Array.from(catalog.entries.values()).some(
-        (entry) => entry.target._tag === "PrimaryConnectionTarget",
-      )
-    ) {
-      return false;
-    }
+    if (!catalogHasPrimary(catalog)) return false;
     const entry = catalog.entries.get(environmentId);
     return !entry?.enabled || entry.unsupportedReason !== undefined;
   }),

@@ -1,8 +1,12 @@
-import { ProjectId, type EnvironmentId, type ThreadId } from "@t3tools/contracts";
+import {
+  isListedThreadLineage,
+  ProjectId,
+  type EnvironmentId,
+  type ThreadId,
+} from "@t3tools/contracts";
 import { foldSearchQuery, rankSearchItems, scoreThreadSearch } from "@t3tools/shared/paletteSearch";
 
 import { scopeThreadRef, scopedThreadKey } from "../environment/scoped.ts";
-import { threadKey as threadEntityKey } from "./entities.ts";
 import type { EnvironmentThreadShell } from "./models.ts";
 import type { OlderSettledScope } from "./olderSettledThreads.ts";
 import {
@@ -17,13 +21,16 @@ import {
 } from "./threadSearch.ts";
 import { adjacentGroupMembers, placePinnedGroups } from "./threadGroups.ts";
 import { effectiveSnoozed } from "./threadSettled.ts";
-import { isShownUnderParent, movedThreadCopyKeys } from "./threadShell.ts";
 import {
   sortActiveThreadsByOrderKey,
   sortPinnedThreadsByOrderKey,
   sortSettledThreads,
-  type SettledThreadTimestampInput,
 } from "./threadSort.ts";
+import {
+  hasUnseenCompletion,
+  resolveThreadListRowStatus,
+  type ThreadListRowStatusInput,
+} from "./threadStatus.ts";
 
 export const THREAD_LIST_SETTLED_INITIAL_COUNT = 10;
 export const THREAD_LIST_SETTLED_PAGE_COUNT = 25;
@@ -35,16 +42,13 @@ export type VisibleThreadListThread = Pick<
   "archivedAt" | "environmentId" | "id" | "lineage"
 > & {
   readonly projectId: string;
-  readonly handoff?: EnvironmentThreadShell["handoff"];
 };
 
 export interface FilterVisibleThreadListOptions {
   readonly environmentId?: EnvironmentId | null | undefined;
   readonly scopedProjectKeys?: ReadonlySet<string> | null | undefined;
-  readonly delegatedUnderParent?: ReadonlySet<string> | undefined;
 }
 
-const EMPTY_KEYS: ReadonlySet<string> = new Set();
 const EMPTY_THREADS: ReadonlyArray<never> = [];
 
 function sortSnoozedThreads<T extends { readonly snoozedUntil?: string | null | undefined }>(
@@ -57,66 +61,27 @@ function sortSnoozedThreads<T extends { readonly snoozedUntil?: string | null | 
     .map(({ thread }) => thread);
 }
 
-/** Reuses the last sorted settled array when input elements are reference-identical. */
-export function createMemoizedSettledThreadSorter<
-  T extends SettledThreadTimestampInput & { readonly id: string },
->(): (settled: readonly T[]) => readonly T[] {
-  let lastInput: readonly T[] = [];
-  let lastOutput: readonly T[] = [];
-  return (settled) => {
-    if (settled.length === lastInput.length) {
-      let same = true;
-      for (let index = 0; index < settled.length; index += 1) {
-        if (settled[index] !== lastInput[index]) {
-          same = false;
-          break;
-        }
-      }
-      if (same) return lastOutput;
-    }
-    lastInput = settled;
-    lastOutput = sortSettledThreads(settled);
-    return lastOutput;
-  };
-}
-
 /**
- * Visible threads for a thread list: unarchived, not shown under a listed parent
- * (subagents, side chats, or delegated tasks in `delegatedUnderParent`), within
- * the optional environment/project scope, and without departed handoff copies
- * whose continuation is also listed.
+ * Visible threads for a thread list: unarchived, not a subagent or side chat, and within
+ * the optional environment/project scope.
  */
 export function filterVisibleThreadListThreads<T extends VisibleThreadListThread>(
   threads: readonly T[],
   options: FilterVisibleThreadListOptions = {},
 ): T[] {
-  const delegatedUnderParent = options.delegatedUnderParent ?? EMPTY_KEYS;
   const environmentId = options.environmentId ?? null;
   const scopedProjectKeys = options.scopedProjectKeys ?? null;
-  const listed = threads.filter(
+  return threads.filter(
     (thread) =>
       thread.archivedAt === null &&
-      !isShownUnderParent(
-        { environmentId: thread.environmentId, threadId: thread.id },
-        thread.lineage,
-        delegatedUnderParent,
-      ) &&
+      isListedThreadLineage(thread.lineage) &&
       (environmentId === null || thread.environmentId === environmentId) &&
       (scopedProjectKeys === null ||
         scopedProjectKeys.has(`${thread.environmentId}:${thread.projectId}`)),
   );
-  // Only a continuation the list shows hides its source; otherwise both would vanish.
-  const movedCopies = movedThreadCopyKeys(listed);
-  if (movedCopies.size === 0) return listed;
-  return listed.filter(
-    (thread) =>
-      !movedCopies.has(
-        threadEntityKey({ environmentId: thread.environmentId, threadId: thread.id }),
-      ),
-  );
 }
 
-export function resolveThreadListSection(input: {
+function resolveThreadListSection(input: {
   readonly snoozed: boolean;
   readonly settled: boolean;
   readonly pinned: boolean;
@@ -134,7 +99,6 @@ export type PartitionableThread = Pick<
   | "archivedAt"
   | "createdAt"
   | "environmentId"
-  | "handoff"
   | "group"
   | "hasActionableProposedPlan"
   | "hasPendingApprovals"
@@ -145,13 +109,11 @@ export type PartitionableThread = Pick<
   | "latestUserAuthoredMessageAt"
   | "latestUserMessageAt"
   | "lineage"
-  | "pendingGuestMessageCount"
   | "pendingSubagentRequest"
   | "pendingUserInputAt"
   | "pinOrderKey"
   | "pinnedAt"
   | "projectId"
-  | "remoteWorking"
   | "runtime"
   | "settledAt"
   | "settledOverride"
@@ -169,7 +131,6 @@ export interface PartitionThreadListInput<T extends PartitionableThread> {
   readonly now: string;
   readonly environmentId?: EnvironmentId | null | undefined;
   readonly scopedProjectKeys?: ReadonlySet<string> | null | undefined;
-  readonly delegatedUnderParent?: ReadonlySet<string> | undefined;
   /** Settled threads with queued offline outbox messages stay out of Settled. */
   readonly queuedThreadKeys?: ReadonlySet<string> | undefined;
   readonly workingShelfEnabled?: boolean | undefined;
@@ -203,7 +164,6 @@ export function partitionThreadList<T extends PartitionableThread>(
   const visibleThreads = filterVisibleThreadListThreads(input.threads, {
     environmentId: input.environmentId,
     scopedProjectKeys: input.scopedProjectKeys,
-    delegatedUnderParent: input.delegatedUnderParent,
   });
   const workingShelfEnabled = input.workingShelfEnabled === true;
   const checkWorking = input.isWorking ?? isThreadWorking;
@@ -427,7 +387,7 @@ export function searchThreadList<
 >(
   threads: readonly T[],
   query: string,
-  contentMatchKeys: ReadonlySet<string> = EMPTY_KEYS,
+  contentMatchKeys: ReadonlySet<string> = new Set(),
   // oxlint-disable-next-line effecttsgo/global-date -- Search recency uses wall-clock time outside an Effect runtime.
   now = Date.now(),
   searchOptions?: ThreadListSearchOptions<T>,
@@ -499,4 +459,24 @@ export function resolveOlderSettledScopes(input: {
   });
 }
 
-export * from "./threadListLayout.ts";
+export type ProjectFolderDot = "attention" | "failed" | "unread" | "working";
+
+export const PROJECT_FOLDER_PREVIEW_COUNT = 6;
+
+export function resolveProjectFolderDot(
+  threads: ReadonlyArray<ThreadListRowStatusInput>,
+): ProjectFolderDot | null {
+  let hasFailed = false;
+  let hasUnread = false;
+  let hasWorking = false;
+  for (const thread of threads) {
+    const status = resolveThreadListRowStatus(thread);
+    if (status === "input" || status === "action" || status === "approval" || status === "limited")
+      return "attention";
+    if (status === "failed") hasFailed = true;
+    else if (status === "ready" && hasUnseenCompletion(thread)) hasUnread = true;
+    else if (status === "working" || status === "preparing" || status === "waiting")
+      hasWorking = true;
+  }
+  return hasFailed ? "failed" : hasWorking ? "working" : hasUnread ? "unread" : null;
+}

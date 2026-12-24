@@ -114,9 +114,7 @@ const EMPTY_THREAD_GROUPS_ATOM = Atom.make<ReadonlyArray<ThreadGroup>>(Object.fr
 const ZERO_MEMBER_COUNT_ATOM = Atom.make(0);
 
 const visibleThreadsAtom = Atom.make((get) =>
-  filterVisibleThreadListThreads(get(environmentThreadShells.threadShellsAtom), {
-    delegatedUnderParent: get(environmentThreadShells.delegatedUnderParentAtom),
-  }),
+  filterVisibleThreadListThreads(get(environmentThreadShells.threadShellsAtom)),
 );
 
 const visibleGroupMemberCountAtom = Atom.family((groupId: string) =>

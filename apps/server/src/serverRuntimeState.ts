@@ -9,21 +9,13 @@ import { formatHostForUrl, isWildcardHost } from "@t3tools/shared/hostClassifica
 import packageJson from "../package.json" with { type: "json" };
 import type * as ServerConfig from "./config.ts";
 
-export const RuntimeConnectTunnel = Schema.Struct({
-  pid: Schema.Int,
-  hostname: Schema.String.check(Schema.isPattern(/^[a-z0-9-]+(\.[a-z0-9-]+)+$/i)),
-  unreachable: Schema.Boolean,
-});
-
 export const PersistedServerRuntimeState = Schema.Struct({
   version: Schema.Literal(1),
   pid: Schema.Int,
   ownerId: Schema.optional(Schema.String),
   host: Schema.optional(Schema.String),
-  privateNetworkOnly: Schema.optional(Schema.Boolean),
   port: Schema.Int,
   origin: Schema.String,
-  connectTunnel: Schema.optional(RuntimeConnectTunnel),
   // Dev is single-origin: browsers must pair through this URL, not `origin`.
   devUrl: Schema.optional(Schema.String),
   startedAt: Schema.String,
@@ -69,10 +61,7 @@ const runtimeOriginForConfig = (
 };
 
 export const makePersistedServerRuntimeState = (input: {
-  readonly config: Pick<
-    ServerConfig.ServerConfig["Service"],
-    "host" | "privateNetworkOnly" | "devUrl"
-  >;
+  readonly config: Pick<ServerConfig.ServerConfig["Service"], "host" | "devUrl">;
   readonly port: number;
   readonly serviceManaged?: boolean;
   readonly managedPolicy?: PersistedServerRuntimeState["managedPolicy"];
@@ -81,7 +70,6 @@ export const makePersistedServerRuntimeState = (input: {
     version: 1,
     pid: process.pid,
     ...(input.config.host ? { host: input.config.host } : {}),
-    ...(input.config.privateNetworkOnly ? { privateNetworkOnly: true } : {}),
     port: input.port,
     origin: runtimeOriginForConfig(input.config, input.port),
     ...(input.config.devUrl ? { devUrl: input.config.devUrl.toString() } : {}),

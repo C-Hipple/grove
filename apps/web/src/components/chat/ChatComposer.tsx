@@ -18,7 +18,6 @@ import {
   resolveRuntimeModeOptions,
   runtimeModeDenial,
 } from "./runtimeModeConfig";
-import { isLocalEnvironmentDisabled } from "../../localEnvironment";
 import { usePrimaryEnvironmentId } from "../../state/environments";
 import { useRightPanelStore } from "~/rightPanelStore";
 import {
@@ -209,7 +208,6 @@ import {
   type TerminalContextSelection,
 } from "../../lib/terminalContext";
 import {
-  environmentContextRecord,
   formatComposerContextReference,
   threadContextRecord,
   toKindScopedComposerContextId,
@@ -248,13 +246,11 @@ import {
   terminalContextReference,
   terminalContextRecord,
   threadContextReference,
-  environmentContextReference,
 } from "~/lib/composerContextRecords";
 import { rememberCopiedComposerAttachments } from "~/lib/copiedComposerAttachments";
 import { useThreadContextDrop, threadContextDropTargetProps } from "./threadContextDrag";
 import { droppedThreadContextRecord } from "./threadContextDrop.logic";
 import { readThreadShell } from "~/state/entities";
-import { useLinkedEnvironments } from "~/state/peerLinks";
 import { encodeComposerContextFragment } from "@t3tools/shared/composerContextClipboard";
 import type {
   ComposerContextRecord,
@@ -353,7 +349,6 @@ import {
 import { useStableCallback } from "../../hooks/useStableCallback";
 import type { TimelineScrollKey } from "./pageScrollController";
 import { usePanelAnimationSettings } from "../../panelAnimations";
-import { readHostEnvironmentId } from "../../state/primaryEnvironment";
 import {
   readEnvironmentScope,
   readPreparedConnection,
@@ -1508,7 +1503,6 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     composerTerminalContexts.length === 0 &&
     composerPreviewAnnotations.length === 0 &&
     composerReviewComments.length === 0;
-  const linkedEnvironments = useLinkedEnvironments(environmentId);
   const {
     items: composerMenuItems,
     isLoading: isComposerMenuLoading,
@@ -1516,7 +1510,6 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   } = useComposerMenuItems({
     composerTrigger,
     environmentId,
-    linkedEnvironments,
     gitCwd,
     activeThreadId,
     pullRequestProjectId,
@@ -1537,7 +1530,6 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     selectedProviderSlashCommands,
     showSkillsInSlashMenu: settings.showSkillsInSlashMenu,
     workspaceSkillsScanning,
-    questionAttachmentTarget,
     modelMentions: { instanceEntries: providerInstanceEntries, modelOptionsByInstance },
   });
 
@@ -1681,9 +1673,6 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   );
   const addComposerDraftThreadContexts = useComposerDraftStore((store) => store.addThreadContexts);
   const setComposerDraftThreadContexts = useComposerDraftStore((store) => store.setThreadContexts);
-  const addComposerDraftEnvironmentContexts = useComposerDraftStore(
-    (store) => store.addEnvironmentContexts,
-  );
   const setComposerDraftEnvironmentContexts = useComposerDraftStore(
     (store) => store.setEnvironmentContexts,
   );
@@ -1793,7 +1782,6 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     importContextFragmentStable,
   } = useComposerContextImport({
     environmentId,
-    linkedEnvironments,
     activeThread,
     activeThreadId,
     composerDraftTarget,
@@ -2791,26 +2779,6 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       }
       return;
     }
-    if (item.type === "environment") {
-      if (trigger.kind !== "path") return;
-      const record = environmentContextRecord(item.environmentId, item.label);
-      const replacement = `${formatInlineContextReference(environmentContextReference(record))} `;
-      const replacementRangeEnd = extendReplacementRangeForTrailingSpace(
-        snapshot.value,
-        trigger.rangeEnd,
-        replacement,
-      );
-      const applied = applyPromptReplacement(trigger.rangeStart, replacementRangeEnd, replacement, {
-        expectedText: snapshot.value.slice(trigger.rangeStart, replacementRangeEnd),
-      });
-      if (applied) {
-        addComposerDraftEnvironmentContexts(composerDraftTarget, [record], {
-          appendReference: false,
-        });
-        setComposerHighlightedItemId(null);
-      }
-      return;
-    }
   };
   const onSelectComposerItemStable = useStableCallback(onSelectComposerItem);
 
@@ -3257,7 +3225,6 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     toggleStashMenuStable,
   } = useComposerStash({
     environmentId,
-    linkedEnvironments,
     composerDraftTarget,
     promptRef,
     readAttachmentDraft: () => ({
@@ -3600,15 +3567,11 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     });
   };
 
-  const resolveFolderTarget = (trustSavedLoopback = true) =>
+  const resolveFolderTarget = () =>
     folderDropTarget({
-      trustSavedLoopback,
-      localEnvironmentDisabled: isLocalEnvironmentDisabled(),
       environmentId,
       primaryEnvironmentId,
-      hostEnvironmentId: readHostEnvironmentId(),
       connection: readPreparedConnection(environmentId),
-      isDesktopRenderer: window.desktopBridge !== undefined,
       primaryRunsInWsl:
         window.desktopBridge
           ?.getLocalEnvironmentBootstraps()
@@ -3650,11 +3613,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
 
   const createLocalFileFallbackPathResolver = () => {
     if (!canUseLocalFileFallback()) return null;
-    const sharesDisk = resolveFolderTarget(false) !== "remote";
-    return (file: File, replacesUpload: boolean) =>
-      replacesUpload && !sharesDisk
-        ? null
-        : resolveLocalFilePath(file, window.desktopBridge?.getPathForFile);
+    return (file: File) => resolveLocalFilePath(file, window.desktopBridge?.getPathForFile);
   };
 
   const commitLocalFileFallbackPaths = (
@@ -3866,7 +3825,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   const addComposerFolders = (folders: File[]) => {
     if (speechInput.freezesEditor) return;
     const target = resolveFolderTarget();
-    if (target === "remote") {
+    if (target === "unavailable") {
       toastManager.add({
         type: "error",
         title: gt`Folders can only be referenced on a server running on this computer`,
@@ -3885,27 +3844,22 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   };
   const addComposerFoldersStable = useStableCallback(addComposerFolders);
 
-  // A synchronous IPC read on desktop; the setting only changes with a restart, so read it once.
-  const [localEnvironmentDisabledAtMount] = useState(isLocalEnvironmentDisabled);
   const preparedConnection = usePreparedConnection(environmentId);
   const pickFolder = window.desktopBridge?.pickFolder;
   // The picker returns a path on this computer, so it is offered under the same rule as dropped
-  // folders. It refuses to open while the local environment is off, even for a loopback server.
+  // folders.
   const canPickLocalFolder =
     pickFolder !== undefined &&
-    !localEnvironmentDisabledAtMount &&
     folderDropTarget({
-      localEnvironmentDisabled: localEnvironmentDisabledAtMount,
       environmentId,
       primaryEnvironmentId,
       connection: Option.getOrNull(preparedConnection),
-      isDesktopRenderer: true,
-      // Only "remote" or not matters here; WSL conversion is decided when a folder is picked.
+      // Only "unavailable" or not matters here; WSL conversion is decided when a folder is picked.
       primaryRunsInWsl: false,
-    }) !== "remote";
+    }) !== "unavailable";
   const pickComposerFolder = async () => {
     const target = resolveFolderTarget();
-    if (!pickFolder || target === "remote") return;
+    if (!pickFolder || target === "unavailable") return;
     const draftKey = attachmentTargetKeyRef.current;
     // gitCwd is a path on the backend; it only names a folder here when no WSL conversion applies.
     const initialPath = target === "local" ? gitCwd : null;
@@ -4257,9 +4211,8 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   useThreadContextDrop(composerFormRef, environmentId, attachmentTargetKey, (refs, isActive) => {
     if (speechInput.freezesEditor) return;
     const records = refs.flatMap((ref) => {
-      // The agent reads a linked machine's thread itself, like the `@` picker's; any other
-      // machine's comes in as its transcript.
-      if (ref.environmentId !== environmentId && !linkedEnvironments.has(ref.environmentId)) {
+      // The agent cannot read another environment's thread, so it comes in as its transcript.
+      if (ref.environmentId !== environmentId) {
         void importDroppedThread(
           ref,
           () => isActive() && attachmentTargetKeyRef.current === attachmentTargetKey,
@@ -4431,8 +4384,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       },
       attachLocalFilePathToThread: (threadRef, path) => {
         if (speechInput.freezesEditor || !composerBelongsToThread(threadRef)) return null;
-        // The caller can upload instead, so the backend must be known to share this disk.
-        if (resolveFolderTarget(false) === "remote") return Promise.resolve(false);
+        if (resolveFolderTarget() === "unavailable") return Promise.resolve(false);
         const draftKey = attachmentTargetKeyRef.current;
         return pendingDraftWork.stageAttachment(draftKey, async () => {
           const result = await insertLocalFileFallbackPathsStable([{ path, fallbackError: "" }], {

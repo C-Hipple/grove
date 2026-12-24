@@ -1,6 +1,5 @@
 import {
   AuthStandardClientScopes,
-  ClientActivityReportInput,
   DEFAULT_SERVER_SETTINGS,
   EnvironmentId,
   ORCHESTRATION_PROTOCOL_VERSION,
@@ -67,9 +66,6 @@ const encodeJson = Schema.encodeUnknownSync(Schema.fromJsonString(Schema.Unknown
 const encodeServerConfig = Schema.encodeSync(ServerConfig);
 const encodeServerConfigStreamEvent = Schema.encodeSync(ServerConfigStreamEvent);
 const encodeDefect = Schema.encodeSync(Schema.Defect());
-const decodeActivityReport = Schema.decodeUnknownSync(
-  Schema.toCodecJson(ClientActivityReportInput),
-);
 const isRpcRequest = Schema.is(RpcRequest);
 const isRpcAck = Schema.is(RpcAck);
 const isRpcInterrupt = Schema.is(RpcInterrupt);
@@ -287,11 +283,10 @@ export interface FakeHostOptions {
   readonly label?: string;
   readonly httpBaseUrl: string;
   readonly wsBaseUrl?: string;
-  /** Additional HTTP/WS origins routed to this same host (e.g. LAN, tailnet, tunnel). */
+  /** Additional HTTP/WS origins routed to this same host, such as a port it moved to. */
   readonly aliasOrigins?: ReadonlyArray<string>;
   readonly serverVersion?: string;
   readonly orchestrationProtocolVersion?: number;
-  readonly alwaysOn?: boolean;
   readonly capabilities?: ExecutionEnvironmentDescriptor["capabilities"];
   readonly serverConfig?: Partial<ServerConfigType>;
   /** Accepted bearer / pairing tokens. When undefined, any non-empty bearer token is accepted. */
@@ -301,7 +296,6 @@ export interface FakeHostOptions {
     Record<string, { readonly scopes?: ReadonlyArray<AuthEnvironmentScope> }>
   >;
   readonly defaultScopes?: ReadonlyArray<AuthEnvironmentScope>;
-  readonly dpopEnabled?: boolean;
 }
 
 export interface FakeSessionOverride {
@@ -319,7 +313,6 @@ export interface FakeHost {
   readonly origins: ReadonlySet<string>;
   readonly httpRequests: Array<RecordedHostHttpRequest>;
   readonly sockets: Array<FakeWebSocket>;
-  readonly activityReports: Array<ClientActivityReportInput>;
   readonly revokedPairingLinks: Array<string>;
   descriptor: ExecutionEnvironmentDescriptor;
   serverConfig: ServerConfigType;
@@ -351,7 +344,6 @@ export interface FakeHost {
       | {
           readonly status: 401;
           readonly reason?: string;
-          readonly dpopFailureReason?: string;
           readonly credentialFailureReason?: string;
           readonly traceId?: string;
           readonly once?: boolean;
@@ -532,11 +524,9 @@ export const makeFakeHost = Effect.fn("ClientTestkit.makeFakeHost")(function* (
     serverVersion: options.serverVersion ?? "0.0.0-test",
     orchestrationProtocolVersion:
       options.orchestrationProtocolVersion ?? ORCHESTRATION_PROTOCOL_VERSION,
-    ...(options.alwaysOn === undefined ? {} : { alwaysOn: options.alwaysOn }),
     capabilities: {
       repositoryIdentity: true,
       connectionProbe: true,
-      ...(options.dpopEnabled === true ? { accessTokenRenewal: true } : {}),
       ...options.capabilities,
     },
   };
@@ -545,7 +535,6 @@ export const makeFakeHost = Effect.fn("ClientTestkit.makeFakeHost")(function* (
   const httpRequests: Array<RecordedHostHttpRequest> = [];
   const sockets: Array<FakeWebSocket> = [];
   const socketChanges = yield* Queue.unbounded<void>();
-  const activityReports: Array<ClientActivityReportInput> = [];
   const revokedPairingLinks: Array<string> = [];
   const customHttpHandlers = new Map<string, HostHttpHandler>();
   const customHttpPatternHandlers = new Map<
@@ -576,7 +565,7 @@ export const makeFakeHost = Effect.fn("ClientTestkit.makeFakeHost")(function* (
   let pairingLinkCounter = 0;
   const issuedAccessTokens = new Map<
     string,
-    { readonly scopes: ReadonlyArray<AuthEnvironmentScope>; readonly tokenType: "DPoP" | "Bearer" }
+    { readonly scopes: ReadonlyArray<AuthEnvironmentScope> }
   >();
 
   let probeBehavior:
@@ -590,7 +579,6 @@ export const makeFakeHost = Effect.fn("ClientTestkit.makeFakeHost")(function* (
     | {
         readonly status: 401;
         readonly reason?: string;
-        readonly dpopFailureReason?: string;
         readonly credentialFailureReason?: string;
         readonly traceId?: string;
         readonly once?: boolean;
@@ -608,10 +596,10 @@ export const makeFakeHost = Effect.fn("ClientTestkit.makeFakeHost")(function* (
     | { readonly networkError: true; readonly once?: boolean }
     | { readonly gate: Deferred.Deferred<void> } = null;
 
-  const parseBearerOrDpopToken = (headers: Headers): string | null => {
+  const parseBearerToken = (headers: Headers): string | null => {
     const auth = headers.get("authorization");
     if (auth === null) return null;
-    const match = /^(?:Bearer|DPoP)\s+(.+)$/iu.exec(auth.trim());
+    const match = /^Bearer\s+(.+)$/iu.exec(auth.trim());
     return match?.[1]?.trim() ?? null;
   };
 
@@ -676,16 +664,14 @@ export const makeFakeHost = Effect.fn("ClientTestkit.makeFakeHost")(function* (
         }
         const form = new URLSearchParams(body ?? "");
         const subjectToken = form.get("subject_token") ?? "";
-        const dpopHeader = headers.get("dpop");
         const pairingConfig = options.pairingTokens?.[subjectToken];
         const scopes = pairingConfig?.scopes ?? grantedScopes;
-        const tokenType: "DPoP" | "Bearer" = dpopHeader !== null ? "DPoP" : "Bearer";
         const issuedToken = `access-${++tokenCounter}-${options.environmentId}`;
-        issuedAccessTokens.set(issuedToken, { scopes, tokenType });
+        issuedAccessTokens.set(issuedToken, { scopes });
         return Response.json({
           access_token: issuedToken,
           issued_token_type: "urn:ietf:params:oauth:token-type:access_token",
-          token_type: tokenType,
+          token_type: "Bearer",
           expires_in: 3_600,
           scope: scopes.join(" "),
         });
@@ -706,9 +692,6 @@ export const makeFakeHost = Effect.fn("ClientTestkit.makeFakeHost")(function* (
               _tag: "EnvironmentAuthInvalidError",
               code: "auth_invalid",
               reason: fault.reason ?? "invalid_credential",
-              ...(fault.dpopFailureReason === undefined
-                ? {}
-                : { dpopFailureReason: fault.dpopFailureReason }),
               ...(fault.credentialFailureReason === undefined
                 ? {}
                 : { credentialFailureReason: fault.credentialFailureReason }),
@@ -717,7 +700,7 @@ export const makeFakeHost = Effect.fn("ClientTestkit.makeFakeHost")(function* (
             { status: 401 },
           );
         }
-        const presented = parseBearerOrDpopToken(headers);
+        const presented = parseBearerToken(headers);
         if (
           acceptedBearerTokens !== null &&
           presented !== null &&
@@ -743,15 +726,13 @@ export const makeFakeHost = Effect.fn("ClientTestkit.makeFakeHost")(function* (
       }
 
       if (url.pathname === "/api/auth/session") {
-        const presented = parseBearerOrDpopToken(headers);
+        const presented = parseBearerToken(headers);
         const issued = presented === null ? undefined : issuedAccessTokens.get(presented);
         if (sessionOverride !== null) {
           return Response.json({
             authenticated: sessionOverride.authenticated,
             auth: serverConfig.auth,
-            sessionMethod:
-              sessionOverride.sessionMethod ??
-              (issued?.tokenType === "DPoP" ? "dpop-access-token" : "bearer-access-token"),
+            sessionMethod: sessionOverride.sessionMethod ?? "bearer-access-token",
             role: sessionOverride.role ?? "owner",
             ...(sessionOverride.scopes === undefined ? {} : { scopes: sessionOverride.scopes }),
             ...(sessionOverride.permissions === undefined
@@ -763,7 +744,7 @@ export const makeFakeHost = Effect.fn("ClientTestkit.makeFakeHost")(function* (
         return Response.json({
           authenticated: true,
           auth: serverConfig.auth,
-          sessionMethod: issued?.tokenType === "DPoP" ? "dpop-access-token" : "bearer-access-token",
+          sessionMethod: "bearer-access-token",
           role: "owner",
           scopes,
         });
@@ -960,12 +941,6 @@ export const makeFakeHost = Effect.fn("ClientTestkit.makeFakeHost")(function* (
       socket.sendExitSuccess(frame.id, encodeServerConfig(serverConfig));
       return;
     }
-
-    if (frame.tag === WS_METHODS.serverReportClientActivity) {
-      activityReports.push(decodeActivityReport(frame.payload));
-      socket.sendExitSuccess(frame.id, null);
-      return;
-    }
   };
 
   const openSocket = (url: string, headers?: Readonly<Record<string, string>>): FakeWebSocket => {
@@ -1020,7 +995,6 @@ export const makeFakeHost = Effect.fn("ClientTestkit.makeFakeHost")(function* (
     origins,
     httpRequests,
     sockets,
-    activityReports,
     revokedPairingLinks,
     get descriptor() {
       return descriptor;

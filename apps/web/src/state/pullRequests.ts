@@ -480,7 +480,6 @@ function filesViewedAnswerKey({ environmentId, input }: EnvironmentQueryTarget<P
     environmentId,
     input.projectId,
     input.host,
-    input.expectedAccountId,
     input.allowStale,
     input.repository,
     input.number,

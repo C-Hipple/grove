@@ -43,14 +43,14 @@
   "4f12f349194f1c68": "WSL backend is still unavailable",
   "1f0546c43b56fda7": "T3 Code will use the Windows backend for this launch and retry WSL the next time the app starts.",
   "1d2cdba7f33a334f": "WSL backend couldn't start",
-  "c3833e8fb4e7d79b": "Falling back to the Windows backend so T3 Code can open. Re-enable the WSL backend from Settings > Sharing & access once the WSL distro is fixed.",
-  "f2fcf18e12c0e62e": "Another T3 Code server, such as the background service, is using this data directory, or an older background service is set up for it. Stop that server or try `t3 update`. If the older launcher cannot update, run `t3 service uninstall` and optionally reinstall with `t3 service install` from a current CLI. Use `npx t3@latest` if `t3` is missing or outdated, and pass `--base-dir` with the service's T3 home to each command. Then reopen T3 Code. You can also set a separate T3CODE_HOME and pair with the running server.",
-  "f0c0472d40ded9c8": [
-    "Another T3 Code server, such as the background service, is using this data directory, or an older background service is set up for it. Stop that server or try `t3 update`. If the older launcher cannot update, run `t3 service uninstall` and optionally reinstall with `t3 service install` from a current CLI. Use `npx t3@latest` if `t3` is missing or outdated, and pass `",
+  "19c7c339f6ddf76d": "Falling back to the Windows backend so T3 Code can open. Re-enable the WSL backend from Settings > Environment once the WSL distro is fixed.",
+  "616835cbced0c721": "Another T3 Code server, such as the background service, is using this data directory, or an older background service is set up for it. Stop that server. For an older background service, run `t3 service uninstall` and optionally reinstall with `t3 service install` from a current CLI. Use `npx t3@latest` if `t3` is missing or outdated, and pass `--base-dir` with the service's T3 home to each command. Then reopen T3 Code. You can also set a separate T3CODE_HOME for this app.",
+  "e40daab82b910e33": [
+    "Another T3 Code server, such as the background service, is using this data directory, or an older background service is set up for it. Stop that server. For an older background service, run `t3 service uninstall` and optionally reinstall with `t3 service install` from a current CLI. Use `npx t3@latest` if `t3` is missing or outdated, and pass `",
     ["flag"],
-    "` to each command. Then reopen T3 Code. You can also set a separate T3CODE_HOME and pair with the running server."
+    "` to each command. Then reopen T3 Code. You can also set a separate T3CODE_HOME for this app."
   ],
-  "da633553704329ef": [
+  "7fc0bf7ff06db7c0": [
     "The T3 Code background service is using this T3 home (PID ",
     ["pid"],
     ", port ",
@@ -59,32 +59,32 @@
     ["version"],
     "). Stop it with `",
     ["command"],
-    "` and reopen T3 Code. You can also set a separate T3CODE_HOME and pair with the running server."
+    "` and reopen T3 Code. You can also set a separate T3CODE_HOME for this app."
   ],
-  "8d2a42527fff502b": [
+  "106ec272db8d72cb": [
     "The T3 Code background service is using this T3 home (PID ",
     ["pid"],
     ", port ",
     ["port"],
     "). Stop it with `",
     ["command"],
-    "` and reopen T3 Code. You can also set a separate T3CODE_HOME and pair with the running server."
+    "` and reopen T3 Code. You can also set a separate T3CODE_HOME for this app."
   ],
-  "57a607f86f2e172e": [
-    "Another T3 Code server (for example `t3 serve`, or one started over SSH) is using this T3 home (PID ",
+  "e9fcfbf8cf929cb5": [
+    "Another T3 Code server (for example `t3 serve`) is using this T3 home (PID ",
     ["pid"],
     ", port ",
     ["port"],
     ", version ",
     ["version"],
-    "). If a T3 Code app on another machine started it over SSH, that app restarts it: remove or disconnect that SSH environment there, or quit that app. Then stop the server, and reopen T3 Code. You can also set a separate T3CODE_HOME and pair with the running server."
+    "). Stop that server and reopen T3 Code. You can also set a separate T3CODE_HOME for this app."
   ],
-  "ced465c680b76749": [
-    "Another T3 Code server (for example `t3 serve`, or one started over SSH) is using this T3 home (PID ",
+  "d5d322d20e9186f9": [
+    "Another T3 Code server (for example `t3 serve`) is using this T3 home (PID ",
     ["pid"],
     ", port ",
     ["port"],
-    "). If a T3 Code app on another machine started it over SSH, that app restarts it: remove or disconnect that SSH environment there, or quit that app. Then stop the server, and reopen T3 Code. You can also set a separate T3CODE_HOME and pair with the running server."
+    "). Stop that server and reopen T3 Code. You can also set a separate T3CODE_HOME for this app."
   ],
   "8d0e24a49eef1cd1": "Check the dev server, then try again.",
   "84da4a267b180590": "Build the web app into this folder. The window reloads when index.html appears.",

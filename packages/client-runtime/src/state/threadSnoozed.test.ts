@@ -15,7 +15,7 @@ import {
   isThreadWokeUnseen,
   type ThreadSnoozeShell,
 } from "./threadSettled.ts";
-import { isExpiredSnoozeRestoreFailure, planThreadUndo } from "./threadUndo.ts";
+import { planThreadUndo } from "./threadUndo.ts";
 
 const NOW = "2026-04-10T12:00:00.000Z";
 const SNOOZED_AT = "2026-04-10T09:00:00.000Z";
@@ -363,18 +363,5 @@ describe("planThreadUndo snooze restoration", () => {
       { action: "reorderActive", orderKey: "a1" },
       { action: "pin", orderKey: "p1" },
     ]);
-  });
-
-  it("detects expired snooze restore rejections from server errors or elapsed deadlines", () => {
-    expect(
-      isExpiredSnoozeRestoreFailure(
-        new Error("Thread t-1 snooze wake time 2099-01-01T00:00:00.000Z is not in the future."),
-        "2099-01-01T00:00:00.000Z",
-      ),
-    ).toBe(true);
-    expect(
-      isExpiredSnoozeRestoreFailure(new Error("Network error"), "2099-01-01T00:00:00.000Z"),
-    ).toBe(false);
-    expect(isExpiredSnoozeRestoreFailure(new Error("Network error"), PAST_WAKE)).toBe(true);
   });
 });

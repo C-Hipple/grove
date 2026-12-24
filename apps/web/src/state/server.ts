@@ -9,11 +9,6 @@ import {
   type ServerProvider,
   type ServerSettings,
 } from "@t3tools/contracts";
-import {
-  AVAILABLE_CONNECTION_STATE,
-  presentConnectionState,
-  type EnvironmentPresentation,
-} from "@t3tools/client-runtime/connection";
 import { createServerEnvironmentAtoms } from "@t3tools/client-runtime/state/server";
 import { createOutdatedServerUpdateCommand } from "@t3tools/client-runtime/state/outdatedServerUpdate";
 import { createEnvironmentServerConfigsAtom } from "@t3tools/client-runtime/state/shell";
@@ -21,11 +16,10 @@ import { mergeWithDefaultKeybindings } from "@t3tools/shared/keybindings";
 import * as Option from "effect/Option";
 import { AsyncResult, Atom } from "effect/reactivity";
 
-import { isConnectedWithConfig } from "../components/settings/scopedSettings";
 import { environmentCatalog } from "../connection/catalog";
 import { connectionAtomRuntime } from "../connection/runtime";
 import { environmentAtomList } from "./environmentAtomList";
-import { primaryEnvironmentIdAtom, localEnvironmentIdAtom } from "./primaryEnvironment";
+import { primaryEnvironmentIdAtom } from "./primaryEnvironment";
 import { environmentSession } from "./session";
 import { reuseProvidersIgnoringCheckedAt } from "./serverProviders.logic";
 import {
@@ -85,14 +79,6 @@ export const primaryServerConfigAtom = Atom.make(
   (get): ServerConfig | null => get(primaryServerStateAtom).config,
 ).pipe(Atom.withLabel("web-primary-server-config"));
 
-// The config cache can outlive the session and predate an opt-out.
-export const primaryRelayTracingAllowedAtom = Atom.make((get): boolean | null => {
-  const environmentId = get(primaryEnvironmentIdAtom);
-  const config =
-    environmentId === null ? null : get(environmentSession.initialConfigValueAtom(environmentId));
-  return config === null ? null : config.observability.relayTracingAllowed !== false;
-}).pipe(Atom.withLabel("web-primary-relay-tracing-allowed"));
-
 export const primaryServerConfigEventAtom = Atom.make(
   (get): ServerConfigStreamEvent | null => get(primaryServerStateAtom).latestEvent,
 ).pipe(Atom.withLabel("web-primary-server-config-event"));
@@ -123,71 +109,16 @@ export const primaryServerProvidersAtom = Atom.make(
     get(primaryServerConfigAtom)?.providers ?? EMPTY_SERVER_PROVIDERS,
 ).pipe(Atom.withLabel("web-primary-server-providers"));
 
-/** Without a primary, global shortcuts follow unscoped Settings. */
-export function createShortcutKeybindingsAtom(input: {
-  readonly primaryEnvironmentIdAtom: Atom.Atom<EnvironmentId | null>;
-  readonly localEnvironmentIdAtom: Atom.Atom<EnvironmentId | null>;
-  readonly primaryConfigAtom: Atom.Atom<ServerConfig | null>;
-  readonly environmentsAtom: Atom.Atom<
-    ReadonlyMap<EnvironmentId, Pick<EnvironmentPresentation, "connection" | "serverConfig">>
-  >;
-}) {
-  // Selected before merging, so unrelated config updates keep the merged array.
-  const customAtom = Atom.make((get) => {
-    if (get(input.primaryEnvironmentIdAtom) !== null) {
-      // A primary stays authoritative while its config loads.
-      return get(input.primaryConfigAtom)?.keybindings ?? null;
-    }
-    const environments = get(input.environmentsAtom);
-    const localEnvironmentId = get(input.localEnvironmentIdAtom);
-    const local = localEnvironmentId === null ? undefined : environments.get(localEnvironmentId);
-    const source =
-      local !== undefined && isConnectedWithConfig(local)
-        ? local
-        : [...environments.values()].find(isConnectedWithConfig);
-    return source?.serverConfig?.keybindings ?? null;
-  });
-  return Atom.make((get): ServerConfig["keybindings"] =>
-    mergeWithDefaultKeybindings(get(customAtom) ?? []),
-  );
-}
+// Selected before merging, so unrelated config updates keep the merged array.
+const primaryServerCustomKeybindingsAtom = Atom.make(
+  (get) => get(primaryServerConfigAtom)?.keybindings ?? null,
+);
 
-// Settings' presentations import this module; mirror their catalog order and
-// connection presentation here to avoid a cycle.
-const environmentConnectionsAtom = Atom.make((get) => {
-  const environments = new Map<
-    EnvironmentId,
-    Pick<EnvironmentPresentation, "connection" | "serverConfig">
-  >();
-  for (const [environmentId, entry] of get(environmentCatalog.catalogValueAtom).entries) {
-    const state = AsyncResult.getOrElse(
-      get(environmentCatalog.stateAtom(environmentId)),
-      () => AVAILABLE_CONNECTION_STATE,
-    );
-    environments.set(environmentId, {
-      connection:
-        entry.unsupportedReason === undefined
-          ? presentConnectionState(state)
-          : { phase: "unsupported", error: entry.unsupportedReason, traceId: null },
-      serverConfig: get(serverEnvironment.configValueAtom(environmentId)),
-    });
-  }
-  return environments;
-});
-
-export const primaryServerKeybindingsAtom = createShortcutKeybindingsAtom({
-  primaryEnvironmentIdAtom,
-  localEnvironmentIdAtom,
-  primaryConfigAtom: primaryServerConfigAtom,
-  environmentsAtom: environmentConnectionsAtom,
-}).pipe(Atom.withLabel("web-primary-server-keybindings"));
+export const primaryServerKeybindingsAtom = Atom.make((get): ServerConfig["keybindings"] =>
+  mergeWithDefaultKeybindings(get(primaryServerCustomKeybindingsAtom) ?? []),
+).pipe(Atom.withLabel("web-primary-server-keybindings"));
 
 const EMPTY_ENVIRONMENT_THEMES: ReadonlyArray<EnvironmentTheme> = [];
-
-const themeServerConfigAtom = Atom.make((get): ServerConfig | null => {
-  const environmentId = get(localEnvironmentIdAtom);
-  return environmentId === null ? null : get(serverEnvironment.configValueAtom(environmentId));
-}).pipe(Atom.withLabel("web-theme-server-config"));
 
 /**
  * Null until the theme environment says what it publishes. Cached configs and
@@ -196,7 +127,7 @@ const themeServerConfigAtom = Atom.make((get): ServerConfig | null => {
  */
 export const themeServerEnvironmentThemesAtom = Atom.make(
   (get): ReadonlyArray<EnvironmentTheme> | null => {
-    const config = get(themeServerConfigAtom);
+    const config = get(primaryServerConfigAtom);
     if (config === null) return null;
     if (config.environmentThemes !== undefined) return config.environmentThemes;
     return config.environment.capabilities.environmentThemes === true
@@ -206,7 +137,7 @@ export const themeServerEnvironmentThemesAtom = Atom.make(
 ).pipe(Atom.withLabel("web-theme-server-environment-themes"));
 
 export const themeServerSettingsAtom = Atom.make(
-  (get): ServerSettings => get(themeServerConfigAtom)?.settings ?? DEFAULT_SERVER_SETTINGS,
+  (get): ServerSettings => get(primaryServerConfigAtom)?.settings ?? DEFAULT_SERVER_SETTINGS,
 ).pipe(Atom.withLabel("web-theme-server-settings"));
 
 function sameProviderMaps(

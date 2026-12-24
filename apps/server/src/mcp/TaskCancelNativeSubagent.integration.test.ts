@@ -31,7 +31,7 @@ import * as EffectWorker from "../orchestration-v2/EffectWorker.ts";
 import * as EventSink from "../orchestration-v2/EventSink.ts";
 import * as Orchestrator from "../orchestration-v2/Orchestrator.ts";
 import * as ProviderAdapterRegistry from "../orchestration-v2/ProviderAdapterRegistry.ts";
-import { descriptorOf } from "../peer/PeerLinks.testkit.ts";
+import { descriptorOf } from "../environment/ServerEnvironment.testkit.ts";
 import * as SqlitePersistence from "../persistence/Sqlite.ts";
 import * as ProviderRegistryMock from "../provider/testUtils/providerRegistryMock.ts";
 import type { McpInvocationScope } from "./McpInvocationContext.ts";
@@ -66,9 +66,7 @@ const cancelBackgroundOnlyTask = (
   background: "subagent" | "command",
   {
     cancelAt = "settled",
-    remote = false,
   }: {
-    readonly remote?: boolean;
     readonly cancelAt?: "settled" | "checkpoint" | "recorded" | "delegate";
   } = {},
 ) =>
@@ -314,23 +312,6 @@ const cancelBackgroundOnlyTask = (
           yield* Queue.offer(child.events, event);
         }
         yield* Fiber.join(started);
-        if (remote) {
-          yield* orchestrator.dispatch({
-            type: "delegated_task.remote.request",
-            commandId: CommandId.make("remote-descendant"),
-            parentThreadId: task.childThreadId!,
-            parentRunId: child.turn.runId,
-            parentNodeId: child.turn.rootNodeId,
-            task: "Work in a linked environment",
-            driver,
-            modelSelection,
-            remoteChild: {
-              environmentId: EnvironmentId.make("environment:remote-descendant"),
-              threadId: ThreadId.make("thread:remote-descendant"),
-              label: "Remote",
-            },
-          });
-        }
         for (const event of [
           {
             type: "provider_turn.updated",
@@ -394,7 +375,7 @@ const cancelBackgroundOnlyTask = (
               threadId: task.childThreadId!,
               stopDelegatedTasks: false,
             },
-            stopDescendants: () => Effect.void,
+            stopDescendants: Effect.void,
           });
           const committed = yield* eventSink.readByCommandId({ commandId }).pipe(Stream.runCollect);
           assert.isTrue(
@@ -450,11 +431,6 @@ const cancelBackgroundOnlyTask = (
           )?.status,
           nativeStatus,
         );
-        if (remote) {
-          const descendant = childAfter.subagents.find((entry) => entry.remoteChild !== undefined);
-          assert.equal(descendant?.status, "interrupted");
-          assert.notEqual(descendant?.remoteChild?.stoppedThere, true);
-        }
         // Stop reached the provider turn that owns the shell.
         if (background === "command") assert.deepEqual(interrupted, [["bg-sleep"]]);
         assert.equal(childAfter.runs.length, 1);
@@ -516,10 +492,6 @@ it.effect("task_cancel ends background work while the child's run captures its c
 
 it.effect("cancellation and Stop commit together and recover before the outbox ran", () =>
   cancelBackgroundOnlyTask("subagent", { cancelAt: "recorded" }),
-);
-
-it.effect("task_cancel stops a remote descendant without reacquiring its parent lock", () =>
-  cancelBackgroundOnlyTask("command", { remote: true }),
 );
 
 it.effect("a native background subagent delegates after its parent's run completes", () =>

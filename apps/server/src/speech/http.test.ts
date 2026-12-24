@@ -49,7 +49,6 @@ import * as SourceControlProviderRegistry from "../sourceControl/SourceControlPr
 import * as VcsDriverRegistry from "../vcs/VcsDriverRegistry.ts";
 import * as VcsProcess from "../vcs/VcsProcess.ts";
 import { speechHttpApiLayer } from "./http.ts";
-import * as MathSpeech from "./MathSpeech.ts";
 import * as OpenRouterSignIn from "./OpenRouterSignIn.ts";
 import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
 
@@ -157,7 +156,6 @@ const sourceControlRegistryLayer = Layer.effect(
 const baseDependencies = Layer.mergeAll(
   ProviderRegistry.layerEmpty,
   serverSettingsLayer,
-  MathSpeech.layer,
   ServerEnvironment.layer.pipe(
     Layer.provide(ServerSecretStore.layer),
     Layer.provide(serverSettingsLayer),

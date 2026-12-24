@@ -2,9 +2,9 @@ import { EnvironmentId, ThreadId } from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
-  buildNewThreadLink,
   parseNewThreadLink,
   parseThreadLinkPrompt,
+  newThreadLinkPath,
   promptLinkAppPath,
   promptLinkDeepLink,
   promptLinkRepositoryName,
@@ -12,7 +12,7 @@ import {
   sanitizeLinkedPrompt,
   withoutPromptLinkParams,
 } from "./promptLinks.ts";
-import { hostedThreadLink } from "./threadLinks.ts";
+import { threadLinkPath } from "./threadLinks.ts";
 
 describe("sanitizeLinkedPrompt", () => {
   it("removes characters a reader cannot see and counts them", () => {
@@ -112,7 +112,7 @@ describe("thread links", () => {
 
 describe("link round trips", () => {
   it("builds a link that parses back to the same prompt", () => {
-    const link = buildNewThreadLink({
+    const path = newThreadLinkPath({
       prompt: "Swear count & rating?",
       repository: {
         host: "bitbucket.org",
@@ -122,10 +122,10 @@ describe("link round trips", () => {
       provider: "claudeAgent",
       model: "opus",
     });
-    const path = promptLinkAppPath(link);
-    expect(path).toBe(new URL(link).pathname + new URL(link).search);
-    expect(new URL(link).searchParams.get("repo")).toBe("https://bitbucket.org/pingdotgg/t3code");
-    const parsed = parseNewThreadLink(new URL(link).search, {
+    expect(promptLinkAppPath(promptLinkDeepLink(path))).toBe(path);
+    const { search, searchParams } = new URL(path, "http://127.0.0.1:3773");
+    expect(searchParams.get("repo")).toBe("https://bitbucket.org/pingdotgg/t3code");
+    const parsed = parseNewThreadLink(search, {
       ...noSourceControl,
       repository: (url) => ({ host: "bitbucket.org", path: "pingdotgg/t3code", url }),
     });
@@ -135,18 +135,17 @@ describe("link round trips", () => {
   });
 
   it("opens a copied thread link in the app at that thread", () => {
-    const link = hostedThreadLink({
-      environmentId: EnvironmentId.make("env-1"),
-      threadId: ThreadId.make("mcp:1"),
-    });
-    const path = promptLinkAppPath(link);
-    expect(path).toBe("/env-1/mcp%3A1");
-    const deepLink = promptLinkDeepLink(path!);
+    const deepLink = promptLinkDeepLink(
+      threadLinkPath({
+        environmentId: EnvironmentId.make("env-1"),
+        threadId: ThreadId.make("mcp:1"),
+      }),
+    );
     expect(deepLink).toBe("t3code://threads/env-1/mcp%3A1");
-    expect(promptLinkAppPath(deepLink)).toBe(path);
+    expect(promptLinkAppPath(deepLink)).toBe("/env-1/mcp%3A1");
   });
 
-  it("maps app scheme and hosted links to in-app paths, and nothing else", () => {
+  it("maps app scheme and upstream web links to in-app paths, and nothing else", () => {
     expect(promptLinkAppPath("t3code://new?prompt=hi")).toBe("/new?prompt=hi");
     expect(promptLinkAppPath("t3code-dev://threads/env-1/thread-1")).toBe("/env-1/thread-1");
     expect(promptLinkAppPath("https://app.t3.codes/env-1/thread-1?prompt=go")).toBe(
@@ -158,7 +157,6 @@ describe("link round trips", () => {
     expect(promptLinkAppPath("https://app.t3.codes/threads/env-1/thread-1?prompt=go")).toBe(
       "/env-1/thread-1?prompt=go",
     );
-    // The web app's own thread route, reloaded, is no link.
     expect(promptLinkAppPath("https://app.t3.codes/env-1/thread-1")).toBeNull();
     expect(promptLinkAppPath("https://app.t3.codes/threads/env-1")).toBeNull();
     expect(promptLinkAppPath("https://app.t3.codes/settings/general")).toBeNull();

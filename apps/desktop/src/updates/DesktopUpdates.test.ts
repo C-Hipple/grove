@@ -1,5 +1,5 @@
 import { assert, describe, it } from "@effect/vitest";
-import { DESKTOP_UPDATE_RESTART_MARKER_FILE, DesktopUpdateStateSchema } from "@t3tools/contracts";
+import { DesktopUpdateStateSchema } from "@t3tools/contracts";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
@@ -15,7 +15,6 @@ import * as TestClock from "effect/testing/TestClock";
 import * as ElectronUpdater from "../electron/ElectronUpdater.ts";
 import * as DesktopBackendPool from "../backend/DesktopBackendPool.ts";
 import * as DesktopAppSettings from "../settings/DesktopAppSettings.ts";
-import * as DesktopEnvironment from "../app/DesktopEnvironment.ts";
 import * as DesktopState from "../app/DesktopState.ts";
 import * as DesktopUpdatePolicy from "./DesktopUpdatePolicy.ts";
 import * as DesktopUpdates from "./DesktopUpdates.ts";
@@ -614,39 +613,6 @@ describe("DesktopUpdates", () => {
     }),
   );
 
-  it.effect("marks the backend stop for an install as an update restart", () => {
-    let markersAtStop: ReadonlyArray<string> = [];
-    let inProgressAtStop: string | undefined;
-    const harness = makeHarness({
-      stopBackend: Effect.sync(() => {
-        markersAtStop = [...harness.updateRestartMarkers];
-        inProgressAtStop = harness.updateInProgressMarker();
-      }),
-    });
-
-    return Effect.scoped(
-      Effect.gen(function* () {
-        yield* TestClock.setTime(1_000);
-        const environment = yield* DesktopEnvironment.DesktopEnvironment;
-        const updates = yield* DesktopUpdates.DesktopUpdates;
-        yield* updates.configure;
-        harness.emit("update-downloaded", { version: "1.2.4" });
-        yield* flushCallbacks;
-
-        assert.isTrue((yield* updates.install).accepted);
-        assert.deepEqual(markersAtStop, [
-          environment.path.join(environment.baseDir, "runtime", DESKTOP_UPDATE_RESTART_MARKER_FILE),
-        ]);
-        // SSH launchers wait on this until the replacement backend publishes its runtime.
-        assert.deepEqual(JSON.parse(inProgressAtStop ?? "null"), {
-          startedAt: 1_000,
-          expiresAt: 61_000,
-        });
-        assert.isDefined(harness.updateInProgressMarker());
-      }),
-    ).pipe(Effect.provide(Layer.merge(TestClock.layer(), harness.layer)));
-  });
-
   it.effect("flags an install that did not apply and keeps the flag through checks", () => {
     const harness = makeHarness({
       installRecord: JSON.stringify({ fromVersion: "1.2.3", targetVersion: "1.2.4" }),
@@ -753,9 +719,8 @@ describe("DesktopUpdates", () => {
             yield* Deferred.succeed(stopped, undefined);
             yield* Fiber.join(installing);
             if (outcome !== "staged") {
-              assert.deepEqual(harness.installSteps, ["closeSshTunnels", "startBackend"]);
+              assert.deepEqual(harness.installSteps, ["startBackend"]);
               assert.equal((yield* updates.getState).errorContext, "install");
-              assert.isUndefined(harness.updateInProgressMarker());
             } else {
               assert.equal(harness.quitAndInstalls(), 1);
             }
@@ -787,13 +752,7 @@ describe("DesktopUpdates", () => {
         const result = yield* updates.install;
         assert.isTrue(result.accepted);
         assert.isFalse(yield* Ref.get(desktopState.quitting));
-        assert.deepEqual(harness.installSteps, [
-          "closeSshTunnels",
-          "quitAndInstall",
-          "startBackend",
-        ]);
-        assert.equal(harness.updateRestartMarkers.size, 0);
-        assert.isUndefined(harness.updateInProgressMarker());
+        assert.deepEqual(harness.installSteps, ["quitAndInstall", "startBackend"]);
         assert.equal(harness.installRecords.size, 0);
       }),
     ).pipe(Effect.provide(Layer.merge(TestClock.layer(), harness.layer)));

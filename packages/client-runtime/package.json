@@ -3,11 +3,8 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./mobile-terminal-input": "./src/mobileTerminalInput.ts",
-    "./mobile-thread-title": "./src/mobileThreadTitle.ts",
     "./list-format": "./src/listFormat.ts",
     "./read-aloud": "./src/readAloud.ts",
-    "./welcome-motion": "./src/welcomeMotion.ts",
     "./navigation-entries": {
       "types": "./src/navigationEntries.ts",
       "default": "./src/navigationEntries.ts"
@@ -124,10 +121,6 @@
       "types": "./src/worktreeSetup.ts",
       "default": "./src/worktreeSetup.ts"
     },
-    "./load-balancing": {
-      "types": "./src/load-balancing.ts",
-      "default": "./src/load-balancing.ts"
-    },
     "./project-favicon-cache": {
       "types": "./src/projectFaviconCache.ts",
       "default": "./src/projectFaviconCache.ts"
@@ -152,29 +145,9 @@
       "types": "./src/feedbackRequest.ts",
       "default": "./src/feedbackRequest.ts"
     },
-    "./handoff-request": {
-      "types": "./src/handoffRequest.ts",
-      "default": "./src/handoffRequest.ts"
-    },
-    "./environments-map": {
-      "types": "./src/environmentsMap.ts",
-      "default": "./src/environmentsMap.ts"
-    },
-    "./link-batch": {
-      "types": "./src/linkBatch.ts",
-      "default": "./src/linkBatch.ts"
-    },
-    "./link-request": {
-      "types": "./src/linkRequest.ts",
-      "default": "./src/linkRequest.ts"
-    },
     "./scheduled-task-destination": {
       "types": "./src/scheduledTaskDestination.ts",
       "default": "./src/scheduledTaskDestination.ts"
-    },
-    "./linked-thread": {
-      "types": "./src/linkedThread.ts",
-      "default": "./src/linkedThread.ts"
     },
     "./side-thread": {
       "types": "./src/sideThread.ts",
@@ -207,10 +180,6 @@
     "./authorization": {
       "types": "./src/authorization/index.ts",
       "default": "./src/authorization/index.ts"
-    },
-    "./connect-device-notices": {
-      "types": "./src/connectDeviceNotices.ts",
-      "default": "./src/connectDeviceNotices.ts"
     },
     "./host-pressure-dismissals": {
       "types": "./src/hostPressureDismissals.ts",
@@ -248,10 +217,6 @@
       "types": "./src/rpc/index.ts",
       "default": "./src/rpc/index.ts"
     },
-    "./state/resume-thread": {
-      "types": "./src/state/resumeThread.ts",
-      "default": "./src/state/resumeThread.ts"
-    },
     "./operations": {
       "types": "./src/operations/index.ts",
       "default": "./src/operations/index.ts"
@@ -283,10 +248,6 @@
     "./t3ToolSummary": {
       "types": "./src/t3ToolSummary.ts",
       "default": "./src/t3ToolSummary.ts"
-    },
-    "./relay": {
-      "types": "./src/relay/index.ts",
-      "default": "./src/relay/index.ts"
     },
     "./state/revisionedQuery": {
       "types": "./src/state/revisionedQuery.ts",
@@ -348,10 +309,6 @@
       "types": "./src/state/commandOutput.ts",
       "default": "./src/state/commandOutput.ts"
     },
-    "./state/guest-share": {
-      "types": "./src/state/guestShare.ts",
-      "default": "./src/state/guestShare.ts"
-    },
     "./state/item-support": {
       "types": "./src/state/itemSupport.ts",
       "default": "./src/state/itemSupport.ts"
@@ -364,18 +321,6 @@
       "types": "./src/state/orchestration.ts",
       "default": "./src/state/orchestration.ts"
     },
-    "./state/thread-stream": {
-      "types": "./src/state/threadStream.ts",
-      "default": "./src/state/threadStream.ts"
-    },
-    "./state/thread-history-merge": {
-      "types": "./src/state/threadHistoryMerge.ts",
-      "default": "./src/state/threadHistoryMerge.ts"
-    },
-    "./state/orchestration-v2-projection": {
-      "types": "./src/state/orchestrationV2Projection.ts",
-      "default": "./src/state/orchestrationV2Projection.ts"
-    },
     "./state/presentation": {
       "types": "./src/state/presentation.ts",
       "default": "./src/state/presentation.ts"
@@ -387,26 +332,6 @@
     "./state/deviceHubAccess": {
       "types": "./src/state/deviceHubAccess.ts",
       "default": "./src/state/deviceHubAccess.ts"
-    },
-    "./state/previewTunnel": {
-      "types": "./src/state/previewTunnel.ts",
-      "default": "./src/state/previewTunnel.ts"
-    },
-    "./state/peerLinks": {
-      "types": "./src/state/peerLinks.ts",
-      "default": "./src/state/peerLinks.ts"
-    },
-    "./state/environmentHttpAuth": {
-      "types": "./src/state/environmentHttpAuth.ts",
-      "default": "./src/state/environmentHttpAuth.ts"
-    },
-    "./state/connectMcpApproval": {
-      "types": "./src/state/connectMcpApproval.ts",
-      "default": "./src/state/connectMcpApproval.ts"
-    },
-    "./state/peerPairingCode": {
-      "types": "./src/state/peerPairingCode.ts",
-      "default": "./src/state/peerPairingCode.ts"
     },
     "./state/preview": {
       "types": "./src/state/preview.ts",
@@ -431,10 +356,6 @@
     "./state/project-grouping": {
       "types": "./src/state/projectGrouping.ts",
       "default": "./src/state/projectGrouping.ts"
-    },
-    "./state/relay": {
-      "types": "./src/state/relayDiscovery.ts",
-      "default": "./src/state/relayDiscovery.ts"
     },
     "./state/review": {
       "types": "./src/state/review.ts",
@@ -524,14 +445,6 @@
       "types": "./src/state/threadInbox.ts",
       "default": "./src/state/threadInbox.ts"
     },
-    "./state/workspace": {
-      "types": "./src/state/workspace.ts",
-      "default": "./src/state/workspace.ts"
-    },
-    "./thread-group-editor": {
-      "types": "./src/threadGroupEditor.ts",
-      "default": "./src/threadGroupEditor.ts"
-    },
     "./state/thread-groups": {
       "types": "./src/state/threadGroups.ts",
       "default": "./src/state/threadGroups.ts"
@@ -540,37 +453,9 @@
       "types": "./src/state/threadList.ts",
       "default": "./src/state/threadList.ts"
     },
-    "./state/thread-selection": {
-      "types": "./src/state/threadSelection.ts",
-      "default": "./src/state/threadSelection.ts"
-    },
     "./state/thread-status": {
       "types": "./src/state/threadStatus.ts",
       "default": "./src/state/threadStatus.ts"
-    },
-    "./state/thread-list-environments": {
-      "types": "./src/state/threadListEnvironments.ts",
-      "default": "./src/state/threadListEnvironments.ts"
-    },
-    "./state/thread-outbox": {
-      "types": "./src/state/threadOutbox.ts",
-      "default": "./src/state/threadOutbox.ts"
-    },
-    "./state/home-project-scopes": {
-      "types": "./src/state/homeProjectScopes.ts",
-      "default": "./src/state/homeProjectScopes.ts"
-    },
-    "./state/thread-order-hold": {
-      "types": "./src/state/threadOrderHold.ts",
-      "default": "./src/state/threadOrderHold.ts"
-    },
-    "./state/thread-provider-instance": {
-      "types": "./src/state/threadProviderInstance.ts",
-      "default": "./src/state/threadProviderInstance.ts"
-    },
-    "./state/thread-order": {
-      "types": "./src/state/threadOrder.ts",
-      "default": "./src/state/threadOrder.ts"
     },
     "./state/thread-relationships": {
       "types": "./src/state/threadRelationships.ts",
@@ -644,10 +529,6 @@
       "types": "./src/work-log/itemDetail.ts",
       "default": "./src/work-log/itemDetail.ts"
     },
-    "./work-log/thread-feed": {
-      "types": "./src/work-log/threadFeed.ts",
-      "default": "./src/work-log/threadFeed.ts"
-    },
     "./work-log/entry-icon": {
       "types": "./src/work-log/entryIcon.ts",
       "default": "./src/work-log/entryIcon.ts"
@@ -667,10 +548,6 @@
     "./work-log/embedded-scripts": {
       "types": "./src/work-log/embeddedScripts.ts",
       "default": "./src/work-log/embeddedScripts.ts"
-    },
-    "./work-log/syntax-tokens": {
-      "types": "./src/work-log/syntaxTokens.ts",
-      "default": "./src/work-log/syntaxTokens.ts"
     },
     "./work-log/scroll-anchor": {
       "types": "./src/work-log/scrollAnchor.ts",
@@ -756,17 +633,9 @@
       "types": "./src/sourceControlClients.ts",
       "default": "./src/sourceControlClients.ts"
     },
-    "./pull-request-stack": {
-      "types": "./src/pullRequestStack.ts",
-      "default": "./src/pullRequestStack.ts"
-    },
     "./pull-request-agent-tasks": {
       "types": "./src/pullRequestAgentTasks.ts",
       "default": "./src/pullRequestAgentTasks.ts"
-    },
-    "./pull-request-review-drafts": {
-      "types": "./src/pullRequestReviewDrafts.ts",
-      "default": "./src/pullRequestReviewDrafts.ts"
     },
     "./review-guide-tour": {
       "types": "./src/reviewGuideTour.ts",
@@ -792,10 +661,6 @@
       "types": "./src/pullRequestReactions.ts",
       "default": "./src/pullRequestReactions.ts"
     },
-    "./pull-request-activity-filter": {
-      "types": "./src/pullRequestActivityFilter.ts",
-      "default": "./src/pullRequestActivityFilter.ts"
-    },
     "./pull-request-reply": {
       "types": "./src/pullRequestReply.ts",
       "default": "./src/pullRequestReply.ts"
@@ -815,10 +680,6 @@
     "./pull-request-query": {
       "types": "./src/pullRequestQuery.ts",
       "default": "./src/pullRequestQuery.ts"
-    },
-    "./pull-request-list": {
-      "types": "./src/pullRequestList.ts",
-      "default": "./src/pullRequestList.ts"
     },
     "./model-traits": {
       "types": "./src/modelTraits.ts",
@@ -943,11 +804,9 @@
     "@tiptap/pm": "^3.31.3",
     "@zip.js/zip.js": "2.25.0",
     "effect": "catalog:",
-    "emoji-regex": "10.6.0",
     "emojibase-data": "18.0.0",
     "gt-i18n": "12.0.0-samsara.21",
     "jszip": "3.10.1",
-    "lucide": "0.564.0",
     "three": "0.180.0",
     "unbash": "^5.0.0"
   },

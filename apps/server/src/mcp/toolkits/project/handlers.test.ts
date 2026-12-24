@@ -24,7 +24,6 @@ import * as Stream from "effect/Stream";
 import * as McpToolkitSupport from "../../../../testkit/McpToolkitSupport.ts";
 import { OrchestratorRuntimeModeAboveCeilingError } from "../../../orchestration-v2/Orchestrator.ts";
 import * as ProjectStore from "../../../orchestration-v2/ProjectStore.ts";
-import * as ThreadImportService from "../../../orchestration-v2/ThreadImportService.ts";
 import * as ThreadLaunch from "../../../orchestration-v2/ThreadLaunchService.ts";
 import * as ThreadManagement from "../../../orchestration-v2/ThreadManagementService.ts";
 import * as ManagedProjectFolders from "../../../project/ManagedProjectFolders.ts";
@@ -42,7 +41,6 @@ const environmentId = EnvironmentId.make("environment");
 
 const clientLaunchHarness = (input: {
   readonly runtimeModeCeiling: RuntimeMode;
-  readonly linked?: boolean;
   readonly defaultRuntimeMode?: RuntimeMode;
   readonly defaultThreadEnvMode?: "local" | "worktree";
   readonly fallbackModel?: ModelSelection;
@@ -53,14 +51,12 @@ const clientLaunchHarness = (input: {
   readonly launched: Array<ThreadLaunch.ThreadLaunchInput>;
   readonly workspaceRoot?: string;
   readonly checkWorktreeBase?: ThreadLaunch.ThreadLaunchService["Service"]["checkWorktreeBase"];
-  readonly hostedAppUrl?: string;
   /** The orchestrator refuses the new thread's mode, as under a managed ceiling. */
   readonly refusedByCeiling?: true;
   /** A thread making the call, instead of a client. */
   readonly callerThread?: OrchestrationV2ThreadShell;
   readonly isScratchProject?: (projectId: ProjectId) => boolean;
   readonly onDeleteProject?: (projectId: ProjectId) => void;
-  readonly importThread?: ThreadImportService.ThreadImportService["Service"]["importThread"];
 }) => {
   const projectId = ProjectId.make("project:client-target");
   const modelSelection = {
@@ -224,19 +220,6 @@ const clientLaunchHarness = (input: {
     ),
   ).pipe(Layer.provide(layerSupport));
 
-  const layerWrappedImport =
-    input.importThread === undefined
-      ? Layer.empty
-      : Layer.effect(
-          ThreadImportService.ThreadImportService,
-          Effect.map(ThreadImportService.ThreadImportService, (real) =>
-            ThreadImportService.ThreadImportService.of({
-              ...real,
-              importThread: input.importThread!,
-            }),
-          ),
-        ).pipe(Layer.provide(layerSupport));
-
   const layerDependencies = Layer.mergeAll(
     layerSupport,
     ProviderRegistryMock.layer(input.providers ?? []),
@@ -244,7 +227,6 @@ const clientLaunchHarness = (input: {
     layerWrappedLaunch,
     layerWrappedProjects,
     layerWrappedManagedFolders,
-    layerWrappedImport,
     Layer.succeed(McpInvocationContext.McpInvocationContext, {
       environmentId,
       requestNamespace: "client:session-1",
@@ -262,8 +244,6 @@ const clientLaunchHarness = (input: {
               sessionId: "session-1",
               label: "Claude Code",
               access: input.runtimeModeCeiling,
-              ...(input.linked ? { linked: true } : {}),
-              hostedAppUrl: input.hostedAppUrl,
             }
           : undefined,
       issuedAt: 0,
@@ -305,11 +285,10 @@ it.effect(
           readonly runtimeMode?: RuntimeMode;
           readonly targeted?: false;
           readonly overrideModel?: ModelSelection;
-          readonly hostedAppUrl?: string;
           readonly refusedByCeiling?: true;
         },
       ) {
-        const { targeted, overrideModel, hostedAppUrl, refusedByCeiling, ...input } = params;
+        const { targeted, overrideModel, refusedByCeiling, ...input } = params;
         const launched: Array<ThreadLaunch.ThreadLaunchInput> = [];
         return yield* Effect.scoped(
           Effect.gen(function* () {
@@ -318,7 +297,6 @@ it.effect(
               defaultRuntimeMode,
               launched,
               ...(overrideModel === undefined ? {} : { overrideModel }),
-              ...(hostedAppUrl === undefined ? {} : { hostedAppUrl }),
               ...(refusedByCeiling === undefined ? {} : { refusedByCeiling }),
             });
             const result = yield* call(
@@ -378,12 +356,8 @@ it.effect(
 
       const aboveCeiling = yield* launchWith("auto-accept-edits", "full-access", {
         title: "Fix",
-        hostedAppUrl: "https://t3.example.com",
       });
       expect(aboveCeiling.launched[0]?.runtimeMode).toBe("auto-accept-edits");
-      expect(aboveCeiling.result).toMatchObject({
-        link: `https://t3.example.com/threads/environment/${encodeURIComponent(aboveCeiling.launched[0]?.threadId ?? "")}`,
-      });
 
       const requested = yield* launchWith("full-access", "approval-required", {
         title: "Fix",
@@ -704,20 +678,10 @@ it.effect("a launch binds only an existing checkout that is one of the project's
     yield* fileSystem.makeDirectory(outside);
 
     const launched: Array<ThreadLaunch.ThreadLaunchInput> = [];
-    const { projectId, modelSelection, built, call } = yield* clientLaunchHarness({
+    const { projectId, built, call } = yield* clientLaunchHarness({
       runtimeModeCeiling: "auto",
       launched,
       workspaceRoot: repo,
-      linked: true,
-      importThread: (input) => {
-        expect(input.worktreePath).toBe(worktree);
-        return Effect.succeed({
-          threadId: ThreadId.make("thread:import:test"),
-          projectId: input.projectId,
-          created: true,
-          runId: null,
-        });
-      },
     });
     const git = yield* GitVcsDriver.GitVcsDriver.pipe(Effect.provideContext(built));
     for (const args of [
@@ -755,20 +719,6 @@ it.effect("a launch binds only an existing checkout that is one of the project's
       { type: "existing_worktree", worktreePath: repo },
       { type: "existing_worktree", worktreePath: worktree },
     ]);
-
-    const imported = yield* call("t3_thread_import", {
-      source: {
-        environmentId: EnvironmentId.make("elsewhere"),
-        threadId: ThreadId.make("thread-there"),
-        handoffId: "handoff-alias",
-      },
-      projectId,
-      title: "Moved",
-      modelSelection,
-      messages: [],
-      worktreePath: alias,
-    });
-    expect(imported.at(-1)?.result).toMatchObject({ projectId, created: true });
 
     yield* fileSystem.remove(worktree, { recursive: true });
     yield* fileSystem.makeDirectory(worktree);
@@ -932,29 +882,6 @@ it.effect("a defaulted worktree launch stays shared only when Git says HEAD has 
       }
     }
   }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
-);
-
-it.effect("a client that is not a linked environment cannot import a thread", () =>
-  Effect.scoped(
-    Effect.gen(function* () {
-      const { projectId, modelSelection, call } = yield* clientLaunchHarness({
-        runtimeModeCeiling: "full-access",
-        launched: [],
-      });
-      const result = yield* call("t3_thread_import", {
-        source: {
-          environmentId: EnvironmentId.make("elsewhere"),
-          threadId: ThreadId.make("thread-there"),
-          handoffId: "handoff-1",
-        },
-        projectId,
-        title: "Moved",
-        modelSelection,
-        messages: [],
-      });
-      expect(result.at(-1)?.result).toMatchObject({ code: "capability_denied" });
-    }),
-  ),
 );
 
 it.effect("a client launches with the fallback for an exhausted default", () =>

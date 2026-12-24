@@ -17,7 +17,7 @@ import {
   renderBootServicePlist,
   renderBootServiceTask,
   renderBootServiceUnit,
-} from "./cloud/bootService.ts";
+} from "./service/bootService.ts";
 import {
   countExtents,
   databaseBackupBlocker,
@@ -27,7 +27,6 @@ import {
   readServiceState,
   registerServiceTask,
   serviceLauncherIsRunning,
-  serviceLauncherIsServing,
   serviceLauncherLockPath,
   writeServiceState,
 } from "./serviceLauncher.ts";
@@ -38,7 +37,7 @@ import {
   SERVICE_ENV_FILE,
   SERVICE_LAUNCHER_PROTOCOL,
   SERVICE_STOP_MARKER_FILE,
-} from "./cloud/serviceProtocol.ts";
+} from "./service/serviceProtocol.ts";
 
 const writeSparseFile = (filePath: string, size: number) =>
   Effect.gen(function* () {
@@ -729,11 +728,8 @@ process.exit(0);
       });
       yield* Effect.promise(() => refused.promise);
       assert.isFalse(completed);
-      // An idle launcher must not make an SSH launch wait for a server it is not starting.
-      assert.isFalse(yield* Effect.promise(() => serviceLauncherIsServing(root)));
       otherOwner.close();
       yield* Effect.promise(() => owned.promise);
-      assert.isTrue(yield* Effect.promise(() => serviceLauncherIsServing(root)));
       yield* Effect.promise(() => launcher.stop("SIGTERM"));
       yield* Effect.promise(() => running);
       assert.strictEqual(spawnCount, 2);
@@ -1592,7 +1588,7 @@ import { writeFileSync } from "node:fs";
 const paths = ${encoded};
 const context = JSON.parse(process.env.T3_SERVICE_LAUNCHER_CONTEXT);
 if (context.update === undefined) {
-  // What \`t3 update\` writes when the restart is deferred.
+  // What an install writes when the restart is deferred.
   writeFileSync(paths.statePath, JSON.stringify({ protocol: ${SERVICE_LAUNCHER_PROTOCOL}, activeVersion: "1.1.0" }));
   writeFileSync(paths.restartPending, "1.1.0\\n");
   process.on("message", (message) => {

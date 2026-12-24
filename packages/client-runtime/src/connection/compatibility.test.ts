@@ -25,9 +25,7 @@ describe("orchestration protocol compatibility", () => {
       orchestrationProtocolCompatibilityError(descriptor(ORCHESTRATION_PROTOCOL_VERSION)),
     ).toBeNull();
 
-    const socketUrl = new URL(
-      appendOrchestrationProtocol("wss://host.test/ws?wsTicket=secret&connectionMethod=relay"),
-    );
+    const socketUrl = new URL(appendOrchestrationProtocol("wss://host.test/ws?wsTicket=secret"));
     expect(socketUrl.searchParams.get("orchestrationProtocol")).toBe(
       String(ORCHESTRATION_PROTOCOL_VERSION),
     );
@@ -35,7 +33,6 @@ describe("orchestration protocol compatibility", () => {
       "settingsSecretReferences,httpUsageLimitSources",
     );
     expect(socketUrl.searchParams.get("wsTicket")).toBe("secret");
-    expect(socketUrl.searchParams.get("connectionMethod")).toBe("relay");
   });
 
   it("blocks a different protocol before connecting", () => {

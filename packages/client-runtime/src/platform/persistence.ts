@@ -12,9 +12,7 @@ import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
 import { MarkedText } from "../errors/translatable.ts";
-import type { ConnectionRegistration } from "../connection/catalog.ts";
 import type { DeferredShellSnapshot } from "../state/shellPullRequests.ts";
-import type { ConnectionTarget, PersistedConnectionTarget } from "../connection/model.ts";
 import type { ShellCacheOrigin } from "./orchestrationCache.ts";
 
 export type { ShellCacheOrigin };
@@ -27,13 +25,6 @@ export class ConnectionPersistenceError extends Schema.TaggedError<ConnectionPer
   "ConnectionPersistenceError",
   {
     operation: Schema.Literals([
-      "list-targets",
-      "list-disabled-targets",
-      "list-pinned-targets",
-      "register-connection",
-      "set-connection-routes",
-      "remove-connection",
-      "set-connection-enabled",
       "set-connection-pinned",
       "load-shell",
       "save-shell",
@@ -53,58 +44,16 @@ export class ConnectionPersistenceError extends Schema.TaggedError<ConnectionPer
   },
 ) {}
 
-export class ConnectionTargetStore extends Context.Service<
-  ConnectionTargetStore,
+/** The environments the user pinned, kept across restarts. */
+export class EnvironmentPins extends Context.Service<
+  EnvironmentPins,
   {
-    readonly list: Effect.Effect<ReadonlyArray<ConnectionTarget>, ConnectionPersistenceError>;
-    readonly listDisabled: Effect.Effect<ReadonlyArray<EnvironmentId>, ConnectionPersistenceError>;
-    /** Environments removed on this device and not registered again since. */
-    readonly listRemoved: Effect.Effect<ReadonlyArray<EnvironmentId>, ConnectionPersistenceError>;
-    readonly listPinned: Effect.Effect<ReadonlyArray<EnvironmentId>, ConnectionPersistenceError>;
-    readonly listLastConnectedRoutes: Effect.Effect<
-      ReadonlyMap<EnvironmentId, string>,
-      ConnectionPersistenceError
-    >;
-  }
->()("@t3tools/client-runtime/platform/persistence/ConnectionTargetStore") {}
-
-export class ConnectionRegistrationStore extends Context.Service<
-  ConnectionRegistrationStore,
-  {
-    /**
-     * Records of routes missing from `routes` are dropped.
-     */
-    readonly register: (
-      registration: ConnectionRegistration,
-      routes: ReadonlyArray<PersistedConnectionTarget>,
-      sshTunnelClaim?: string,
-    ) => Effect.Effect<void, ConnectionPersistenceError>;
-    /**
-     * `routes` must not be empty.
-     */
-    readonly setRoutes: (
-      environmentId: EnvironmentId,
-      routes: ReadonlyArray<PersistedConnectionTarget>,
-    ) => Effect.Effect<void, ConnectionPersistenceError>;
-    readonly remove: (
-      environmentId: EnvironmentId,
-      options?: { readonly preservePin?: boolean },
-    ) => Effect.Effect<void, ConnectionPersistenceError>;
-    readonly setEnabled: (
-      environmentId: EnvironmentId,
-      enabled: boolean,
-    ) => Effect.Effect<void, ConnectionPersistenceError>;
-    readonly forgetRemoved: Effect.Effect<void, ConnectionPersistenceError>;
-    readonly setPinned: (
-      environmentId: EnvironmentId,
-      pinned: boolean,
-    ) => Effect.Effect<void, ConnectionPersistenceError>;
-    readonly setLastConnectedRoute: (
-      environmentId: EnvironmentId,
-      routeId: string | null,
+    readonly load: Effect.Effect<ReadonlySet<EnvironmentId>>;
+    readonly save: (
+      environmentIds: ReadonlySet<EnvironmentId>,
     ) => Effect.Effect<void, ConnectionPersistenceError>;
   }
->()("@t3tools/client-runtime/platform/persistence/ConnectionRegistrationStore") {}
+>()("@t3tools/client-runtime/platform/persistence/EnvironmentPins") {}
 
 export class EnvironmentCacheStore extends Context.Service<
   EnvironmentCacheStore,

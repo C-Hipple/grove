@@ -38,7 +38,6 @@ import {
   getModelSelectionStringOptionValue,
   getProviderOptionCurrentLabel,
   getProviderOptionStatedValue,
-  resolveSelectableModel,
   withLegacyUltracodeEffort,
 } from "@t3tools/shared/model";
 import { unsentManualContinuationSource } from "@t3tools/shared/orchestrationV2ManualContinuation";
@@ -377,24 +376,6 @@ export function formatModelSelectionEffort(
   return null;
 }
 
-/** A reported model the picker catalog does not know, such as `claude-opus-5[1m]`, keeps its raw effort. */
-export function formatSubagentEffort(input: {
-  readonly modelSlug: string | null;
-  readonly modelSelection: ModelSelection | undefined;
-  readonly provider: Pick<ServerProvider, "driver" | "models"> | undefined;
-}): string | null {
-  const { modelSlug, modelSelection: selection, provider } = input;
-  if (!provider || !selection || !modelSlug) return null;
-  const selectionSlug =
-    resolveSelectableModel(provider.driver, selection.model, provider.models) ??
-    selection.model.trim();
-  if (selectionSlug !== modelSlug) return null;
-  if (provider.models.some((model) => model.slug === modelSlug)) {
-    return formatModelSelectionEffort({ ...selection, model: modelSlug }, provider.models);
-  }
-  return formatSelectedEffort(selection);
-}
-
 /** Show only an explicit effort. Keep its saved value when the catalog has no label for it. */
 export function formatSelectedEffort(
   selection: ModelSelection | undefined,
@@ -696,19 +677,6 @@ export function limitRecoveryOwnsSnooze(input: {
   );
 }
 
-export function threadLimitRecoveryOwnsSnooze(thread: EnvironmentThreadShell): boolean {
-  return (
-    thread.runtime?.status === "failed" &&
-    thread.runtime.lastErrorClass === "usage_limit" &&
-    limitRecoveryOwnsSnooze({
-      runId: thread.latestRun?.runId,
-      resetAt: thread.runtime.usageLimitResetAt,
-      recovery: thread.limitRecovery,
-      snoozedUntil: thread.snoozedUntil,
-    })
-  );
-}
-
 export function threadRuntimeHasInterruptibleRun(
   runtime: ThreadStructureRuntime | null | undefined,
 ): boolean {
@@ -1006,40 +974,6 @@ export function presentPendingBackgroundWork(
     title: waiting ? resolve(msg`Waiting on ${{ groups }}`) : resolve(msg`Running ${{ groups }}`),
     items,
     waiting,
-  };
-}
-
-/**
- * Awaited work only the user can finish, such as unlocking a phone, apart from the thread's own
- * background work. The thread reads as Input because of `userAction`, so it is shown on its own.
- */
-export function splitPendingBackgroundWork(
-  tasks: ReadonlyArray<OrchestrationV2PendingBackgroundTask>,
-  resolve: M = mSource,
-) {
-  const forUser = presentPendingBackgroundWork(
-    tasks.filter((task) => task.needsUserAction === true),
-    resolve,
-  );
-  return {
-    userAction:
-      forUser === null
-        ? null
-        : {
-            ...forUser,
-            title: resolve(
-              msg`Waiting on you · ${{
-                tasks: joinWithAnd(
-                  forUser.items.map((item) => item.label),
-                  resolve,
-                ),
-              }}`,
-            ),
-          },
-    background: presentPendingBackgroundWork(
-      tasks.filter((task) => task.needsUserAction !== true),
-      resolve,
-    ),
   };
 }
 

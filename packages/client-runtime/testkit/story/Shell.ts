@@ -14,7 +14,6 @@ import {
 } from "@t3tools/contracts";
 import { expect } from "@effect/vitest";
 import * as Clock from "effect/Clock";
-import * as DateTime from "effect/DateTime";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
@@ -26,12 +25,6 @@ import * as Stream from "effect/Stream";
 import * as SubscriptionRef from "effect/SubscriptionRef";
 import * as TestClock from "effect/testing/TestClock";
 
-import {
-  BearerConnectionCredential,
-  BearerConnectionProfile,
-  BearerConnectionRegistration,
-} from "../../src/connection/catalog.ts";
-import { BearerConnectionTarget } from "../../src/connection/model.ts";
 import * as EnvironmentSupervisor from "../../src/connection/supervisor.ts";
 import type * as Persistence from "../../src/platform/persistence.ts";
 import {
@@ -41,12 +34,12 @@ import {
 import { v2ShellSnapshot, v2ThreadShell } from "../../src/state/orchestrationV2TestFixtures.ts";
 import type { FakeHost, FakeHostOptions } from "../FakeHost.ts";
 import type { InMemoryStorage } from "../FakePlatform.ts";
-import { Client, Host, Relay, doStep, expectStep } from "./Actors.ts";
+import { Client, Host, doStep, expectStep } from "./Actors.ts";
 import {
   awaitRef,
-  createHostStore,
   dropSocketsSafe,
   reconnectHost,
+  createHostStore,
   recordRpcStream,
   type ClientStoryState,
   type HostRef,
@@ -92,29 +85,24 @@ type RecordedShellSub = RecordedRpcSubscription<OrchestrationV2ShellStreamItemTy
 interface RecordedHttpShellQuery {
   readonly omitIdleSubagents: boolean;
   readonly omitOlderSettled: boolean;
-  readonly resumeFrom: number | undefined;
 }
 
 type HttpShellMode =
   | "snapshot"
   | "incrementing"
-  | "resumable"
   | {
       readonly kind: "custom";
       readonly snapshot?: OrchestrationV2ShellSnapshot;
       readonly status?: number;
       readonly gate?: boolean;
-      readonly resumableOnResumeFrom?: boolean;
       readonly projectIdentities?: string;
     };
 
 interface ShellOpenOptions {
-  readonly transport?: "bearer" | "relay" | "platform-bearer";
   readonly bearerToken?: string;
   readonly http?: HttpShellMode;
   readonly holdConfig?: boolean;
   readonly wrongEnvId?: string;
-  readonly holdWsTicket?: boolean;
   readonly databaseMigration?: number;
   readonly onSub?: (sub: RecordedShellSub, index: number) => void;
 }
@@ -159,8 +147,6 @@ const makeBoxContext = () => ({
   shellScope: undefined as Scope.Closeable | undefined,
   configGate: undefined as Deferred.Deferred<void> | undefined,
   httpGate: undefined as Gate | undefined,
-  ticketGate: undefined as Gate | undefined,
-  httpCompletedCount: 0,
   lastGeneration: 0,
   lastSaveCount: 0,
   statusWatch: undefined as
@@ -221,9 +207,6 @@ const requireSub = (state: ClientStoryState, box: HostRef, name?: string): Recor
 const parseHttpShellQuery = (url: URL): RecordedHttpShellQuery => ({
   omitIdleSubagents: url.searchParams.get("omitIdleSubagents") === "1",
   omitOlderSettled: url.searchParams.get("omitOlderSettled") === "1",
-  resumeFrom: url.searchParams.has("resumeFrom")
-    ? Number(url.searchParams.get("resumeFrom"))
-    : undefined,
 });
 
 const httpShellJson = (snapshot: OrchestrationV2ShellSnapshot, projectIdentities?: string) =>
@@ -255,25 +238,6 @@ const makeEnrichment = (
   },
   resolvedRepositoryIdentityRoots: snapshot.projects.map((project) => project.workspaceRoot),
 });
-
-const makePlatformRegistration = (host: FakeHost, token: string) => {
-  const connectionId = `bearer:${host.environmentId}`;
-  return new BearerConnectionRegistration({
-    target: new BearerConnectionTarget({
-      environmentId: host.environmentId,
-      label: host.descriptor.label,
-      connectionId,
-    }),
-    profile: new BearerConnectionProfile({
-      connectionId,
-      environmentId: host.environmentId,
-      label: host.descriptor.label,
-      httpBaseUrl: host.httpBaseUrl,
-      wsBaseUrl: host.wsBaseUrl,
-    }),
-    credential: new BearerConnectionCredential({ token }),
-  });
-};
 
 const closeShellScope = Effect.fn("ShellStory.closeShellScope")(function* (ctx: ShellBoxContext) {
   if (ctx.shellScope !== undefined) {
@@ -403,18 +367,10 @@ const installHttpMode = Effect.fn("ShellStory.installHttpMode")(function* (
       const count = ctx.httpQueries.length;
       const custom = typeof mode === "object" ? mode : undefined;
 
-      if (
-        mode === "resumable" ||
-        (custom?.resumableOnResumeFrom === true && query.resumeFrom !== undefined)
-      ) {
-        ctx.httpCompletedCount += 1;
-        return Response.json({ resumable: true });
-      }
       if (ctx.httpGate !== undefined) {
         yield* Deferred.succeed(ctx.httpGate.started, undefined);
         yield* Deferred.await(ctx.httpGate.release);
       }
-      ctx.httpCompletedCount += 1;
       if (custom?.status !== undefined) {
         return new Response("unavailable", { status: custom.status });
       }
@@ -532,8 +488,7 @@ export const Shell = {
   },
 
   open(box: HostRef, options: ShellOpenOptions = {}): StoryStep {
-    const transport = options.transport ?? "bearer";
-    return doStep(`open shell sync on ${box.environmentId} (${transport})`, (state) =>
+    return doStep(`open shell sync on ${box.environmentId}`, (state) =>
       Effect.gen(function* () {
         const host = state.host(box);
         const ctx = yield* boxStore.getOrCreate(state, box);
@@ -569,22 +524,6 @@ export const Shell = {
           }
         }
 
-        if (options.holdWsTicket === true) {
-          const ticketGate = yield* makeGate();
-          ctx.ticketGate = ticketGate;
-          host.setHttpHandler("/api/auth/websocket-ticket/rpc", () =>
-            Effect.gen(function* () {
-              const now = yield* Clock.currentTimeMillis;
-              yield* Deferred.succeed(ticketGate.started, undefined);
-              yield* Deferred.await(ticketGate.release);
-              return Response.json({
-                ticket: `ws-ticket-${box.environmentId}`,
-                expiresAt: DateTime.formatIso(DateTime.makeUnsafe(now + 60_000)),
-              });
-            }),
-          );
-        }
-
         if (options.http !== undefined) {
           yield* installHttpMode(state, box, ctx, options.http);
         }
@@ -598,34 +537,11 @@ export const Shell = {
           },
         );
 
-        const waitConnected =
-          options.holdConfig !== true &&
-          options.wrongEnvId === undefined &&
-          options.holdWsTicket !== true;
+        const waitConnected = options.holdConfig !== true && options.wrongEnvId === undefined;
 
-        if (transport === "relay") {
-          yield* Relay.linkHost(box).run(state);
-          yield* Client.registerRelay(box).run(state);
-          const preloadOnEnable = waitConnected && options.http !== undefined;
-          // Attach shell state before enabling so early HTTP preload runs against prepared.
-          if (preloadOnEnable) yield* state.registry().setEnabled(box.environmentId, false);
-          yield* mountShellScope(state, box, ctx);
-          if (preloadOnEnable) yield* state.registry().setEnabled(box.environmentId, true);
-          if (waitConnected) {
-            yield* state.awaitState(box.environmentId, (s) => s.phase === "connected");
-          }
-          return;
-        }
-
-        if (transport === "platform-bearer") {
-          yield* state.platform.setPlatformRegistrations([
-            makePlatformRegistration(host, options.bearerToken ?? "token-v1"),
-          ]);
-        } else {
-          yield* Client.registerBearer(box, {
-            bearerToken: options.bearerToken ?? `${box.environmentId}-token`,
-          }).run(state);
-        }
+        yield* Client.registerBearer(box, {
+          bearerToken: options.bearerToken ?? `${box.environmentId}-token`,
+        }).run(state);
 
         if (waitConnected) {
           yield* state.awaitState(box.environmentId, (s) => s.phase === "connected");
@@ -780,24 +696,6 @@ export const Shell = {
     );
   },
 
-  awaitTicketStarted(box: HostRef): StoryStep {
-    return doStep(`await WS ticket request started on ${box.environmentId}`, (state) =>
-      awaitGateStarted(
-        boxStore.require(state, box).ticketGate,
-        `WS ticket on '${box.environmentId}'`,
-      ),
-    );
-  },
-
-  releaseTicket(box: HostRef): StoryStep {
-    return doStep(`release WS ticket on ${box.environmentId}`, (state) =>
-      releaseGate(boxStore.require(state, box).ticketGate).pipe(
-        Effect.andThen(state.awaitState(box.environmentId, (s) => s.phase === "connected")),
-        Effect.asVoid,
-      ),
-    );
-  },
-
   reconnect(
     box: HostRef,
     options: { readonly minGeneration: number; readonly databaseMigration?: number },
@@ -826,13 +724,9 @@ export const Shell = {
   },
 
   rotateCredential(box: HostRef, nextToken: string): StoryStep {
-    return doStep(`rotate platform bearer token on ${box.environmentId}`, (state) =>
+    return doStep(`rotate bearer token on ${box.environmentId}`, (state) =>
       Effect.gen(function* () {
-        yield* state.platform.setPlatformRegistrations([
-          makePlatformRegistration(state.host(box), nextToken),
-        ]);
-        yield* Effect.yieldNow;
-        yield* Effect.yieldNow;
+        yield* Client.registerBearer(box, { bearerToken: nextToken }).run(state);
         expect((yield* state.currentPrepared(box.environmentId))?.httpAuthorization).toEqual({
           _tag: "Bearer",
           token: nextToken,
@@ -1022,22 +916,12 @@ export const Shell = {
     options: {
       readonly http?: number;
       readonly subs?: number;
-      readonly httpCompleted?: number;
-      readonly minAbortedHttp?: number;
     },
   ): StoryStep {
     return expectStep(`${box.environmentId} transport counts`, (state) => {
       const ctx = boxStore.require(state, box);
       if (options.http !== undefined) expect(ctx.httpQueries).toHaveLength(options.http);
       if (options.subs !== undefined) expect(ctx.stream?.all.length ?? 0).toBe(options.subs);
-      if (options.httpCompleted !== undefined) {
-        expect(ctx.httpCompletedCount).toBe(options.httpCompleted);
-      }
-      if (options.minAbortedHttp !== undefined) {
-        expect(state.host(box).endpointBehavior().abortedHttpCount).toBeGreaterThanOrEqual(
-          options.minAbortedHttp,
-        );
-      }
     });
   },
 

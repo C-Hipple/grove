@@ -16,8 +16,8 @@ import { fromJsonStringPretty } from "@t3tools/shared/schemaJson";
 import type { StoredSidebarRowLayout } from "@t3tools/shared/sidebarRowLayout";
 import { themeCssLoadsRemoteFiles } from "@t3tools/shared/themeCss";
 import {
-  MOBILE_DEFAULT_THEME_ID,
-  MOBILE_THEME_IDS,
+  STOCK_THEME_ID,
+  SELECTABLE_THEME_IDS,
   UNPUBLISHABLE_THEME_IDS,
 } from "@t3tools/shared/themePalettes";
 import * as Cause from "effect/Cause";
@@ -504,7 +504,7 @@ const make = Effect.gen(function* () {
     // Timestamps make clients apply a set again when its value did not change. Theme and
     // appearance have one each, so setting one does not undo a later local choice of the other.
     // The stock theme is an empty default with a set time, which clients adopt as stock.
-    const defaultTheme = themeId === MOBILE_DEFAULT_THEME_ID ? "" : themeId;
+    const defaultTheme = themeId === STOCK_THEME_ID ? "" : themeId;
     const select = Effect.gen(function* () {
       const setAt = DateTime.formatIso(yield* DateTime.now);
       yield* settings
@@ -528,7 +528,7 @@ const make = Effect.gen(function* () {
       Effect.gen(function* () {
         if (themeId === undefined) return yield* select;
         if (theme === undefined) {
-          const known = [...MOBILE_THEME_IDS, ...(yield* refresh).themes.map(({ id }) => id)];
+          const known = [...SELECTABLE_THEME_IDS, ...(yield* refresh).themes.map(({ id }) => id)];
           if (!known.includes(themeId)) {
             return yield* new EnvironmentThemeRefusedError({
               themeId,

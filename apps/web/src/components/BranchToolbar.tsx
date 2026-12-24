@@ -14,7 +14,7 @@ import { ComposerContextLabel } from "./ComposerContextLabel";
 import { scopeProjectRef, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts";
 import { type M, msg, T, useGT, useMessages } from "gt-react";
-import { FolderGit2Icon, FolderGitIcon, FolderIcon, PlusIcon, ScaleIcon } from "lucide-react";
+import { FolderGit2Icon, FolderGitIcon, FolderIcon, PlusIcon } from "lucide-react";
 import {
   Fragment,
   type Ref,
@@ -159,8 +159,6 @@ interface BranchToolbarProps {
   onActiveThreadBranchOverrideChange?: (branch: string | null) => void;
   startFromOrigin: boolean;
   onStartFromOriginChange: (startFromOrigin: boolean) => void;
-  autoEnvironmentLabel?: string | undefined;
-  onAutoEnvironment?: (() => void) | undefined;
   envLocked: boolean;
   machineLocked?: boolean;
   onCheckoutPullRequestRequest?: (reference: string) => void;
@@ -213,8 +211,6 @@ interface RunContextSelectorProps {
   forceNewWorktree: boolean;
   /** False when the folder has no repository a worktree could come from. */
   offersWorkspaceModes: boolean;
-  autoEnvironmentLabel?: string | undefined;
-  onAutoEnvironment?: (() => void) | undefined;
   envLocked: boolean;
   envModeLocked: boolean;
   environmentId: EnvironmentId;
@@ -238,8 +234,6 @@ const RunContextSelector = memo(function RunContextSelector({
   workspaceRoot,
   forceNewWorktree: requestedForceNewWorktree,
   offersWorkspaceModes,
-  autoEnvironmentLabel,
-  onAutoEnvironment,
   envLocked,
   envModeLocked,
   environmentId,
@@ -293,7 +287,7 @@ const RunContextSelector = memo(function RunContextSelector({
   const isLocked =
     envLocked || (mode === "machine" ? !showMachineMenu : envModeLocked || !showWorkspaceMenu);
   const showEnvironmentIndicator = mode === "machine" || (mode === "toolbar" && showToolbarMachine);
-  const machineLabel = autoEnvironmentLabel ?? activeEnvironment?.label ?? gt`Run on`;
+  const machineLabel = activeEnvironment?.label ?? gt`Run on`;
   const context = showEnvironmentIndicator ? machineLabel : workspaceLabel;
   const panelLabel = isPanel ? gt`Run context: ${{ context }}` : undefined;
   const workspacePath =
@@ -324,20 +318,13 @@ const RunContextSelector = memo(function RunContextSelector({
       render={<span className="relative inline-flex shrink-0" />}
       label={badgeWorkspaceMode ? `${machineLabel} · ${workspaceLabel}` : machineLabel}
     >
-      {autoEnvironmentLabel ? (
-        <ScaleIcon
-          className={isPanel ? THREAD_DETAILS_PANEL_ICON_CLASS : "size-3 shrink-0"}
-          aria-hidden="true"
-        />
-      ) : (
-        <EnvironmentMachineIcon
-          kind={activeEnvironment?.machine ?? "server"}
-          // Wide machine glyphs need a little more box to match the square row icons.
-          className={
-            isPanel ? cn(THREAD_DETAILS_PANEL_ICON_CLASS, "-mx-px size-4.5") : "size-3 shrink-0"
-          }
-        />
-      )}
+      <EnvironmentMachineIcon
+        kind={activeEnvironment?.machine ?? "server"}
+        // Wide machine glyphs need a little more box to match the square row icons.
+        className={
+          isPanel ? cn(THREAD_DETAILS_PANEL_ICON_CLASS, "-mx-px size-4.5") : "size-3 shrink-0"
+        }
+      />
       {badgeWorkspaceMode ? (
         <WorkspaceIcon
           className="absolute -end-1 -bottom-1 size-2.5 rounded-xs bg-popover text-muted-foreground"
@@ -355,7 +342,7 @@ const RunContextSelector = memo(function RunContextSelector({
         {showEnvironmentIndicator ? (
           <span dir={textDirection(machineLabel)}>{machineLabel}</span>
         ) : mode === "toolbar" ? (
-          (autoEnvironmentLabel ?? workspaceLabel)
+          workspaceLabel
         ) : (
           workspaceLabel
         )}
@@ -431,30 +418,9 @@ const RunContextSelector = memo(function RunContextSelector({
                 <T>Run on</T>
               </MenuGroupLabel>
               <MenuRadioGroup
-                value={autoEnvironmentLabel ? "auto" : environmentId}
-                onValueChange={(value) =>
-                  value === "auto"
-                    ? onAutoEnvironment?.()
-                    : onEnvironmentChange?.(value as EnvironmentId)
-                }
+                value={environmentId}
+                onValueChange={(value) => onEnvironmentChange?.(value as EnvironmentId)}
               >
-                {onAutoEnvironment && (
-                  <MenuRadioItem
-                    value="auto"
-                    disabled={envLocked}
-                    closeOnClick
-                    onClick={() => {
-                      if (autoEnvironmentLabel) onAutoEnvironment?.();
-                    }}
-                  >
-                    <span className="flex min-w-0 items-center gap-1.5">
-                      <ScaleIcon className="size-3" aria-hidden="true" />
-                      <span className="min-w-0 truncate">
-                        {autoEnvironmentLabel ?? gt`Auto balance`}
-                      </span>
-                    </span>
-                  </MenuRadioItem>
-                )}
                 {orderedEnvironments.map((env, index) => {
                   const showPinnedBreak = isPinnedSectionBoundary(
                     orderedEnvironments,
@@ -750,8 +716,6 @@ export const BranchToolbar = memo(function BranchToolbar({
   onActiveThreadBranchOverrideChange,
   startFromOrigin,
   onStartFromOriginChange,
-  autoEnvironmentLabel,
-  onAutoEnvironment,
   envLocked,
   machineLocked = envLocked,
   onCheckoutPullRequestRequest,
@@ -845,8 +809,6 @@ export const BranchToolbar = memo(function BranchToolbar({
     forceNewWorktree,
     offersWorkspaceModes: showGitControls,
     workspaceRoot: activeProject.workspaceRoot,
-    autoEnvironmentLabel,
-    onAutoEnvironment,
     envLocked,
     envModeLocked,
     environmentId,
@@ -867,7 +829,6 @@ export const BranchToolbar = memo(function BranchToolbar({
   if (layout === "panel") {
     const showMachine =
       activeEnvironmentOption !== null ||
-      !!autoEnvironmentLabel ||
       showEnvironmentPicker ||
       (!envLocked && addTargets.length > 0);
     const showMachineRow = showMachine && (panelSection === "all" || panelSection === "machine");
@@ -932,8 +893,6 @@ export const BranchToolbar = memo(function BranchToolbar({
           {showEnvironmentIndicator && availableEnvironments && (
             <>
               <BranchToolbarEnvironmentSelector
-                autoEnvironmentLabel={autoEnvironmentLabel}
-                onAutoEnvironment={onAutoEnvironment}
                 envLocked={machineLocked}
                 environmentId={environmentId}
                 availableEnvironments={availableEnvironments}

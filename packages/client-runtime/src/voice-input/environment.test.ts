@@ -36,6 +36,8 @@ const PREPARED: PreparedConnection = {
     environmentId: ENVIRONMENT_ID,
     label: "Remote environment",
     connectionId: "connection-1",
+    httpBaseUrl: "https://remote.example.test",
+    wsBaseUrl: "wss://remote.example.test",
   }),
 };
 

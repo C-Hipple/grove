@@ -83,13 +83,6 @@ import {
 } from "@t3tools/client-runtime/workflows";
 import type { WorkflowPaneTab } from "./workflowPane.logic";
 import { WorkflowReferenceChip } from "./WorkflowReferences";
-import { useWorkflowThreadOpen } from "./useWorkflowThreadOpen";
-
-/** An agent's thread, as a step names it: the linked environment it is in, or null for this one. */
-export interface WorkflowThreadTarget {
-  readonly threadId: string;
-  readonly environmentId: string | null;
-}
 
 // An agent that wrote a page gets a few lines of it; the rest is a click away.
 const SAID_SHOWN = 320;
@@ -244,7 +237,7 @@ export function WorkflowRunFeed({
   /** What shows beside the run, so the card or chip that opened it can say so. */
   readonly shownTab: WorkflowPaneTab | null;
   readonly onSelect: (runId: string | null) => void;
-  readonly onOpenThread: (thread: WorkflowThreadTarget) => void;
+  readonly onOpenThread: (threadId: string) => void;
   readonly onOpenReference: (reference: WorkflowRunReference, opener: HTMLButtonElement) => void;
   /** Where its questions are decided instead of here: each shows as a way there. */
   readonly onDecide?: (question: WorkflowQuestion) => void;
@@ -390,12 +383,7 @@ export function WorkflowRunFeed({
       beat={beat}
       child={node.children.find((child) => child.run.runId === beat.childRun?.runId) ?? null}
       nowMs={nowMs}
-      open={
-        beat.thread !== null &&
-        openThread !== null &&
-        beat.thread.threadId === openThread.thread &&
-        (beat.thread.environmentId ?? undefined) === openThread.env
-      }
+      open={beat.threadId !== null && openThread !== null && beat.threadId === openThread.thread}
       onSelect={onSelect}
       onOpenThread={onOpenThread}
     />
@@ -1283,16 +1271,12 @@ function WorkflowBeatRow({
   const gt = useGT();
   const m = useMessages();
   const locale = useFormattingLocale();
-  const threadEnvironmentId =
-    beat.thread?.environmentId == null
-      ? environmentId
-      : EnvironmentId.make(beat.thread.environmentId);
   const under = beat.status === "running";
   const failed = beat.status === "failed";
   const said = workflowAgentSummary(beat).said;
   const threadRef =
-    beat.kind === "agent" && beat.thread !== null
-      ? scopeThreadRef(threadEnvironmentId, ThreadId.make(beat.thread.threadId))
+    beat.kind === "agent" && beat.threadId !== null
+      ? scopeThreadRef(environmentId, ThreadId.make(beat.threadId))
       : null;
   const modelInstanceId = useQuietThreadShellSelector(threadRef, selectShellModelInstanceId);
   const modelSlug = useQuietThreadShellSelector(
@@ -1303,7 +1287,7 @@ function WorkflowBeatRow({
     under ? threadRef : null,
     selectWorkflowAgentLiveStatus,
   );
-  const provider = useAtomValue(providersIgnoringCheckedAtAtom(threadEnvironmentId), (providers) =>
+  const provider = useAtomValue(providersIgnoringCheckedAtAtom(environmentId), (providers) =>
     modelInstanceId === null
       ? undefined
       : providers.find((candidate) => candidate.instanceId === modelInstanceId),
@@ -1576,7 +1560,7 @@ function WorkflowBeatCard({
   readonly nowMs: number;
   readonly open: boolean;
   readonly onSelect: (runId: string | null) => void;
-  readonly onOpenThread: (thread: WorkflowThreadTarget) => void;
+  readonly onOpenThread: (threadId: string) => void;
 }) {
   const gt = useGT();
   const m = useMessages();
@@ -1764,29 +1748,21 @@ function WorkflowAgentCard({
   readonly environmentId: EnvironmentId;
   readonly beat: WorkflowBeat;
   readonly open: boolean;
-  readonly onOpenThread: (thread: WorkflowThreadTarget) => void;
+  readonly onOpenThread: (threadId: string) => void;
 }) {
   const gt = useGT();
   const m = useMessages();
   const [all, setAll] = useState(false);
-  const elsewhere = beat.thread !== null && beat.thread.environmentId !== null;
-  const threadEnvironmentId =
-    beat.thread?.environmentId == null
-      ? environmentId
-      : EnvironmentId.make(beat.thread.environmentId);
-  const threadOpen = useWorkflowThreadOpen(environmentId, threadEnvironmentId);
   const under = beat.status === "running";
   const threadRef =
-    beat.thread === null
-      ? null
-      : scopeThreadRef(threadEnvironmentId, ThreadId.make(beat.thread.threadId));
+    beat.threadId === null ? null : scopeThreadRef(environmentId, ThreadId.make(beat.threadId));
   const modelInstanceId = useQuietThreadShellSelector(threadRef, selectShellModelInstanceId);
   const modelSlug = useQuietThreadShellSelector(threadRef, selectShellModel);
   const liveStatus = useQuietThreadShellSelector(
     under ? threadRef : null,
     selectWorkflowAgentLiveStatus,
   );
-  const provider = useAtomValue(providersIgnoringCheckedAtAtom(threadEnvironmentId), (providers) =>
+  const provider = useAtomValue(providersIgnoringCheckedAtAtom(environmentId), (providers) =>
     modelInstanceId === null
       ? undefined
       : providers.find((candidate) => candidate.instanceId === modelInstanceId),
@@ -1808,7 +1784,6 @@ function WorkflowAgentCard({
     liveWord,
     length,
     beat.attempts > 1 ? nthTry(beat.attempts, m) : null,
-    elsewhere ? gt`on ${{ environment: threadOpen.label ?? threadEnvironmentId }}` : null,
   ]
     .filter((part) => part !== null)
     .join(" · ");
@@ -1833,18 +1808,12 @@ function WorkflowAgentCard({
         name={beat.name}
         sub={sub}
         action={
-          beat.thread === null ? null : threadOpen.open === "unavailable" ? (
-            <span className="text-xs text-muted-foreground">
-              <T>
-                Thread on <Var>{threadEnvironmentId}</Var>
-              </T>
-            </span>
-          ) : (
+          beat.threadId === null ? null : (
             <Button
               size="compact"
               variant={open ? "secondary" : "ghost-muted"}
               aria-pressed={open}
-              onClick={() => beat.thread !== null && onOpenThread(beat.thread)}
+              onClick={() => beat.threadId !== null && onOpenThread(beat.threadId)}
             >
               {under
                 ? gt`Watch live`
@@ -1979,7 +1948,7 @@ function WorkflowQuestionCard({
 }: {
   readonly environmentId: EnvironmentId;
   readonly question: WorkflowQuestion;
-  readonly onOpenThread: (thread: WorkflowThreadTarget) => void;
+  readonly onOpenThread: (threadId: string) => void;
 }) {
   const gt = useGT();
   const view = readWorkflowQuestion(question);
@@ -1996,12 +1965,6 @@ function WorkflowQuestionCard({
   const answer = useAtomCommand(serverEnvironment.answerWorkflowQuestion, {
     label: "workflow answer",
   });
-  const threadEnvironmentId =
-    question.thread?.environmentId == null
-      ? environmentId
-      : EnvironmentId.make(question.thread.environmentId);
-  const reachable =
-    useWorkflowThreadOpen(environmentId, threadEnvironmentId).open !== "unavailable";
   const [reasonFor, setReasonFor] = useState<string | null>(null);
   const choose = async (choice: WorkflowQuestionChoice) => {
     if (busy) return;
@@ -2077,7 +2040,7 @@ function WorkflowQuestionCard({
           </div>
         ))}
       </div>
-      {reason === null || (question.thread !== null && reachable) ? (
+      {reason === null || question.threadId !== null ? (
         <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
           {reason === null ? (
             <button
@@ -2089,11 +2052,11 @@ function WorkflowQuestionCard({
               <T>Add a reason</T>
             </button>
           ) : null}
-          {question.thread === null || !reachable ? null : (
+          {question.threadId === null ? null : (
             <button
               type="button"
               className="cursor-pointer hover:text-foreground"
-              onClick={() => question.thread !== null && onOpenThread(question.thread)}
+              onClick={() => question.threadId !== null && onOpenThread(question.threadId)}
             >
               <T>Ask the agent first</T>
             </button>

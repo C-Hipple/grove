@@ -24,8 +24,6 @@ import {
   type InterruptThreadTurnInput,
   type UpdateThreadMetadataInput,
   archiveThread,
-  closeGuestShare,
-  resolveGuestMessage,
   cancelQueuedRun,
   createThread,
   deleteThread,
@@ -196,22 +194,6 @@ export function createThreadEnvironmentAtoms<R, E>(
     return { requestId, sequence: result.sequence };
   });
 
-  // Counts the commands that move or remove a thread's row. A list that holds its rows while
-  // environments synchronize (`stepSteadyShells`) shows the user's own change at once.
-  const rowActionsAtom = Atom.family((_environmentId: EnvironmentId) =>
-    Atom.make(0).pipe(Atom.keepAlive),
-  );
-  const rowAction = <W extends { readonly environmentId: EnvironmentId }, A, E>(
-    command: AtomCommand<W, A, E>,
-  ): AtomCommand<W, A, E> => ({
-    label: command.label,
-    run: (registry, target) =>
-      Effect.suspend(() => {
-        registry.update(rowActionsAtom(target.environmentId), (count) => count + 1);
-        return command.run(registry, target);
-      }),
-  });
-
   // The environment's time of the last sign-in to a server in a thread, until the app reloads.
   const mcpSignedInAtFamily = Atom.family((_key: string) =>
     Atom.make<number | null>(null).pipe(Atom.keepAlive),
@@ -243,13 +225,11 @@ export function createThreadEnvironmentAtoms<R, E>(
     input: { readonly threadId: ThreadId; readonly server: string; readonly noticeAt: number },
   ) =>
     mcpNoticeSignedInFamily(JSON.stringify([mcpSignInKey(environmentId, input), input.noticeAt]));
-  const sent = {
+  const commands = {
     armTitleRegeneration: threadCommand("regenerate-title", armTitleRegeneration),
 
     create: threadCommand("create", createThread),
     delete: threadCommand("delete", deleteThread),
-    closeGuestShare: threadCommand("close-guest-share", closeGuestShare),
-    resolveGuestMessage: threadCommand("resolve-guest-message", resolveGuestMessage),
     archive: threadCommand("archive", archiveThread),
     unarchive: threadCommand("unarchive", unarchiveThread),
     settle: threadCommand("settle", settleThread),
@@ -345,18 +325,6 @@ export function createThreadEnvironmentAtoms<R, E>(
         }),
     }),
   };
-  const commands = {
-    ...sent,
-    delete: rowAction(sent.delete),
-    archive: rowAction(sent.archive),
-    unarchive: rowAction(sent.unarchive),
-    settle: rowAction(sent.settle),
-    unsettle: rowAction(sent.unsettle),
-    snooze: rowAction(sent.snooze),
-    unsnooze: rowAction(sent.unsnooze),
-    pin: rowAction(sent.pin),
-    unpin: rowAction(sent.unpin),
-  };
   const optimistic = createOptimisticThreadLifecycle(runtime, snapshotAtom);
   const disconnectedAtom = Atom.family((environmentId: EnvironmentId) =>
     Atom.make((get) => {
@@ -398,7 +366,6 @@ export function createThreadEnvironmentAtoms<R, E>(
   return {
     ...commands,
     regenerateTitle,
-    rowActionsAtom,
     mcpSignedInAtom,
     snapshotAtom: optimistic.snapshotAtom,
     pendingThreadIdsAtom: optimistic.pendingThreadIdsAtom,

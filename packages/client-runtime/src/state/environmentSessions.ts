@@ -20,11 +20,9 @@ import * as Stream from "effect/Stream";
 import * as SubscriptionRef from "effect/SubscriptionRef";
 import { HttpClient } from "effect/http";
 
-import * as RemoteEnvironmentAuthorization from "../authorization/service.ts";
 import type { PreparedConnection, SupervisorConnectionState } from "../connection/model.ts";
 import * as EnvironmentSupervisor from "../connection/supervisor.ts";
 import { safeErrorLogAttributes } from "../errors/safeLog.ts";
-import * as ManagedRelay from "../relay/managedRelay.ts";
 import { scopeRequiredError } from "../rpc/client.ts";
 import type { RemoteEnvironmentRequestError } from "../rpc/http.ts";
 import type { RpcSession } from "../rpc/session.ts";
@@ -42,26 +40,16 @@ const MAX_SESSION_STATE_TIMEOUT_MS = 60_000;
 
 export const fetchEnvironmentSessionState = Effect.fn(
   "clientRuntime.state.fetchEnvironmentSessionState",
-)(function* (input: {
-  readonly prepared: PreparedConnection;
-  readonly signer: Option.Option<ManagedRelay.ManagedRelayDpopSigner["Service"]>;
-  readonly remoteAuthorization?: Option.Option<
-    RemoteEnvironmentAuthorization.RemoteEnvironmentAuthorization["Service"]
-  >;
-  readonly timeoutMs?: number;
-}) {
+)(function* (input: { readonly prepared: PreparedConnection; readonly timeoutMs?: number }) {
   const request = (
     timeoutMs: number,
   ): Effect.Effect<AuthSessionState, RemoteEnvironmentRequestError, HttpClient.HttpClient> =>
     executeAuthenticatedEnvironmentHttpRequest({
       ...input,
       group: "auth",
-      method: "GET",
       url: (urls) => urls.session(),
       timeoutMs,
       request: ({ client, headers }) => client.session({ headers }),
-      // This endpoint returns 200 with authenticated:false for expired credentials.
-      isUnauthorizedResponse: (response) => !response.authenticated,
     }).pipe(
       // A timeout says nothing about grants; failing would show a busy host as read-only.
       Effect.catchTags({
@@ -74,38 +62,22 @@ export const fetchEnvironmentSessionState = Effect.fn(
   return yield* request(input.timeoutMs ?? DEFAULT_SESSION_STATE_TIMEOUT_MS);
 });
 
-interface SessionStateServices {
-  readonly signer: Option.Option<ManagedRelay.ManagedRelayDpopSigner["Service"]>;
-  readonly remoteAuthorization: Option.Option<
-    RemoteEnvironmentAuthorization.RemoteEnvironmentAuthorization["Service"]
-  >;
-  readonly httpClient: Option.Option<HttpClient.HttpClient>;
-}
-
-const sessionStateServices: Effect.Effect<SessionStateServices> = Effect.all({
-  signer: Effect.serviceOption(ManagedRelay.ManagedRelayDpopSigner),
-  remoteAuthorization: Effect.serviceOption(
-    RemoteEnvironmentAuthorization.RemoteEnvironmentAuthorization,
-  ),
-  httpClient: Effect.serviceOption(HttpClient.HttpClient),
-});
-
 // Delegates straight to the traced `fetchEnvironmentSessionState` operation.
 const fetchSessionStateWith = Effect.fnUntraced(function* (
   prepared: PreparedConnection,
-  services: SessionStateServices,
+  httpClient: Option.Option<HttpClient.HttpClient>,
 ) {
-  if (Option.isNone(services.httpClient)) return yield* new SessionHttpClientUnavailable();
-  return yield* fetchEnvironmentSessionState({
-    prepared,
-    signer: services.signer,
-    remoteAuthorization: services.remoteAuthorization,
-  }).pipe(Effect.provideService(HttpClient.HttpClient, services.httpClient.value));
+  if (Option.isNone(httpClient)) return yield* new SessionHttpClientUnavailable();
+  return yield* fetchEnvironmentSessionState({ prepared }).pipe(
+    Effect.provideService(HttpClient.HttpClient, httpClient.value),
+  );
 });
 
-/** The host's session state over the platform's optional signer, authorization and HTTP client. */
+/** The host's session state over the platform's optional HTTP client. */
 export const loadEnvironmentSessionState = (prepared: PreparedConnection) =>
-  Effect.flatMap(sessionStateServices, (services) => fetchSessionStateWith(prepared, services));
+  Effect.flatMap(Effect.serviceOption(HttpClient.HttpClient), (httpClient) =>
+    fetchSessionStateWith(prepared, httpClient),
+  );
 
 function initialConfigOption<E>(
   initialConfig: Effect.Effect<ServerConfig, E>,
@@ -236,9 +208,7 @@ const sameHttpAuthorization = (
 ): boolean => {
   if (left === right) return true;
   if (left === null || right === null) return false;
-  if (left._tag === "Bearer" && right._tag === "Bearer") return left.token === right.token;
-  if (left._tag === "Dpop" && right._tag === "Dpop") return left.accessToken === right.accessToken;
-  return false;
+  return left.token === right.token;
 };
 
 interface CachedSessionState {
@@ -258,7 +228,7 @@ interface SessionEntry {
 }
 
 const make = Effect.gen(function* () {
-  const services = yield* sessionStateServices;
+  const httpClient = yield* Effect.serviceOption(HttpClient.HttpClient);
   // Covered by the enclosing `EnvironmentSessions.sync` span; per-stream spans add noise on every env.
   const follow = Effect.fnUntraced(function* <A, R>(
     stream: Stream.Stream<A, never, R>,
@@ -382,7 +352,7 @@ const make = Effect.gen(function* () {
               ) {
                 return Option.some(cached.state);
               }
-              const state = yield* fetchSessionStateWith(prepared, services);
+              const state = yield* fetchSessionStateWith(prepared, httpClient);
               const afterPrepared = yield* SubscriptionRef.get(entry.prepared);
               const afterSession = yield* SubscriptionRef.get(entry.session);
               const stillMatches =

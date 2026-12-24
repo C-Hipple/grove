@@ -70,7 +70,7 @@ function environment(
     environmentId: EnvironmentId.make(id),
     label: id,
     connection: {
-      phase: options.connected === false ? ("offline" as const) : ("connected" as const),
+      phase: options.connected === false ? ("reconnecting" as const) : ("connected" as const),
     },
     serverConfig:
       options.loaded === false

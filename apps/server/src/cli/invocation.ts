@@ -13,7 +13,7 @@ import {
   findPosixLauncher,
   readPosixLauncherTarget,
   resolveLauncherPath,
-} from "../cloud/pinnedRuntime.ts";
+} from "../service/pinnedRuntime.ts";
 
 const PINNED_RUNTIME_ENTRY = /^(.*)\/runtime\/versions\/[^/]+\/t3$/;
 
@@ -86,12 +86,12 @@ export const resolveServerInstallation = Effect.gen(function* () {
           launchedAs,
           versionsDir: path.join(runtime[1] || "/", "runtime/versions"),
         });
-    // None for a runtime started directly, as SSH launches do, or through a copy.
+    // None for a runtime started directly or through a copy.
     if (launcher === undefined) return null;
     const target = Option.isSome(link)
       ? path.resolve(path.dirname(launcher), link.value)
       : yield* readPosixLauncherTarget(launcher);
-    // Keep the home as the launcher spells it; `t3 update` only repoints launchers into that spelling.
+    // Keep the home as the launcher spells it; a server update only repoints launchers into that spelling.
     const linked = target === undefined ? null : PINNED_RUNTIME_ENTRY.exec(target);
     if (!linked || (yield* fs.realPath(linked[1] || "/")) !== (runtime[1] || "/")) return null;
     return {
@@ -230,15 +230,11 @@ export const resolveHostCliCommand = Effect.fn("invocation.resolveHostCliCommand
 });
 
 /** A hint's command, run against the caller's `--base-dir` when one was given. */
-export const resolveHostCliHint = (
-  subcommand: string,
-  baseDir: Option.Option<string>,
-  args: ReadonlyArray<string> = [],
-) =>
-  resolveHostCliCommand(subcommand, [
-    ...Option.match(baseDir, { onNone: () => [], onSome: (dir) => ["--base-dir", dir] }),
-    ...args,
-  ]).pipe(Effect.map(({ command }) => command));
+export const resolveHostCliHint = (subcommand: string, baseDir: Option.Option<string>) =>
+  resolveHostCliCommand(
+    subcommand,
+    Option.match(baseDir, { onNone: () => [], onSome: (dir) => ["--base-dir", dir] }),
+  ).pipe(Effect.map(({ command }) => command));
 
 /**
  * `sudo` resets PATH on most distributions, which drops a user-installed Node

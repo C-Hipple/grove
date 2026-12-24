@@ -3,7 +3,6 @@
 import * as NodeChildProcess from "node:child_process";
 import * as NodeCrypto from "node:crypto";
 import * as NodeFS from "node:fs";
-import * as NodeHttp from "node:http";
 import * as NodeNet from "node:net";
 import * as NodePath from "node:path";
 import * as NodeURL from "node:url";
@@ -217,7 +216,6 @@ export function cli(home, args) {
     ["apps/server/src/bin.ts", ...args, "--base-dir", home],
     {
       cwd: REPO,
-      // The CLI names this environment itself (a link introduces it by label).
       env: { PATH: process.env.PATH, HOME: process.env.HOME, ...identityEnv(home) },
       encoding: "utf8",
     },
@@ -300,57 +298,4 @@ export async function openBrowser({ width = 1440, height = 720, args = [] } = {}
   });
   const page = await context.newPage();
   return { browser, context, page };
-}
-
-/**
- * Writes link rows straight into a stopped server's database, as if `t3 environment link` had
- * made them. The server must have started once (migrations). The map probes each row's URLs
- * live: a row is "reachable" only while something there answers as that environment.
- * Rows: { environmentId, label, urls, access = "full-access", lastError = null }.
- */
-export async function insertPeerLinks(home, rows) {
-  const { DatabaseSync } = await import("node:sqlite");
-  const db = new DatabaseSync(NodePath.join(home, "userdata/statev2.sqlite"));
-  const now = Date.now();
-  const insert = db.prepare(
-    `INSERT OR REPLACE INTO peer_environment_links
-      (environment_id, secret_name, label, urls_json, access, linked_at, expires_at, last_reached_at, last_error, fenced)
-     VALUES (?, ?, ?, ?, ?, ?, ?, NULL, ?, 1)`,
-  );
-  for (const row of rows) {
-    insert.run(
-      row.environmentId,
-      `peer-link:${row.environmentId}`,
-      row.label,
-      JSON.stringify(row.urls),
-      row.access ?? "full-access",
-      new Date(now - 86_400_000).toISOString(),
-      new Date(now + 60 * 86_400_000).toISOString(),
-      row.lastError ?? null,
-    );
-  }
-  db.close();
-}
-
-/**
- * Answers the descriptor probe for machines that only need to look alive: one port per
- * machine, each serving `template` (a real server's descriptor) under that machine's id and
- * label. Returns the URL for each machine, by environment id.
- */
-export async function serveDescriptors(template, machines) {
-  const urls = {};
-  for (const machine of machines) {
-    const body = JSON.stringify({
-      ...template,
-      environmentId: machine.environmentId,
-      label: machine.label,
-    });
-    const server = NodeHttp.createServer((req, res) =>
-      res.writeHead(200, { "content-type": "application/json" }).end(body),
-    );
-    await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
-    children.push({ kill: () => server.close() });
-    urls[machine.environmentId] = `http://127.0.0.1:${server.address().port}`;
-  }
-  return urls;
 }

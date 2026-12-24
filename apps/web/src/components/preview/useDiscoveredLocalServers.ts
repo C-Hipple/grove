@@ -2,7 +2,7 @@ import type { DiscoveredLocalServer } from "@t3tools/contracts";
 import { isLoopbackHost } from "@t3tools/shared/preview";
 
 import type { EnvironmentId } from "@t3tools/contracts";
-import { resolveDiscoveredServerUrl } from "~/browser/browserTargetResolver";
+import { resolveLocalServerUrl } from "~/browser/localServerUrl";
 import { useDiscoveredPortsState } from "~/portDiscoveryState";
 
 export interface PreviewableServer extends DiscoveredLocalServer {
@@ -24,7 +24,7 @@ export function useDiscoveredLocalServers(
   return mergeServers({
     scanner: scannerState.servers.map((server) => ({
       ...server,
-      url: resolveDiscoveredServerUrl(input.environmentId, server.url),
+      url: resolveLocalServerUrl(server.url),
       requestedUrl: server.url,
     })),
     configuredUrls: input.configuredUrls ?? [],

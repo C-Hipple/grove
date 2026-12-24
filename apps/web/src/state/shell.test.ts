@@ -9,7 +9,7 @@ import { EMPTY_SHELL_STATE, type EnvironmentShellState } from "@t3tools/client-r
 import { EnvironmentId } from "@t3tools/contracts";
 import * as Option from "effect/Option";
 import { AsyncResult, Atom, AtomRegistry } from "effect/reactivity";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 
 import { environmentCatalog } from "../connection/catalog";
 import {
@@ -58,8 +58,9 @@ function catalogState(environmentIds: readonly EnvironmentId[]): EnvironmentCata
                   environmentId,
                   connectionId: environmentId,
                   label: environmentId,
+                  httpBaseUrl: `https://${environmentId}.example.test`,
+                  wsBaseUrl: `wss://${environmentId}.example.test`,
                 }),
-          profile: Option.none(),
           enabled: true,
         },
       ]),
@@ -67,7 +68,7 @@ function catalogState(environmentIds: readonly EnvironmentId[]): EnvironmentCata
   };
 }
 
-function makeHarness(requiresPrimaryEnvironment = true) {
+function makeHarness() {
   const catalog = Atom.make<EnvironmentCatalogState>({ isReady: false, entries: new Map() });
   const shells = Atom.family((_environmentId: EnvironmentId) =>
     Atom.make<EnvironmentShellState>(shellState("empty")),
@@ -75,7 +76,6 @@ function makeHarness(requiresPrimaryEnvironment = true) {
   const ready = createAllEnvironmentProjectSnapshotsReadyAtom({
     catalogValueAtom: catalog,
     shellStateValueAtom: shells,
-    requiresPrimaryEnvironment,
   });
   const registry = AtomRegistry.make();
   return { catalog, shells, ready, registry };
@@ -91,15 +91,6 @@ describe("project snapshot readiness", () => {
     registry.set(catalog, catalogState([LOCAL, REMOTE]));
     expect(registry.get(ready)).toBe(false);
     registry.set(shells(LOCAL), shellState("live"));
-    expect(registry.get(ready)).toBe(true);
-    registry.dispose();
-  });
-
-  it("allows a hosted client to load projects without a primary environment", () => {
-    const { catalog, shells, ready, registry } = makeHarness(false);
-    registry.set(catalog, catalogState([REMOTE]));
-    expect(registry.get(ready)).toBe(false);
-    registry.set(shells(REMOTE), shellState("live"));
     expect(registry.get(ready)).toBe(true);
     registry.dispose();
   });
@@ -171,18 +162,9 @@ describe("all environment shells bootstrapped", () => {
       ]),
     ).toBe(false);
     expect(
-      bootstrapped(catalogState([LOCAL, REMOTE]), { [REMOTE]: connectionState("offline") }, [
+      bootstrapped(catalogState([LOCAL, REMOTE]), { [REMOTE]: connectionState("blocked") }, [
         LOCAL,
       ]),
     ).toBe(true);
-  });
-
-  it("settles with no environments when no primary is expected", () => {
-    vi.stubGlobal("window", { desktopBridge: { getLocalEnvironmentEnabled: () => false } });
-    try {
-      expect(bootstrapped(catalogState([]))).toBe(true);
-    } finally {
-      vi.unstubAllGlobals();
-    }
   });
 });

@@ -12,7 +12,6 @@ import {
 } from "../composerDraftStore";
 
 const mocks = vi.hoisted(() => ({
-  checkHttpOrigin: Symbol("check-http-origin"),
   connectionStateAtom: vi.fn(),
   createAssetUrl: vi.fn(),
   createUploadUrl: Symbol("create-upload-url"),
@@ -55,7 +54,6 @@ vi.mock("../rpc/atomRegistry", async () => {
 vi.mock("../connection/catalog", () => ({
   environmentCatalog: {
     stateAtom: mocks.connectionStateAtom,
-    checkHttpOrigin: mocks.checkHttpOrigin,
   },
 }));
 
@@ -521,48 +519,27 @@ describe("attachmentUploadQueue", () => {
     await awaitAttachmentUploads([images[3]!.id]);
   });
 
-  it("checks the HTTP origin on transport error and auto-retries after route failover, not on HTTP status rejection", async () => {
+  it("retries an upload that failed in transport once the environment reconnects", async () => {
     const image = makeImage("image-stale-dns");
-    const statusImage = makeImage("image-http-500");
-
-    startAttachmentUpload({ environmentId: firstEnvironment, image: statusImage });
-    await Promise.resolve();
-    const statusSettled = awaitAttachmentUploads([statusImage.id]);
-    TestXmlHttpRequest.requests[0]!.complete(500);
-    await statusSettled;
-    expect(mocks.runAtomCommand).not.toHaveBeenCalledWith(
-      expect.anything(),
-      mocks.checkHttpOrigin,
-      expect.anything(),
-      expect.anything(),
-    );
-    releaseAttachmentUpload(statusImage.id);
 
     startAttachmentUpload({ environmentId: firstEnvironment, image });
     await Promise.resolve();
     const failedSettled = awaitAttachmentUploads([image.id]);
-    TestXmlHttpRequest.requests[1]!.fail();
+    TestXmlHttpRequest.requests[0]!.fail();
     await failedSettled;
 
     expect(readAttachmentUpload(image.id)).toMatchObject({
       status: "failed",
       environmentId: firstEnvironment,
     });
-    expect(mocks.runAtomCommand).toHaveBeenCalledWith(
-      expect.anything(),
-      mocks.checkHttpOrigin,
-      firstEnvironment,
-      { reportFailure: false, reportDefect: false },
-    );
-
-    // Simulates supervisor switching to a working route (connected -> connecting -> connected).
+    // The server came back on another address (connected -> connecting -> connected).
     mocks.readPreparedConnection.mockReturnValue({ httpBaseUrl: "https://renamed.test/" });
     setConnected(firstEnvironment, false);
     setConnected(firstEnvironment, true);
-    await vi.waitFor(() => expect(TestXmlHttpRequest.requests).toHaveLength(3));
-    expect(TestXmlHttpRequest.requests[2]!.url).toContain("https://renamed.test/");
+    await vi.waitFor(() => expect(TestXmlHttpRequest.requests).toHaveLength(2));
+    expect(TestXmlHttpRequest.requests[1]!.url).toContain("https://renamed.test/");
     const retriedSettled = awaitAttachmentUploads([image.id]);
-    TestXmlHttpRequest.requests[2]!.complete();
+    TestXmlHttpRequest.requests[1]!.complete();
     await retriedSettled;
     expect(readAttachmentUpload(image.id)).toMatchObject({
       status: "ready",

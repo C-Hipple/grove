@@ -37,7 +37,7 @@ export interface ThreadOpenLedger {
   /** Clears the active-thread dedupe lock when leaving a thread so returning persists a new open. */
   readonly release: (environmentId: EnvironmentId, threadId: string) => void;
   /**
-   * What the web and mobile palettes rank a thread shell by. Pass the environment label only
+   * What the palette ranks a thread shell by. Pass the environment label only
    * when there are two or more environments.
    */
   readonly subject: (
@@ -119,13 +119,12 @@ export function makeThreadOpenLedger(): ThreadOpenLedger {
 }
 
 /**
- * The ledger apps/web and mobile record opens in. Their palettes and client-runtime's thread lists
- * rank by its subjects; web-effect provides its own through `ThreadOpens`.
+ * The ledger apps/web records opens in. Its palette and client-runtime's thread lists rank by its
+ * subjects; web-effect provides its own through `ThreadOpens`.
  */
 export const appThreadOpens = makeThreadOpenLedger();
 export const threadSearchSubject = appThreadOpens.subject;
 export const threadSearchRecency = appThreadOpens.recency;
-export const claimThreadOpen = appThreadOpens.claim;
 
 /** The client's open ledger, for clients that read client-runtime without atoms. */
 export class ThreadOpens extends Context.Service<ThreadOpens, ThreadOpenLedger>()(
@@ -180,21 +179,13 @@ export function threadTitleMatchesQuery(title: string, query: string): boolean {
 
 /**
  * Filters a thread list to top-level searchable conversations: excludes archived
- * threads, subagents, remote delegates (`delegatedFrom`), side chats, workflow
- * steps, and departed handoff copies.
+ * threads, subagents, side chats and workflow steps.
  */
 export function filterSearchableThreads<
-  T extends Pick<EnvironmentThreadShell, "archivedAt" | "lineage"> & {
-    readonly delegatedFrom?: EnvironmentThreadShell["delegatedFrom"] | undefined;
-    readonly handoff?: EnvironmentThreadShell["handoff"] | undefined;
-  },
+  T extends Pick<EnvironmentThreadShell, "archivedAt" | "lineage">,
 >(threads: ReadonlyArray<T>): T[] {
   return threads.filter(
-    (thread) =>
-      thread.archivedAt === null &&
-      thread.handoff?.state !== "departed" &&
-      thread.delegatedFrom == null &&
-      isListedThreadLineage(thread.lineage),
+    (thread) => thread.archivedAt === null && isListedThreadLineage(thread.lineage),
   );
 }
 

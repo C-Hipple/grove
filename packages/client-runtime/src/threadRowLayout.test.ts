@@ -2,7 +2,6 @@ import { describe, expect, it } from "vite-plus/test";
 
 import {
   insertSidebarRowSpacer,
-  MOBILE_DEFAULT_STORED_LAYOUT,
   moveSidebarRowToken,
   newestAgentSidebarRowLayout,
   resolveSidebarRowLayout,
@@ -10,7 +9,6 @@ import {
   setSidebarRowTokenForm,
   SIDEBAR_ROW_ITEMS,
   storedSidebarRowLayout,
-  withoutSidebarRowItem,
   type SidebarRowLayout,
 } from "./threadRowLayout.ts";
 
@@ -49,15 +47,12 @@ function random(seed: number) {
   };
 }
 
-describe.each([
-  { name: "web", defaults: undefined },
-  { name: "mobile", defaults: MOBILE_DEFAULT_STORED_LAYOUT },
-])("$name layout edits", ({ defaults }) => {
+describe("layout edits", () => {
   it("keep every item once, the title visible, and survive a save after any edit sequence", () => {
     const next = random(42);
     const pick = <T>(values: ReadonlyArray<T>) => values[Math.floor(next() * values.length)]!;
     for (let run = 0; run < 60; run++) {
-      let layout: SidebarRowLayout = resolveSidebarRowLayout({}, defaults);
+      let layout: SidebarRowLayout = resolveSidebarRowLayout({});
       for (let step = 0; step < 20; step++) {
         const keys = LINES.flatMap((line) => layout[line].map((token) => token.key));
         const index = pick([0, 1, 3, Number.POSITIVE_INFINITY]);
@@ -74,7 +69,6 @@ describe.each([
             );
           },
           () => insertSidebarRowSpacer(layout, pick(VISIBLE_LINES), index).layout,
-          () => withoutSidebarRowItem(layout, pick(SIDEBAR_ROW_ITEMS).id),
         ])();
         const tokens = LINES.flatMap((line) => layout[line]);
         const keysAfter = tokens.map((token) => token.key);
@@ -84,11 +78,9 @@ describe.each([
         );
         expect(ids(layout.hidden)).not.toContain("title");
         expect(ids(layout.hidden)).not.toContain("spacer");
-        const saved = storedSidebarRowLayout(layout, defaults);
-        const reloaded = resolveSidebarRowLayout(saved, defaults);
-        expect(storedSidebarRowLayout(reloaded, defaults), `run ${run} step ${step}`).toEqual(
-          saved,
-        );
+        const saved = storedSidebarRowLayout(layout);
+        const reloaded = resolveSidebarRowLayout(saved);
+        expect(storedSidebarRowLayout(reloaded), `run ${run} step ${step}`).toEqual(saved);
       }
     }
   });
