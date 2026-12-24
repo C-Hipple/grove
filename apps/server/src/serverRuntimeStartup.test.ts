@@ -38,12 +38,10 @@ import * as ServerSecretStore from "./auth/ServerSecretStore.ts";
 import * as BackgroundPolicy from "./background/BackgroundPolicy.ts";
 import * as HostPowerMonitor from "./background/HostPowerMonitor.ts";
 import * as CheckpointStore from "./checkpointing/CheckpointStore.ts";
-import * as EnvironmentKeys from "./cloud/environmentKeys.ts";
-import * as ServiceLauncherClient from "./cloud/serviceLauncherClient.ts";
-import { SERVICE_LAUNCHER_PROTOCOL } from "./cloud/serviceProtocol.ts";
+import * as ServiceLauncherClient from "./service/serviceLauncherClient.ts";
+import { SERVICE_LAUNCHER_PROTOCOL } from "./service/serviceProtocol.ts";
 import * as ServerConfig from "./config.ts";
 import * as DeviceService from "./device/DeviceService.ts";
-import * as DirectEndpoints from "./environment/DirectEndpoints.ts";
 import * as ServerEnvironment from "./environment/ServerEnvironment.ts";
 import * as GitWorkflowService from "./git/GitWorkflowService.ts";
 import * as Keybindings from "./keybindings.ts";
@@ -70,7 +68,6 @@ import * as RepositoryIdentityResolver from "./project/RepositoryIdentityResolve
 import * as WorktreeSetupTracker from "./project/WorktreeSetupTracker.ts";
 import * as ProviderInstallationGate from "./provider/ProviderInstallationGate.ts";
 import * as ProviderInstanceRegistry from "./provider/ProviderInstanceRegistry.ts";
-import * as AgentAwarenessRelay from "./relay/AgentAwarenessRelay.ts";
 import { ServerActivation } from "./serverActivation.ts";
 import * as ServerLifecycleEvents from "./serverLifecycleEvents.ts";
 import * as ServerRuntimeStartup from "./serverRuntimeStartup.ts";
@@ -375,20 +372,6 @@ const layerStartupDependencies = (options: {
       Layer.provide(layerCoreBase),
     ),
     Layer.effect(DeviceService.DeviceService, DeviceService.makeWithHosts(new Map())).pipe(
-      Layer.provide(layerCoreBase),
-    ),
-    Layer.succeed(
-      DirectEndpoints.DirectEndpoints,
-      DirectEndpoints.DirectEndpoints.of({
-        resolve: () => Effect.succeed([]),
-        resolveAvailable: () => Effect.succeed([]),
-      }),
-    ),
-    AgentAwarenessRelay.layer.pipe(
-      Layer.provide(EnvironmentKeys.layer),
-      Layer.provide(layerProjectService),
-      Layer.provide(layerServerEnvironment),
-      Layer.provide(layerAuth),
       Layer.provide(layerCoreBase),
     ),
     Layer.succeed(

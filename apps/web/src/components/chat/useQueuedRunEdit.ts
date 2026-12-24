@@ -65,7 +65,6 @@ import type { ComposerSubmissionIntent } from "../../composer-logic";
 import type { ReviewCommentContext } from "../../reviewCommentContext";
 import { appAtomRegistry } from "../../rpc/atomRegistry";
 import { environmentServerConfigsAtom } from "../../state/server";
-import { readPreparedConnection } from "../../state/session";
 import {
   environmentThreadDetails,
   environmentThreadShells,
@@ -147,10 +146,7 @@ async function submitQueuedRunEdit(input: {
           environmentId,
           attachmentUploadsCapabilityKnown: config !== null,
           supportsAttachmentUploads: config !== null,
-          maxFileAttachmentBytes: environmentFileAttachmentBytes(
-            config,
-            readPreparedConnection(environmentId),
-          ),
+          maxFileAttachmentBytes: environmentFileAttachmentBytes(config),
         },
         m,
       );

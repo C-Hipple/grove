@@ -108,12 +108,6 @@ it("stamps authoritative provenance on commands that create threads or messages"
     interactionMode: "default",
     branch: null,
     worktreePath: null,
-    linkOrigin: { sessionId: "forged", label: "Somewhere else" },
-    delegatedFrom: {
-      environmentId: EnvironmentId.make("environment:elsewhere"),
-      threadId: ThreadId.make("thread:elsewhere"),
-      title: "Somewhere else",
-    },
     initialMessage: {
       messageId: MessageId.make("message:thread-management:forged"),
       text: "Forged",
@@ -132,8 +126,6 @@ it("stamps authoritative provenance on commands that create threads or messages"
     creationSource: "web",
   });
   expect(stamped).toMatchObject({ createdBy: "user", creationSource: "web" });
-  expect(stamped).not.toHaveProperty("linkOrigin");
-  expect(stamped).not.toHaveProperty("delegatedFrom");
   expect(stamped).not.toHaveProperty("initialMessage");
   expect(stamped).not.toHaveProperty("workflowRun");
 });

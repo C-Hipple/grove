@@ -35,7 +35,6 @@ import * as OpenRouterSignIn from "./OpenRouterSignIn.ts";
 import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
 import * as LocalSpeechSynthesis from "./LocalSpeechSynthesis.ts";
 import * as SpeechService from "./SpeechService.ts";
-import * as MathSpeech from "./MathSpeech.ts";
 import * as SpeechSynthesisStreams from "./synthesisStreams.ts";
 
 const parseAudio = Option.liftThrowable(decodeSpeechPcmRequestRaw);
@@ -148,7 +147,6 @@ export const speechHttpApiLayer = HttpApiBuilder.group(
       return wordTimingModel ? { ...catalog, wordTimingModel } : catalog;
     });
     const synthesisStreams = yield* SpeechSynthesisStreams.SpeechSynthesisStreams;
-    const mathSpeech = yield* MathSpeech.MathSpeech;
     const mapInstallError = <A, R>(
       effect: Effect.Effect<A, LocalSpeechSynthesis.LocalSynthesisInstallError, R>,
     ) =>
@@ -219,15 +217,6 @@ export const speechHttpApiLayer = HttpApiBuilder.group(
             args.payload.after,
             args.payload.levelsAfter,
           );
-        }),
-      )
-      .handle(
-        "speakMath",
-        Effect.fn("environment.voice.speakMath")(function* (args) {
-          yield* guard(args.endpoint.identifier);
-          return {
-            words: yield* mathSpeech.speak(args.payload.formulas, args.payload.language),
-          };
         }),
       )
       .handle(

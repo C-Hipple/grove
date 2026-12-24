@@ -169,13 +169,9 @@ describe("browser API CORS", () => {
         new Request("https://backend.example/api/environment", {
           method: "OPTIONS",
           headers: {
-            origin: "https://app.t3.codes",
+            origin: "t3code://app",
             "access-control-request-method": "GET",
-            "access-control-request-headers": [
-              ORCHESTRATION_PROTOCOL_HEADER,
-              "authorization",
-              "dpop",
-            ].join(", "),
+            "access-control-request-headers": `${ORCHESTRATION_PROTOCOL_HEADER}, authorization`,
           },
         }),
       );
@@ -190,14 +186,13 @@ describe("browser API CORS", () => {
       expect(allowedHeaders.has(ORCHESTRATION_PROTOCOL_HEADER)).toBe(true);
       expect(allowedHeaders.has("authorization")).toBe(true);
       expect(allowedHeaders.has("content-encoding")).toBe(true);
-      expect(allowedHeaders.has("dpop")).toBe(true);
       expect(allowedHeaders.has("if-none-match")).toBe(true);
       expect(allowedHeaders.has("if-modified-since")).toBe(true);
 
       const getResponse = await handler(
         new Request("https://backend.example/api/environment", {
           method: "GET",
-          headers: { origin: "https://app.t3.codes" },
+          headers: { origin: "t3code://app" },
         }),
       );
       expect(getResponse.headers.get("access-control-expose-headers")?.toLowerCase()).toContain(

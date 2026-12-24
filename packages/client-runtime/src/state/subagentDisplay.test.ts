@@ -1,10 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import {
-  subagentCardDetail,
-  subagentCardPreview,
-  subagentDetailPreview,
-} from "./subagentDisplay.js";
+import { subagentCardDetail, subagentDetailPreview } from "./subagentDisplay.js";
 
 describe("subagentDetailPreview", () => {
   it("prefers progress for live work and results for settled work", () => {
@@ -29,15 +25,12 @@ describe("subagentDetailPreview", () => {
   });
 });
 
-describe("subagent card text", () => {
+describe("subagentCardDetail", () => {
   it("drops Markdown syntax and keeps the words", () => {
     const result =
       "Summary.\n\n## Follow-up\n**Result:** fixed *all* of `snake_case`\n- see [docs](https://a.dev)";
-    const text = "Summary. Follow-up Result: fixed all of snake_case see docs";
-    expect(subagentCardDetail(result)).toBe(text);
-    expect(subagentCardPreview({ status: "completed", result })).toBe(text);
-    expect(subagentCardPreview({ status: "running", progress: "_Reading_ files" })).toBe(
-      "Reading files",
+    expect(subagentCardDetail(result)).toBe(
+      "Summary. Follow-up Result: fixed all of snake_case see docs",
     );
   });
 
@@ -49,7 +42,6 @@ describe("subagent card text", () => {
       "Renamed my_var_name in __init__.py and _private_ones",
     ]) {
       expect(subagentCardDetail(literal)).toBe(literal);
-      expect(subagentCardPreview({ status: "completed", result: literal })).toBe(literal);
     }
     expect(subagentCardDetail("**Added** `__init__.py` under `src/**/*.ts`")).toBe(
       "Added __init__.py under src/**/*.ts",
@@ -57,8 +49,6 @@ describe("subagent card text", () => {
   });
 
   it("hides the placeholder a child task ends with", () => {
-    const result = "Child task ended with status completed";
-    expect(subagentCardDetail(result)).toBeNull();
-    expect(subagentCardPreview({ status: "completed", result })).toBeNull();
+    expect(subagentCardDetail("Child task ended with status completed")).toBeNull();
   });
 });

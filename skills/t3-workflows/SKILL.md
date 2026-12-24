@@ -110,15 +110,18 @@ workflow(
   {
     version: 1,
     payload: Issue,
-    onEnd: (issue, end) => exec("machines.sh", ["delete", `fix-${end.id}`]),
+    onEnd: (issue, end) => exec("databases.sh", ["delete", `fix-${end.id}`]),
   },
   Effect.fn(function* (issue, run) {
-    const environment = yield* step(
-      "machine",
+    const databaseUrl = yield* step(
+      "database",
       { returns: Schema.String },
-      exec("machines.sh", ["create-and-link", `fix-${run.id}`]),
+      exec("databases.sh", ["create", `fix-${run.id}`]),
     );
-    yield* agent("fix", { environment, project: "/home/user/app", brief: issue.title });
+    yield* agent("fix", {
+      project: "/home/user/app",
+      brief: `${issue.title}\n\nTest against ${databaseUrl}.`,
+    });
   }),
 );
 ```
@@ -165,14 +168,13 @@ Call these directly in the workflow body with `yield*`. Every named primitive st
 | `runtimeMode`     | New thread | `"full-access" \| "auto" \| "auto-accept-edits" \| "approval-required"` (waits on thread approvals). Project default if omitted.                    |
 | `interactionMode` | New thread | `"default" \| "plan"`.                                                                                                                              |
 | `title`           | New thread | Thread title. Defaults to `<workflow>: <step>`.                                                                                                     |
-| `environment`     | New thread | Linked environment id (`t3 environment list`). Folder paths not yet registered there are registered automatically.                                  |
-| `issue`           | Local only | `Issue` or `{ project, url }`. Links the thread to that issue (not applied in linked environments).                                                 |
+| `issue`           | New thread | `Issue` or `{ project, url }`. Links the thread to that issue.                                                                                      |
 | `timeout`         | All        | Time limit for each attempt (e.g. `"2 hours"`); an automatic retry or a resume starts a new one. Past it, the turn is stopped and the step fails.   |
 | `quiet`           | All        | Idle grace period (e.g. `"45 minutes"`) for agents that wait across turns before submitting `returns`.                                              |
 
 - **Worktrees:** Use a `worktree` workspace whenever two agents can edit the same repo at once (concurrent runs or parallel `agent` calls).
 - **Waiting across turns (`quiet`):** If an agent watches PR checks or background work and ends its turn while waiting to be woken, set `quiet: "45 minutes"` and tell it in `brief` to end waiting turns without submitting. The step prompts for the result only after the thread has been idle for `quiet`. Without `quiet`, it prompts as soon as a turn ends without output. Always set a `timeout` alongside `quiet`.
-- **Retries and pauses:** If a turn dies (crashes or is cut off), `agent` automatically tries once more (on a fresh thread, or the same thread if continuing `thread`). An agent that finishes its turn without valid `returns` is asked to correct it twice in the same thread, and then gives up without starting the job again. A timeout or manual stop does not auto-retry. A run paused by an agent that ran and gave up or timed out waits for a person—`resumeAfter` does not auto-resume it (`t3 workflow resume` starts a fresh attempt). An agent that could not be started at all (no project at that folder, linked environment unreachable) pauses like a failed `step` and resumes on its own; `agent.try` returns that failure as data instead.
+- **Retries and pauses:** If a turn dies (crashes or is cut off), `agent` automatically tries once more (on a fresh thread, or the same thread if continuing `thread`). An agent that finishes its turn without valid `returns` is asked to correct it twice in the same thread, and then gives up without starting the job again. A timeout or manual stop does not auto-retry. A run paused by an agent that ran and gave up or timed out waits for a person—`resumeAfter` does not auto-resume it (`t3 workflow resume` starts a fresh attempt). An agent that could not be started at all (no project at that folder) pauses like a failed `step` and resumes on its own; `agent.try` returns that failure as data instead.
 - **Fallback with `agent.try`:**
 
 ```ts
@@ -184,8 +186,6 @@ Effect.fn(function* () {
   if (fix.outcome === "failed") return yield* stop(`no fix: ${fix.reason}`);
 });
 ```
-
-- **Linked environments:** The run stays on this server; only the thread runs remotely, bounded by the link's paired access. For a machine per run, create and link it in a `step` (`t3 auth pairing create --json` on the remote, `t3 environment link <url> --pairing-code <code> --access <access>` here), return its id, and delete it in `onEnd`.
 
 ## Other workflows
 

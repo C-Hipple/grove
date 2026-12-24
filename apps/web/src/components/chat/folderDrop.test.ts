@@ -1,98 +1,46 @@
-import { BearerConnectionTarget, SshConnectionTarget } from "@t3tools/client-runtime/connection";
+import { BearerConnectionTarget } from "@t3tools/client-runtime/connection";
 import { EnvironmentId } from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
 import { canFallbackLocalFileToPath, folderDropTarget } from "./folderDrop";
 
-const environmentId = EnvironmentId.make("saved-local");
-const base = { environmentId, label: "server" };
-const savedServer = (httpBaseUrl: string, connectionId = "saved-1") => ({
-  target: new BearerConnectionTarget({ ...base, connectionId }),
-  httpBaseUrl,
+const environmentId = EnvironmentId.make("local");
+const backend = (connectionId: string) => ({
+  target: new BearerConnectionTarget({
+    environmentId,
+    label: "server",
+    connectionId,
+    httpBaseUrl: "http://127.0.0.1:3774",
+    wsBaseUrl: "ws://127.0.0.1:3774",
+  }),
 });
-const thinClient = {
-  localEnvironmentDisabled: true,
-  environmentId,
-  primaryEnvironmentId: null,
-  isDesktopRenderer: true,
-  primaryRunsInWsl: false,
-};
 
 describe("folderDropTarget", () => {
   it.each([
-    [
-      "the bundled primary",
-      {
-        ...thinClient,
-        localEnvironmentDisabled: false,
-        primaryEnvironmentId: environmentId,
-        connection: null,
-      },
-      "local",
-    ],
-    [
-      "the bundled primary running in WSL",
-      {
-        ...thinClient,
-        localEnvironmentDisabled: false,
-        primaryEnvironmentId: environmentId,
-        primaryRunsInWsl: true,
-        connection: null,
-      },
-      { wslBackendId: "primary" },
-    ],
-    [
-      "a saved loopback server on desktop",
-      { ...thinClient, connection: savedServer("http://127.0.0.1:3773") },
-      "local",
-    ],
-    [
-      "a saved loopback server when an upload would work instead",
-      {
-        ...thinClient,
-        trustSavedLoopback: false,
-        connection: savedServer("http://127.0.0.1:3773"),
-      },
-      "remote",
-    ],
-    [
-      "a saved LAN server",
-      { ...thinClient, connection: savedServer("http://192.168.1.20:3773") },
-      "remote",
-    ],
-    [
-      "a saved loopback server in a browser",
-      { ...thinClient, isDesktopRenderer: false, connection: savedServer("http://localhost:3773") },
-      "remote",
-    ],
+    ["the primary", environmentId, null, false, "local"],
+    ["the primary running in WSL", environmentId, null, true, { wslBackendId: "primary" }],
     [
       "a desktop WSL backend",
-      { ...thinClient, connection: savedServer("http://127.0.0.1:3774", "local:wsl:Ubuntu") },
+      EnvironmentId.make("primary"),
+      backend("local:wsl:Ubuntu"),
+      false,
       { wslBackendId: "wsl:Ubuntu" },
     ],
     [
-      "a saved LAN server matching the host environment id",
-      {
-        ...thinClient,
-        hostEnvironmentId: environmentId,
-        connection: savedServer("http://192.168.1.20:3773"),
-      },
-      "local",
+      "an environment that is not connected",
+      EnvironmentId.make("primary"),
+      null,
+      false,
+      "unavailable",
     ],
-    [
-      "an SSH forward on loopback",
-      {
-        ...thinClient,
-        connection: {
-          target: new SshConnectionTarget({ ...base, connectionId: "ssh-1" }),
-          httpBaseUrl: "http://127.0.0.1:41000",
-        },
-      },
-      "remote",
-    ],
-  ] as const)("targets %s", (_name, input, expected) => {
-    expect(folderDropTarget(input)).toEqual(expected);
-  });
+  ] as const)(
+    "targets %s",
+    (_name, primaryEnvironmentId, connection, primaryRunsInWsl, expected) => {
+      expect(
+        folderDropTarget({ environmentId, primaryEnvironmentId, connection, primaryRunsInWsl }),
+      ).toEqual(expected);
+    },
+  );
 });
 
 describe("canFallbackLocalFileToPath", () => {
@@ -107,7 +55,7 @@ describe("canFallbackLocalFileToPath", () => {
   it.each([
     ["local full-access", allowed, true],
     ["WSL full-access", { ...allowed, target: { wslBackendId: "wsl:Ubuntu" } }, true],
-    ["remote environment", { ...allowed, target: "remote" as const }, false],
+    ["unavailable environment", { ...allowed, target: "unavailable" as const }, false],
     ["auto mode", { ...allowed, runtimeMode: "auto" as const }, false],
     ["supervised mode", { ...allowed, runtimeMode: "approval-required" as const }, false],
     ["auto-accept-edits mode", { ...allowed, runtimeMode: "auto-accept-edits" as const }, false],

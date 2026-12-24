@@ -26,7 +26,7 @@ import * as TestClock from "effect/testing/TestClock";
 import * as McpToolkitSupport from "../../testkit/McpToolkitSupport.ts";
 import * as OrchestratorMcpService from "../mcp/OrchestratorMcpService.ts";
 import type { McpInvocationScope } from "../mcp/McpInvocationContext.ts";
-import { descriptorOf } from "../peer/PeerLinks.testkit.ts";
+import { descriptorOf } from "../environment/ServerEnvironment.testkit.ts";
 import * as SqlitePersistence from "../persistence/Sqlite.ts";
 import * as Scheduler from "../scheduling/Scheduler.ts";
 import * as ServerSettings from "../serverSettings.ts";

@@ -403,12 +403,7 @@ export function WorkflowsPage() {
               shownTab={shownTab}
               onOpenReference={openReference}
               onCloseLinked={() => select({ ...env, ...stay, ...run })}
-              onOpenThread={(runId, thread) =>
-                togglePane(runId, {
-                  thread: thread.threadId,
-                  ...(thread.environmentId === null ? {} : { env: thread.environmentId }),
-                })
-              }
+              onOpenThread={(runId, threadId) => togglePane(runId, { thread: threadId })}
               onOpenDefinitions={() => openDefinitions(null)}
             />
           )}

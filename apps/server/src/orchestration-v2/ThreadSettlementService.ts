@@ -234,8 +234,6 @@ export function isAutoSettlementCandidate(
   }
   if (thread.pinnedAt != null || thread.autoSettleDisabledAt != null) return false;
   if (thread.pendingRuntimeRequest !== null) return false;
-  // A guest is waiting on the owner; settling would hide the Request.
-  if ((thread.pendingGuestMessageCount ?? 0) > 0) return false;
   if (thread.activityRunStatus != null) return false;
   const pendingTasks = thread.pendingBackgroundTasks ?? [];
   if (backgroundWorkHoldsCompletion(pendingTasks)) return false;
@@ -431,8 +429,7 @@ export const make = Effect.gen(function* () {
           if (isSnoozed(thread, nowMs)) return null;
           if (yield* terminals.hasActiveSubprocess({ threadId: thread.id })) return null;
           // The store returns a subagent once its parent is done, or once its own run ended and
-          // the parent holds its result. A task delegated from a linked environment has no parent
-          // here, so it settles once its own work is done. Neither runs its own lookup.
+          // the parent holds its result. It runs no lookup of its own.
           const uuid = yield* random.uuidV4();
           yield* orchestrator.dispatch({
             type: "thread.auto-settle",

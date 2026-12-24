@@ -64,14 +64,8 @@ export function makeSubagentChildThread(input: {
   readonly createdBy: OrchestrationV2Actor;
   readonly creationSource: OrchestrationV2CreationSource;
 }): OrchestrationV2AppThread {
-  // The remote parent delegated the parent thread, not its subagents.
-  // Nor does a subagent take part in its parent's move, or join its group.
-  const {
-    delegatedFrom: _delegatedFrom,
-    handoff: _handoff,
-    group: _group,
-    ...inherited
-  } = input.parentThread;
+  // A subagent does not join its parent's group.
+  const { group: _group, ...inherited } = input.parentThread;
   return {
     ...inherited,
     createdBy: input.createdBy,
@@ -106,8 +100,6 @@ export function makeSubagentChildThread(input: {
     pinnedAt: null,
     pinOrderKey: null,
     autoSettleDisabledAt: null,
-    // A guest link belongs to the thread it was made for.
-    guestShare: null,
     lastVisitedAt: null,
     deletedAt: null,
   };
@@ -202,7 +194,7 @@ function reportsRequestedModel(requestedModel: string, executedModel: string): b
 }
 
 /** A delegated result, led by a note when the provider reported running another model than requested. */
-export function withExecutedModelNote(
+function withExecutedModelNote(
   result: string,
   requestedModel: string,
   executedModel: string | null | undefined,

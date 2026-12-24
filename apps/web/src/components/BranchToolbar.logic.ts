@@ -223,8 +223,8 @@ export function resolveDraftEnvModeAfterBranchChange(input: {
   return "local";
 }
 
-/** A remote base, or the default base each machine fills in for itself, resolves on any machine,
- * so it keeps Auto balance. Any other branch exists only on this machine and pins it. */
+/** A remote base, or the default base filled in for the draft, leaves it on the project's defaults.
+ * Any other branch is a manual choice. */
 export function resolveEnvironmentSelectionAfterBranchChange(input: {
   automatic: boolean;
   remoteBase: boolean;

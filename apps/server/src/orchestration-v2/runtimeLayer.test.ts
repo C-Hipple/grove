@@ -2,8 +2,6 @@ import { FetchHttpClient } from "effect/http";
 import * as FeatureFlags from "@t3tools/shared/FeatureFlags";
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
-import * as PeerLinks from "../peer/PeerLinks.ts";
-import * as PeerMcpClient from "../peer/PeerMcpClient.ts";
 import * as ProcessRunner from "../processRunner.ts";
 import * as ProjectCloneTracker from "../project/ProjectCloneTracker.ts";
 import * as WorktreeSetupTracker from "../project/WorktreeSetupTracker.ts";
@@ -2491,60 +2489,6 @@ it.layer(layerTest)("OrchestrationV2LayerLive", (it) => {
     }),
   );
 
-  it.effect.each(["departing"] as const)(
-    "does not start a turn on the source if a question is answered while %s",
-    (state) =>
-      Effect.gen(function* () {
-        const orchestrator = yield* Orchestrator.OrchestratorV2;
-        const threadId = ThreadId.make("runtime-async-question-moving");
-        const projectId = ProjectId.make("runtime-async-question-moving-project");
-        yield* orchestrator.dispatch({
-          type: "thread.create",
-          commandId: CommandId.make("async-question-moving-create"),
-          createdBy: "user",
-          creationSource: "web",
-          threadId,
-          projectId,
-          title: "Async question",
-          modelSelection,
-          runtimeMode: "full-access",
-          interactionMode: "default",
-          branch: null,
-          worktreePath: process.cwd(),
-        });
-        const { requestId } = yield* seedPendingQuestion(threadId, null, { type: "message" });
-        yield* orchestrator.dispatch({
-          type: "thread.handoff.update",
-          commandId: CommandId.make("async-question-moving-departing"),
-          threadId,
-          expected: null,
-          handoff: {
-            handoffId: "test-move",
-            environmentId: EnvironmentId.make("box"),
-            label: "Box",
-            ...(state === "departing" ? { state, projectId } : { state, threadId }),
-          },
-        });
-
-        const error = yield* orchestrator
-          .dispatch({
-            type: "runtime-request.respond",
-            commandId: CommandId.make("async-question-moving-answer"),
-            threadId,
-            requestId,
-            answers: { color: "Blue", sizes: [], note: "" },
-          })
-          .pipe(Effect.match({ onFailure: (error) => error, onSuccess: () => ({}) }));
-        const { runs, runtimeRequests } = yield* orchestrator.getThreadProjection(threadId);
-        assert.lengthOf(runs, 0);
-        assert.include(error, { _tag: "OrchestratorThreadMovedError", state, label: "Box" });
-        assert.strictEqual(
-          runtimeRequests.find((request) => request.id === requestId)?.status,
-          "pending",
-        );
-      }).pipe(Effect.provide(Layer.fresh(layerTest))),
-  );
-
   it.effect("sends an idle thread's async answer and its files to the selected provider", () =>
     Effect.gen(function* () {
       const orchestrator = yield* Orchestrator.OrchestratorV2;
@@ -4393,7 +4337,6 @@ it.layer(layerTest)("OrchestrationV2LayerLive lifecycle", (it) => {
 const layerWorkflowAgentThreadsDependencies = Layer.mergeAll(
   layerThreadLaunchBase,
   ThreadIssueService.layer,
-  PeerMcpClient.layer.pipe(Layer.provideMerge(PeerLinks.layer)),
 ).pipe(
   Layer.provideMerge(
     Layer.mergeAll(
@@ -4634,7 +4577,6 @@ it.layer(layerSharedApplicationDataPlaneTest)("workflow agent replies", (it) => 
           outputSchema: undefined,
           model: undefined,
           project: undefined,
-          environment: undefined,
           thread: threadId,
           issue: { project: projectId, url: "https://github.com/acme/app/issues/7" },
         });

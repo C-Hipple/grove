@@ -1,7 +1,6 @@
 import * as DateTime from "effect/DateTime";
 import {
   isOrchestrationV2WorkActive,
-  type EnvironmentId,
   type NodeId,
   type OrchestrationV2Subagent,
   type OrchestrationV2ThreadProjection,
@@ -9,9 +8,7 @@ import {
   type OrchestrationV2TurnItemStatus,
   type ThreadId,
 } from "@t3tools/contracts";
-import { copySorted } from "@t3tools/shared/Array";
 
-import { resolveLinkedThreadOpen } from "../linkedThread.ts";
 import { sideThreadKindOf } from "../sideThread.ts";
 import {
   deriveWorkflowGroups,
@@ -22,173 +19,12 @@ import {
 } from "./subagentRuntime.ts";
 import { selectLatestSubagentsByChildThread } from "./threadRelationships.ts";
 import { resolveActiveThreadRun } from "./threadWorkflows.ts";
-import { mSource, msg, plural, part } from "gt-i18n";
+import { mSource } from "gt-i18n";
 import type { M } from "gt-i18n";
 
 type Projection = OrchestrationV2ThreadProjection;
 type Subagent = OrchestrationV2Subagent;
 type RunId = Projection["runs"][number]["id"];
-
-export interface ThreadTurnSubagents {
-  readonly runId: RunId | null;
-  readonly turnActive: boolean;
-  /** No later turn has run since these agents' turn. */
-  readonly latestTurn: boolean;
-  readonly subagents: ReadonlyArray<Subagent>;
-  readonly liveCount: number;
-  readonly settledCount: number;
-}
-
-export interface SubagentPillSegment {
-  readonly label: string;
-  readonly accessibilityLabel: string;
-}
-
-function orderKey(subagent: Subagent): number {
-  return DateTime.toEpochMillis(subagent.startedAt ?? subagent.updatedAt);
-}
-
-export function deriveThreadTurnSubagents(
-  projection: Pick<Projection, "runs" | "subagents">,
-): ThreadTurnSubagents | null {
-  const rolledBackRunIds = new Set(
-    projection.runs.filter((run) => run.status === "rolled_back").map((run) => run.id),
-  );
-  const eligible = projection.subagents.filter(
-    (subagent) => subagent.runId === null || !rolledBackRunIds.has(subagent.runId),
-  );
-  const [first] = eligible;
-  if (first === undefined) return null;
-  const activeRun = resolveActiveThreadRun(projection);
-  const latestUpdated = eligible.reduce(
-    (latest, subagent) =>
-      DateTime.toEpochMillis(subagent.updatedAt) > DateTime.toEpochMillis(latest.updatedAt)
-        ? subagent
-        : latest,
-    first,
-  );
-  // Ordinal, not array position: a reordered queue can leave the projection's runs out of order.
-  // Queued and never-started runs have not replaced anything yet.
-  const latestStartedRun = projection.runs.reduce<Projection["runs"][number] | null>(
-    (latest, run) =>
-      run.startedAt !== null &&
-      !rolledBackRunIds.has(run.id) &&
-      (latest === null || run.ordinal > latest.ordinal)
-        ? run
-        : latest,
-    null,
-  );
-  const latestStartedRunHasAgents =
-    latestStartedRun !== null &&
-    eligible.some((subagent) => subagent.runId === latestStartedRun.id);
-  const runId =
-    activeRun?.id ?? (latestStartedRunHasAgents ? latestStartedRun.id : latestUpdated.runId);
-  const subagents = copySorted(
-    eligible.filter(
-      (subagent) =>
-        subagent.runId === runId ||
-        isActiveSubagentStatus(subagent.status) ||
-        subagent.workflow !== undefined,
-    ),
-    (left, right) => orderKey(left) - orderKey(right) || left.id.localeCompare(right.id),
-  );
-  if (subagents.length === 0) return null;
-
-  let liveCount = 0;
-  let settledCount = 0;
-  for (const subagent of subagents) {
-    if (isActiveSubagentStatus(subagent.status)) liveCount += 1;
-    else if (isTerminalSubagentStatus(subagent.status)) settledCount += 1;
-  }
-  return {
-    runId,
-    turnActive: activeRun !== null,
-    latestTurn: runId === null || latestStartedRun === null || runId === latestStartedRun.id,
-    subagents,
-    liveCount,
-    settledCount,
-  };
-}
-
-export function resolveSubagentPillSegment(
-  turn: ThreadTurnSubagents | null,
-  resolve: M = mSource,
-): SubagentPillSegment | null {
-  if (turn === null) return null;
-  // Finished agents stay reachable until a later turn replaces them; workflows always stay reachable.
-  if (
-    !turn.turnActive &&
-    !turn.latestTurn &&
-    turn.liveCount === 0 &&
-    !turn.subagents.some((subagent) => subagent.workflow !== undefined)
-  ) {
-    return null;
-  }
-  const total = turn.subagents.length;
-  if (turn.liveCount > 0) {
-    return {
-      label: `${turn.liveCount}/${total}`,
-      accessibilityLabel: resolve(
-        msg`${plural(
-          { total },
-          {
-            one: part`${{ live: turn.liveCount }} of ${{ total }} agent working`,
-            other: part`${{ live: turn.liveCount }} of ${{ total }} agents working`,
-          },
-        )}`,
-      ),
-    };
-  }
-  return {
-    label: resolve(msg`${{ count: turn.settledCount }} done`),
-    accessibilityLabel: resolve(
-      msg`${plural(
-        { count: turn.settledCount },
-        {
-          one: part`${{ count: turn.settledCount }} agent done`,
-          other: part`${{ count: turn.settledCount }} agents done`,
-        },
-      )}`,
-    ),
-  };
-}
-
-export interface SubagentThreadTarget {
-  readonly environmentId: EnvironmentId;
-  readonly threadId: ThreadId;
-  /** Set when the thread is read through the environment that links to it, not opened there. */
-  readonly linked?: { readonly viaEnvironmentId: EnvironmentId; readonly label: string };
-}
-
-/**
- * Where an agent's thread opens: here, in the linked environment that runs it when this app is
- * connected there, or read-only through this environment's link. Once the link is gone a saved
- * environment opens in place, where the app can reconnect to it; with neither, the read-only view
- * says what to link again. Null when there is no thread.
- */
-export function subagentThreadTarget(
-  subagent: Pick<Subagent, "childThreadId" | "remoteChild">,
-  environmentId: EnvironmentId,
-  ownConnection: (environmentId: EnvironmentId) => { readonly connected: boolean } | undefined,
-  /** Whether `environmentId` still holds a link to the given environment. */
-  isLinked: (environmentId: EnvironmentId) => boolean,
-): SubagentThreadTarget | null {
-  if (subagent.childThreadId !== null) {
-    return { environmentId, threadId: subagent.childThreadId };
-  }
-  const remote = subagent.remoteChild;
-  if (remote === undefined) return null;
-  const target = { environmentId: remote.environmentId, threadId: remote.threadId };
-  const open = resolveLinkedThreadOpen({
-    environmentId: remote.environmentId,
-    viaEnvironmentId: environmentId,
-    own: ownConnection(remote.environmentId),
-    linked: isLinked(remote.environmentId),
-  });
-  return open === "direct"
-    ? target
-    : { ...target, linked: { viaEnvironmentId: environmentId, label: remote.label } };
-}
 
 /** How an agent row's Stop reaches the agent, or null when it offers none. */
 export function resolveSubagentStopTarget(
@@ -344,25 +180,6 @@ export function reconcileProjectedSubagentWithShell(
     updatedAt: timing.updatedAt ?? subagent.updatedAt,
     result: null,
   };
-}
-
-function remoteSubagentRank(status: OrchestrationV2TurnItemStatus): number {
-  if (!isOrchestrationV2WorkActive(status)) return 0;
-  return status === "pending" ? 1 : 2;
-}
-
-/** Which of two tasks sent to the same linked-environment thread shows that thread's live state. */
-export function isPreferredRemoteSubagent(candidate: Subagent, current: Subagent): boolean {
-  const currentRank = remoteSubagentRank(normalizeSubagentStatus(current.status));
-  const candidateRank = remoteSubagentRank(normalizeSubagentStatus(candidate.status));
-  if (currentRank !== candidateRank) return candidateRank > currentRank;
-  const candidateMs = dateTimeMillis(candidate.startedAt ?? candidate.updatedAt);
-  const currentMs = dateTimeMillis(current.startedAt ?? current.updatedAt);
-  if (candidateMs !== currentMs) return candidateMs > currentMs;
-  const candidateUpdated = dateTimeMillis(candidate.updatedAt);
-  const currentUpdated = dateTimeMillis(current.updatedAt);
-  if (candidateUpdated !== currentUpdated) return candidateUpdated > currentUpdated;
-  return candidate.id >= current.id;
 }
 
 export type OverviewSubagentStopTarget =
@@ -606,7 +423,6 @@ export function deriveThreadSubagentsOverview(input: {
   readonly currentThreadId: ThreadId;
   readonly projection: Pick<Projection, "runs" | "subagents"> | null | undefined;
   readonly shells: ReadonlyArray<OrchestrationV2ThreadShell>;
-  readonly reopenedRemoteTaskIds?: ReadonlySet<NodeId> | undefined;
   readonly isThreadHidden?: ((threadId: ThreadId) => boolean) | undefined;
   readonly includeEarlier?: boolean | undefined;
   readonly focusedSettledLimit?: number | undefined;
@@ -664,29 +480,9 @@ export function deriveThreadSubagentsOverview(input: {
   }
 
   const latestByChildThread = selectLatestSubagentsByChildThread(eligible);
-  const latestByRemoteKey = new Map<string, Subagent>();
   const threadlessNative: Subagent[] = [];
   for (const subagent of eligible) {
     if (subagent.childThreadId !== null) continue;
-    if (subagent.remoteChild !== undefined) {
-      let candidate: Subagent = subagent;
-      if (input.reopenedRemoteTaskIds?.has(subagent.id) === true) {
-        const { progress: _progress, ...rest } = subagent;
-        candidate = {
-          ...rest,
-          status: "running",
-          startedAt: null,
-          completedAt: null,
-          result: null,
-        };
-      }
-      const key = `${subagent.remoteChild.environmentId}:${subagent.remoteChild.threadId}`;
-      const existing = latestByRemoteKey.get(key);
-      if (existing === undefined || isPreferredRemoteSubagent(candidate, existing)) {
-        latestByRemoteKey.set(key, candidate);
-      }
-      continue;
-    }
     threadlessNative.push(subagent);
   }
 
@@ -696,9 +492,6 @@ export function deriveThreadSubagentsOverview(input: {
   // Only workflow-bearing subagents produce workflow groups; skip converting ordinary rows.
   const workflowCandidates: Subagent[] = [];
   for (const [, subagent] of visibleByChildThread) {
-    if (subagent.workflow !== undefined) workflowCandidates.push(subagent);
-  }
-  for (const subagent of latestByRemoteKey.values()) {
     if (subagent.workflow !== undefined) workflowCandidates.push(subagent);
   }
   for (const subagent of threadlessNative) {
@@ -904,9 +697,8 @@ export function deriveThreadSubagentsOverview(input: {
       const shell = shellsById.get(member.childThreadId as ThreadId);
       if (shell === undefined || !isSubagentShellActive(shell)) continue;
       const status = shellSubagentStatus(shell);
-      if (best === null || remoteSubagentRank(status) > remoteSubagentRank(best)) {
-        best = status;
-      }
+      // Started work outranks work that is still pending.
+      if (best === null || best === "pending") best = status;
     }
     return best;
   };
@@ -972,23 +764,13 @@ export function deriveThreadSubagentsOverview(input: {
       dateTimeMillis(childShell?.createdAt),
     );
 
-  type RootCandidate =
-    | {
-        readonly kind: "local";
-        readonly key: string;
-        readonly entry: LocalEntry;
-        readonly active: boolean;
-        readonly inFocusTurn: boolean;
-        readonly sortTimeMs: number;
-      }
-    | {
-        readonly kind: "remote";
-        readonly key: string;
-        readonly subagent: Subagent;
-        readonly active: boolean;
-        readonly inFocusTurn: boolean;
-        readonly sortTimeMs: number;
-      };
+  interface RootCandidate {
+    readonly key: string;
+    readonly entry: LocalEntry;
+    readonly active: boolean;
+    readonly inFocusTurn: boolean;
+    readonly sortTimeMs: number;
+  }
 
   const rootCandidates: RootCandidate[] = [];
   const rootEntries = localEntries.filter((entry) => nativeParentIdOf(entry) === null);
@@ -1023,7 +805,6 @@ export function deriveThreadSubagentsOverview(input: {
             (entry.projected.workflow !== undefined && entry.projected.runId === null)
           : false;
     rootCandidates.push({
-      kind: "local",
       key: entry.key,
       entry,
       active,
@@ -1031,18 +812,6 @@ export function deriveThreadSubagentsOverview(input: {
       sortTimeMs: quickSortTimeMs(entry.projected, childShell),
     });
   }
-  for (const [remoteKey, remoteSubagent] of latestByRemoteKey.entries()) {
-    const active = isOrchestrationV2WorkActive(normalizeSubagentStatus(remoteSubagent.status));
-    rootCandidates.push({
-      kind: "remote",
-      key: `remote:${remoteKey}`,
-      subagent: remoteSubagent,
-      active,
-      inFocusTurn: focusRunId === null || remoteSubagent.runId === focusRunId,
-      sortTimeMs: quickSortTimeMs(remoteSubagent, null),
-    });
-  }
-
   rootCandidates.sort((left, right) => {
     if (left.active !== right.active) return left.active ? -1 : 1;
     if (left.sortTimeMs !== right.sortTimeMs) return right.sortTimeMs - left.sortTimeMs;
@@ -1066,21 +835,9 @@ export function deriveThreadSubagentsOverview(input: {
     primaryCandidates.push(...earlierCandidates.splice(0, focusedSettledLimit));
   }
 
-  const buildCandidateNode = (candidate: RootCandidate): OverviewTreeNode | null =>
-    candidate.kind === "local"
-      ? buildLocalNode(candidate.entry, 0)
-      : buildNode({
-          key: candidate.key,
-          depth: 0,
-          parentThreadId: input.currentThreadId,
-          childThreadId: null,
-          projected: candidate.subagent,
-          workflowGroup: null,
-        });
-
   let primaryRootNodes: OverviewTreeNode[] = [];
   for (const candidate of primaryCandidates) {
-    const node = buildCandidateNode(candidate);
+    const node = buildLocalNode(candidate.entry, 0);
     if (node !== null) primaryRootNodes.push(node);
   }
 
@@ -1089,7 +846,7 @@ export function deriveThreadSubagentsOverview(input: {
   const skippedEarlierSlice =
     earlierLimit > 0 ? earlierCandidates.slice(earlierLimit) : earlierCandidates;
   for (const candidate of materializedEarlierSlice) {
-    const node = buildCandidateNode(candidate);
+    const node = buildLocalNode(candidate.entry, 0);
     if (node !== null) earlierRootNodes.push(node);
   }
 
@@ -1248,12 +1005,7 @@ export function deriveThreadSubagentsOverview(input: {
     const seenEntries = new Set<LocalEntry>(placedEntries);
     const seenThreads = new Set<ThreadId>(visited);
     for (const candidate of skippedEarlierSlice) {
-      if (candidate.kind === "remote") {
-        unmaterializedEarlierCount += 1;
-        countStatus(normalizeSubagentStatus(candidate.subagent.status));
-      } else {
-        countUnmaterializedLocal(candidate.entry, seenEntries, seenThreads);
-      }
+      countUnmaterializedLocal(candidate.entry, seenEntries, seenThreads);
     }
   }
 

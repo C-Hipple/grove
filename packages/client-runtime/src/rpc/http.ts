@@ -4,7 +4,6 @@ import {
   EnvironmentHttpApi,
   EnvironmentHttpCommonError,
   type EnvironmentAuthInvalidError,
-  type EnvironmentConnectApprovalPendingError,
   type EnvironmentInternalError,
   type EnvironmentOperationForbiddenError,
   type EnvironmentRequestInvalidError,
@@ -86,7 +85,6 @@ export type RemoteEnvironmentRequestError =
   | EnvironmentOperationForbiddenError
   | EnvironmentResourceNotFoundError
   | EnvironmentInternalError
-  | EnvironmentConnectApprovalPendingError
   | RemoteEnvironmentAuthFetchError
   | RemoteEnvironmentAuthInvalidJsonError
   | RemoteEnvironmentAuthUndeclaredStatusError
@@ -121,8 +119,7 @@ const buildGroupClient = <Group extends EnvironmentHttpApiGroup>(
   baseUrl: string,
 ) => HttpApiClient.group(EnvironmentHttpApi, { httpClient, group, baseUrl });
 
-// Building either compiles a codec per endpoint, which on a phone costs more than the request.
-// Both are reused per origin: the API registers no client middleware, so the context a group
+// Building either compiles a codec per endpoint. Both are reused per origin: the API registers no client middleware, so the context a group
 // client captures when built is never read.
 const groupClients = new WeakMap<HttpClient.HttpClient, Map<string, unknown>>();
 const urlBuilders = new Map<string, HttpApiClient.UrlBuilder<typeof EnvironmentHttpApi>>();
@@ -211,7 +208,7 @@ const REMOTE_REQUEST_HEDGE_DELAY = Duration.seconds(2);
 
 /**
  * Starts one identical attempt if an idempotent request has not settled after
- * `REMOTE_REQUEST_HEDGE_DELAY`: Tailscale can black-hole the first connection after a wake.
+ * `REMOTE_REQUEST_HEDGE_DELAY`.
  * Once both run, the first success wins; it fails only when both attempts fail.
  */
 export const hedgeIdempotentRequest = <A, E, R>(

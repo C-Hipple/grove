@@ -4,12 +4,10 @@ import {
   scopedThreadKey,
   scopeThreadRef,
 } from "@t3tools/client-runtime/environment";
-import { threadKey } from "@t3tools/client-runtime/state/entities";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import { threadSearchRecency } from "@t3tools/client-runtime/state/thread-search";
 import { threadWokeAt } from "@t3tools/client-runtime/state/thread-settled";
 import { resolveThreadActivityTimestamp } from "@t3tools/client-runtime/state/thread-sort";
-import { movedThreadCopyKeys } from "@t3tools/client-runtime/state/threads";
 import type { EnvironmentMachineKind, ScopedThreadRef } from "@t3tools/contracts";
 import { isMacPlatform } from "@t3tools/shared/keybindings";
 import { threadRecentUse } from "@t3tools/shared/paletteSearch";
@@ -95,18 +93,14 @@ function createRecentThreadSwitcher(router: AnyRouter, registry: AtomRegistry.At
   let stop: (() => void) | null = null;
   const listeners = new Set<() => void>();
 
-  // Persisted, non-archived, non-hidden, non-moved threads (includes subagents opened in main view).
-  const openableThreadKeys = () => {
-    const active = registry
-      .get(environmentThreadShells.visibleThreadShellsAtom)
-      .filter((t) => t.archivedAt === null);
-    const moved = movedThreadCopyKeys(active);
-    return new Set(
-      active
-        .filter((t) => !moved.has(threadKey(scopeThreadRef(t.environmentId, t.id))))
+  // Persisted, non-archived, non-hidden threads (includes subagents opened in main view).
+  const openableThreadKeys = () =>
+    new Set(
+      registry
+        .get(environmentThreadShells.visibleThreadShellsAtom)
+        .filter((t) => t.archivedAt === null)
         .map(threadKeyOf),
     );
-  };
 
   const routeThreadRef = () => resolveThreadRouteRef(router.state.matches.at(-1)?.params ?? {});
 

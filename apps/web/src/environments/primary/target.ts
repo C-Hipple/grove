@@ -1,10 +1,6 @@
 import { PRIMARY_LOCAL_ENVIRONMENT_ID, type DesktopEnvironmentBootstrap } from "@t3tools/contracts";
 import * as Schema from "effect/Schema";
 
-import { isLocalEnvironmentDisabled } from "../../localEnvironment";
-import { msg } from "gt-react";
-import { markedTextEnglish, type MarkedText } from "@t3tools/client-runtime/errors";
-
 const PrimaryEnvironmentTargetSource = Schema.Literals([
   "configured",
   "window-origin",
@@ -58,19 +54,6 @@ export class DesktopEnvironmentBootstrapIncompleteError extends Schema.TaggedErr
       ...(this.hasWsBaseUrl ? [] : ["wsBaseUrl"]),
     ];
     return `Desktop bootstrap is missing ${missing.join(" and ")} for the local environment.`;
-  }
-}
-
-export class PrimaryEnvironmentDisabledError extends Schema.TaggedError<PrimaryEnvironmentDisabledError>()(
-  "PrimaryEnvironmentDisabledError",
-  {},
-) {
-  override get message(): string {
-    return markedTextEnglish(this.i18nMessage);
-  }
-
-  get i18nMessage(): MarkedText {
-    return [msg("The local environment is disabled.")];
   }
 }
 
@@ -280,10 +263,6 @@ export function resolvePrimaryEnvironmentHttpUrl(
   searchParams?: Record<string, string>,
 ): string {
   const primaryTarget = readPrimaryEnvironmentTarget();
-  if (!primaryTarget) {
-    throw new PrimaryEnvironmentDisabledError();
-  }
-
   const url = parseTargetUrl({
     rawValue: resolveHttpRequestBaseUrl(primaryTarget),
     source: primaryTarget.source,
@@ -296,13 +275,9 @@ export function resolvePrimaryEnvironmentHttpUrl(
   return url.toString();
 }
 
-/** Null only for desktop with its local environment disabled; other hosts fall back to page origin. */
 export function readPrimaryEnvironmentTarget(
   desktopBootstrap?: DesktopEnvironmentBootstrap | null,
-): PrimaryEnvironmentTarget | null {
-  if (isLocalEnvironmentDisabled()) {
-    return null;
-  }
+): PrimaryEnvironmentTarget {
   return (
     resolveDesktopPrimaryTarget(desktopBootstrap) ??
     resolveConfiguredPrimaryTarget() ??

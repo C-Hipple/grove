@@ -13,8 +13,8 @@ import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as NetService from "@t3tools/shared/Net";
 
 import packageJson from "../../package.json" with { type: "json" };
-import * as BootService from "../cloud/bootService.ts";
-import { posixLauncherScript } from "../cloud/pinnedRuntime.ts";
+import * as BootService from "../service/bootService.ts";
+import { posixLauncherScript } from "../service/pinnedRuntime.ts";
 import * as ProcessRunner from "../processRunner.ts";
 import {
   findOwnedLauncher,

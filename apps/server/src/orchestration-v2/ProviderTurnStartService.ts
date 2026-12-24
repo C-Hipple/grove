@@ -3547,7 +3547,7 @@ export const layer: Layer.Layer<
             ) {
               admission = yield* launches.acquire(
                 run.providerInstanceId,
-                thread.delegatedFrom?.threadId ?? thread.lineage.parentThreadId ?? thread.id,
+                thread.lineage.parentThreadId ?? thread.id,
                 run.activeAttemptId,
                 input.launchSlot,
                 run.modelSelection.model,

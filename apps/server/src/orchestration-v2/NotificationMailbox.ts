@@ -41,7 +41,7 @@ function isThreadMessage(message: PromptMessage, opensThread: boolean) {
     // t3_thread_read returns the stored text without attached composer records.
     !message.context?.records.length &&
     message.createdBy === "agent" &&
-    (message.senderThreadId !== undefined || message.linkedSender !== undefined) &&
+    message.senderThreadId !== undefined &&
     withMessageSenderNote(message, message.text) !== message.text
   );
 }

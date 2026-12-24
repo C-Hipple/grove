@@ -87,17 +87,6 @@ export const isTailnetHost = (host: string): boolean => {
   return ipv6 !== null && ipv6PrefixMatches(ipv6, [0xfd7a, 0x115c, 0xa1e0, 0, 0, 0, 0, 0], 48);
 };
 
-export const isSharedAddressSpaceHost = (host: string): boolean => {
-  const parts = parseIpv4Address(host);
-  return parts !== null && parts[0] === 100 && parts[1]! >= 64 && parts[1]! <= 127;
-};
-
-/** RFC 2544 198.18.0.0/15: proxy and VPN TUN adapters use it for fake-IP routing, so other devices cannot reach it. */
-export const isBenchmarkingAddressHost = (host: string): boolean => {
-  const parts = parseIpv4Address(host);
-  return parts !== null && parts[0] === 198 && parts[1]! >= 18 && parts[1]! <= 19;
-};
-
 export const isPrivateNetworkHost = (host: string): boolean => {
   const normalized = normalizeHostname(host);
   if (

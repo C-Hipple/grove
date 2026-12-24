@@ -27,13 +27,10 @@ import * as Digest from "effect/crypto/Digest";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Effect from "effect/Effect";
 import * as Hex from "effect/encoding/Hex";
-import * as Option from "effect/Option";
 
 import type { OrchestratorV2Error } from "../orchestration-v2/Orchestrator.ts";
 import * as ThreadManagement from "../orchestration-v2/ThreadManagementService.ts";
-import * as PeerLinks from "../peer/PeerLinks.ts";
 import { resolveInteractionMode, resolveRuntimeMode } from "./delegatedTaskModes.ts";
-import { fencingLinkOrigin } from "./linkOrigin.ts";
 import * as McpInvocationContext from "./McpInvocationContext.ts";
 
 const delegatedTaskPrefix = "thread:delegated-task:";
@@ -91,8 +88,7 @@ const candidateThreadIds = (threadId: ThreadId, environmentId: EnvironmentId) =>
 /**
  * Agents paste bare uuids for `mcp:<uuid>` threads, bare hashes for `mcp:launch:<hash>` threads, unencoded delegated-task ids, `thread_` attached-thread context ids, and thread links.
  * The id is never rewritten, so permission checks keyed on it still hold; the miss
- * only names a live thread the caller could read by its full id. Ids from another
- * machine miss here too. The link hint is static: listing links probes peers.
+ * only names a live thread the caller could read by its full id.
  */
 export const threadNotFound = Effect.fn("OrchestratorMcpService.threadNotFound")(function* (
   threads: Pick<ThreadManagement.ThreadManagementService["Service"], "getThreadShell">,
@@ -105,18 +101,6 @@ export const threadNotFound = Effect.fn("OrchestratorMcpService.threadNotFound")
       code: "thread_not_found",
       message: `\`${threadId}\` is this environment's id, not a thread id. In \`t3-thread://v2/<environmentId>/<threadId>\`, pass the final segment as \`threadId\`.`,
     });
-  }
-  const peerLinks = yield* Effect.serviceOption(PeerLinks.PeerLinks);
-  if (Option.isSome(peerLinks)) {
-    const linked = yield* peerLinks.value
-      .get(EnvironmentId.make(threadId))
-      .pipe(Effect.orElseSucceed(() => Option.none()));
-    if (Option.isSome(linked)) {
-      return yield* new OrchestratorMcpFailure({
-        code: "thread_not_found",
-        message: `\`${threadId}\` is a linked environment's id, not a thread id. Pass it as \`environmentId\`, and pass the final segment of \`t3-thread://v2/<environmentId>/<threadId>\` as \`threadId\`.`,
-      });
-    }
   }
   let suggested: ThreadId | null = null;
   for (const candidate of candidateThreadIds(threadId, scope.environmentId)) {
@@ -133,20 +117,9 @@ export const threadNotFound = Effect.fn("OrchestratorMcpService.threadNotFound")
     });
   }
   const mcpHint = suggested === null ? "" : ` Did you mean \`${suggested}\`?`;
-  const caller =
-    scope.thread === undefined
-      ? null
-      : yield* threads.getThreadShell(scope.thread.threadId).pipe(Effect.orElseSucceed(() => null));
-  // A peer link's caller would be pointed at this machine's links, and a fenced one may not use them.
-  const linksHint =
-    scope.linkedEnvironments === false ||
-    scope.client?.linked === true ||
-    fencingLinkOrigin({ scope, caller: caller ?? undefined }) !== undefined
-      ? ""
-      : " Thread ids belong to one environment: for a thread on a linked one, find it with `t3_environment_links` and pass its `environmentId` to a tool that takes one.";
   return yield* new OrchestratorMcpFailure({
     code: "thread_not_found",
-    message: `${message}${mcpHint}${linksHint}`,
+    message: `${message}${mcpHint}`,
   });
 });
 
@@ -227,21 +200,9 @@ export const loadCaller = Effect.fn("mcp.loadCaller")(function* () {
   } satisfies Caller;
 });
 
-// A peer link's approved access, not the caller's own modes, refused a target running above it.
-const refusedByLinkAccess = (
-  client: McpInvocationContext.McpClientCaller | undefined,
-  target: Pick<OrchestrationV2ThreadShell, "runtimeMode">,
-) =>
-  client?.linked === true &&
-  client.access !== "read-only" &&
-  isRuntimeModeAbove(target.runtimeMode, client.access) &&
-  (client.narrowedTo === undefined ||
-    isRuntimeModeAbove(client.narrowedTo.runtimeMode, client.access));
-
 export const assertTargetWithinLimits = (
   limits: CallerLimits,
   target: Pick<OrchestrationV2ThreadShell, "id" | "runtimeMode" | "interactionMode">,
-  client?: McpInvocationContext.McpClientCaller,
 ) =>
   resolveRuntimeMode(limits.runtimeMode, target.runtimeMode).pipe(
     Effect.andThen(resolveInteractionMode(limits.interactionMode, target.interactionMode)),
@@ -250,9 +211,7 @@ export const assertTargetWithinLimits = (
       (error) =>
         new OrchestratorMcpFailure({
           code: error.code,
-          message: refusedByLinkAccess(client, target)
-            ? `Thread "${target.id}" runs in ${target.runtimeMode}/${target.interactionMode}, above the environment link's approved ${limits.runtimeMode} access, not the caller's own mode. Link the environments again with broader access to allow this. This call does not create an approval request. Have the user act directly in the target thread through an authorized client.`
-            : `Thread "${target.id}" runs in ${target.runtimeMode}/${target.interactionMode}, above this caller's ${limits.runtimeMode}/${limits.interactionMode} limit. For linked calls, this limit is also capped by the link's approved access. This call does not create an approval request. Have the user act directly in the target thread through an authorized client.`,
+          message: `Thread "${target.id}" runs in ${target.runtimeMode}/${target.interactionMode}, above this caller's ${limits.runtimeMode}/${limits.interactionMode} limit. This call does not create an approval request. Have the user act directly in the target thread through an authorized client.`,
         }),
     ),
   );
@@ -380,7 +339,7 @@ export const readThread = Effect.fn("mcp.readThread")(function* <
   return { ...context, projection };
 });
 
-// Return recoverable handles before common MCP client timeouts and T3 Connect's ~100 s idle drop.
+// Return recoverable handles before common MCP client timeouts.
 export const DEFAULT_WAIT_TIMEOUT_MS = 30_000;
 export const MAX_WAIT_TIMEOUT_MS = 45_000;
 

@@ -15,15 +15,15 @@ import * as TestConsole from "effect/testing/TestConsole";
 import { HttpClient, HttpClientResponse } from "effect/http";
 import * as ChildProcess from "effect/process/ChildProcess";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
-import * as BootService from "../cloud/bootService.ts";
-import { SERVICE_LAUNCHER_PROTOCOL } from "../cloud/serviceProtocol.ts";
+import * as BootService from "../service/bootService.ts";
+import { SERVICE_LAUNCHER_PROTOCOL } from "../service/serviceProtocol.ts";
 import {
   pinnedRuntimePaths,
   posixLauncherScript,
   prunePinnedRuntimes,
   readPosixLauncherTarget,
   resolveLauncherPath,
-} from "../cloud/pinnedRuntime.ts";
+} from "../service/pinnedRuntime.ts";
 import * as ManagedPolicy from "../policy/ManagedPolicy.ts";
 import * as ProcessRunner from "../processRunner.ts";
 import {

@@ -1,23 +1,13 @@
-import { resolveSidebarRowLayout, type SidebarRowLayout } from "../threadRowLayout.ts";
+import { type SidebarRowLayout } from "../threadRowLayout.ts";
 import type { ProjectIconColor, ThreadGroup } from "@t3tools/contracts";
 import {
   legacyThreadPullRequestKey,
-  resolveThreadCurrentPullRequestLink,
   threadPullRequestKeyOf,
   visibleThreadPullRequests,
 } from "../threadPullRequests.ts";
 import type { EnvironmentThreadShell } from "./models.ts";
-import type { ThreadListSection } from "./threadList.ts";
 
 type Grouped = { readonly group?: ThreadGroup | null | undefined };
-
-export function threadGroupIcons(threads: readonly Listed[]) {
-  const icons = new Map<string, NonNullable<ThreadGroup["icon"]>>();
-  for (const { group, archivedAt } of threads) {
-    if (archivedAt === null && group?.icon && !icons.has(group.id)) icons.set(group.id, group.icon);
-  }
-  return icons;
-}
 
 export function threadGroups<T extends Grouped>(threads: readonly T[]) {
   const groups = new Map<string, T[]>();
@@ -76,19 +66,7 @@ type GroupMember = Pick<
   | "branchPullRequest"
 >;
 
-function pullRequestIdentity(thread: GroupMember) {
-  // Every shown link counts: a row with a second pull request shows a badge its sibling does not.
-  if (thread.pullRequests && resolveThreadCurrentPullRequestLink(thread.pullRequests)) {
-    return visibleThreadPullRequests(thread.pullRequests)
-      .map(threadPullRequestKeyOf)
-      .sort()
-      .join("\n");
-  }
-  const legacy = thread.linkedPullRequest ?? thread.branchPullRequest;
-  return legacy ? threadPullRequestKeyOf(legacyThreadPullRequestKey(legacy)) : null;
-}
-
-/** The traits that differ between the members of a group. Mobile rows show only these. */
+/** The traits that differ between the members of a group. */
 export interface GroupDifferences {
   readonly environment: boolean;
   readonly model: boolean;
@@ -99,102 +77,11 @@ export interface GroupDifferences {
   readonly layout: SidebarRowLayout;
 }
 
-// One shared object for each combination, so a row re-renders only when its traits change.
-const DIFFERENCES: readonly GroupDifferences[] = Array.from({ length: 16 }, (_, mask) => {
-  const [environment, model, pullRequest, project] = [1, 2, 4, 8].map((bit) => (mask & bit) !== 0);
-  const multiline = Number(environment) + Number(model) + Number(pullRequest) > 1;
-  const top = [
-    ...(project ? ["projectIcon"] : []),
-    "title",
-    ...(pullRequest ? ["pullRequest"] : []),
-  ];
-  const detail = [...(environment ? ["environment:wide"] : []), ...(model ? ["agents"] : [])];
-  return {
-    environment: environment!,
-    model: model!,
-    pullRequest: pullRequest!,
-    project: project!,
-    multiline,
-    // An item takes its first place, so a trait placed above is not hidden.
-    layout: resolveSidebarRowLayout({
-      top: multiline ? top : [...top, ...detail],
-      bottom: multiline ? detail : [],
-      keep: multiline ? ["bottom"] : [],
-      hidden: [
-        "projectIcon",
-        "projectName",
-        "environment",
-        "branch",
-        "terminals",
-        "subagents",
-        "pullRequest",
-        "issues",
-        "agents",
-        "time",
-      ],
-    }),
-  };
-});
-
-function groupDifferences<T extends GroupMember>(
-  members: readonly T[],
-  projectKey: (thread: T) => string,
-): GroupDifferences {
-  const first = members[0]!;
-  const pullRequest = pullRequestIdentity(first);
-  const differs = (same: (thread: T) => boolean) => members.some((thread) => !same(thread));
-  return DIFFERENCES[
-    (differs((t) => t.environmentId === first.environmentId) ? 1 : 0) |
-      (differs(
-        (t) =>
-          t.modelSelection.model === first.modelSelection.model &&
-          t.modelSelection.instanceId === first.modelSelection.instanceId,
-      )
-        ? 2
-        : 0) |
-      (differs((t) => pullRequestIdentity(t) === pullRequest) ? 4 : 0) |
-      (differs((t) => projectKey(t) === projectKey(first)) ? 8 : 0)
-  ]!;
-}
-
 export interface ThreadGroupRow {
   /** The group name and member count, on the first row of the group only. */
   readonly heading: string | null;
   readonly differences: GroupDifferences;
   readonly color: ProjectIconColor | undefined;
-}
-
-export function groupRowsEqual(a: ThreadGroupRow | undefined, b: ThreadGroupRow | undefined) {
-  return (
-    a === b ||
-    (a?.heading === b?.heading && a?.differences === b?.differences && a?.color === b?.color)
-  );
-}
-
-// Native virtual lists render a heading with the first row so that shelf offsets
-// and swipe targets still refer to individual threads. `loaded` is every loaded thread of the
-// shelf when `threads` is one page of it: a group with members below the page counts as "3+".
-export function threadGroupRows(
-  threads: readonly EnvironmentThreadShell[],
-  icons: ReturnType<typeof threadGroupIcons>,
-  loaded: readonly EnvironmentThreadShell[] = threads,
-) {
-  const rows = new Map<EnvironmentThreadShell, ThreadGroupRow>();
-  const loadedGroups = loaded === threads ? null : threadGroups(loaded);
-  for (const [id, members] of threadGroups(threads)) {
-    const icon = icons.get(id);
-    const differences = groupDifferences(members, (t) => `${t.environmentId}:${t.projectId}`);
-    const more = (loadedGroups?.get(id)?.length ?? 0) > members.length ? "+" : "";
-    for (const thread of members) {
-      rows.set(thread, {
-        heading:
-          thread === members[0] ? `${thread.group!.name}  ·  ${members.length}${more}` : null,
-        differences,
-        color: icon && icon.kind !== "emoji" ? icon.color : undefined,
-      });
-    }
-  }
-  return rows;
 }
 
 export function threadGroupPullRequestCount(members: readonly GroupMember[]) {
@@ -209,43 +96,6 @@ export function threadGroupPullRequestCount(members: readonly GroupMember[]) {
     }
   }
   return keys.size;
-}
-
-// Snoozed and Settled hold threads set aside, so their groups start collapsed.
-const threadGroupStartsCollapsed = (section: ThreadListSection) =>
-  section === "snoozed" || section === "settled";
-
-// A saved key is a group toggled away from how its section starts. Pinned and Active cannot
-// list the same group together, so sharing the bare group id preserves the state across
-// pin/unpin. Parked shelves keep section-scoped keys so toggling there never collapses or
-// expands the same group above.
-function threadGroupCollapseKey(section: ThreadListSection, groupId: string) {
-  return threadGroupStartsCollapsed(section) ? `${section}:${groupId}` : groupId;
-}
-
-export function threadGroupCollapsed(
-  section: ThreadListSection,
-  groupId: string,
-  toggled: ReadonlySet<string> | undefined,
-) {
-  return (
-    (toggled?.has(threadGroupCollapseKey(section, groupId)) ?? false) !==
-    threadGroupStartsCollapsed(section)
-  );
-}
-
-const MAX_TOGGLED_THREAD_GROUPS = 200;
-
-/** Flips a group's saved toggle. Ids the list does not show stay saved; the cap bounds storage. */
-export function toggleThreadGroupCollapse(
-  toggled: readonly string[],
-  section: ThreadListSection,
-  groupId: string,
-): string[] {
-  const key = threadGroupCollapseKey(section, groupId);
-  return toggled.includes(key)
-    ? toggled.filter((id) => id !== key)
-    : [...toggled, key].slice(-MAX_TOGGLED_THREAD_GROUPS);
 }
 
 type Listed = Grouped & {
@@ -283,22 +133,4 @@ export function createListedThreadGroupsCache() {
     }
     return previous;
   };
-}
-
-/** A rename or ungroup covers every member, including threads a filter hides. */
-export function threadGroupEditTargets<T extends Listed>(
-  threads: readonly T[],
-  groupId: string,
-): T[] {
-  return threads.filter((thread) => thread.group?.id === groupId && thread.archivedAt === null);
-}
-
-/** A typed group name the contract accepts, or null when nothing is left. */
-export function threadGroupName(raw: string) {
-  const name = raw
-    .replace(/\p{Cc}/gu, " ")
-    .trim()
-    .slice(0, 80)
-    .trim();
-  return name.length > 0 ? name : null;
 }

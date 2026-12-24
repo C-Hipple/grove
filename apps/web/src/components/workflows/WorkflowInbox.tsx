@@ -64,12 +64,7 @@ import {
   WorkflowReferencePanel,
 } from "./WorkflowReferences";
 import WorkflowThreadPane from "./WorkflowThreadPane";
-import {
-  RelativeLabel,
-  WorkflowChip,
-  WorkflowRunFeed,
-  type WorkflowThreadTarget,
-} from "./WorkflowRunFeed";
+import { RelativeLabel, WorkflowChip, WorkflowRunFeed } from "./WorkflowRunFeed";
 import { useWorkflowRunPhase, WORKFLOW_TONE_TEXT, WorkflowRunTrack } from "./WorkflowRunProgress";
 import { WorkflowsEmpty } from "./WorkflowsEmpty";
 import {
@@ -235,7 +230,7 @@ export function WorkflowInbox({
   ) => void;
   readonly onCloseLinked: () => void;
   /** Shows an agent step's thread in place of the detail, on the environment it runs in. */
-  readonly onOpenThread: (runId: string, thread: WorkflowThreadTarget) => void;
+  readonly onOpenThread: (runId: string, threadId: string) => void;
   readonly onOpenDefinitions: () => void;
 }) {
   const gt = useGT();
@@ -1103,7 +1098,7 @@ export function WorkflowInbox({
       onSelect={(runId) => {
         if (runId !== null) onOpenRun(runId);
       }}
-      onOpenThread={(thread) => onOpenThread(node.run.runId, thread)}
+      onOpenThread={(threadId) => onOpenThread(node.run.runId, threadId)}
       onOpenReference={(reference, opener) => openLink(reference, opener)}
       {...(decides ? { onDecide: closeRun } : {})}
       context={context}
@@ -2046,11 +2041,7 @@ function LinkedViewer({
         {"thread" in tab && runProblem === null ? (
           <WorkflowThreadPane
             key={tab.thread}
-            viaEnvironmentId={environmentId}
-            threadRef={scopeThreadRef(
-              tab.env === undefined ? environmentId : EnvironmentId.make(tab.env),
-              ThreadId.make(tab.thread),
-            )}
+            threadRef={scopeThreadRef(environmentId, ThreadId.make(tab.thread))}
           />
         ) : full === null ? (
           <p className="p-4 text-xs text-muted-foreground" role="status">

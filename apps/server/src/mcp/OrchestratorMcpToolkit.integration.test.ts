@@ -45,9 +45,7 @@ import * as CommandReceiptStore from "../orchestration-v2/CommandReceiptStore.ts
 import * as Orchestrator from "../orchestration-v2/Orchestrator.ts";
 import * as ProjectionStore from "../orchestration-v2/ProjectionStore.ts";
 import * as ThreadManagementService from "../orchestration-v2/ThreadManagementService.ts";
-import * as PeerLinks from "../peer/PeerLinks.ts";
-import { descriptorOf } from "../peer/PeerLinks.testkit.ts";
-import * as PeerMcpClient from "../peer/PeerMcpClient.ts";
+import { descriptorOf } from "../environment/ServerEnvironment.testkit.ts";
 import * as SqlitePersistence from "../persistence/Sqlite.ts";
 import * as ProviderRegistryMock from "../provider/testUtils/providerRegistryMock.ts";
 import * as ServerSettings from "../serverSettings.ts";
@@ -212,12 +210,7 @@ describe("orchestrator MCP toolkit", () => {
         Layer.provideMerge(Layer.merge(layerOrchestrator, layerSettings)),
         Layer.provideMerge(layerDatabase),
       );
-      const layerPeers = PeerMcpClient.layer.pipe(
-        Layer.provideMerge(PeerLinks.layer),
-        Layer.provide(FetchHttpClient.layer),
-      );
       const layerSupport = McpToolkitSupport.layerMcpToolkitSupport.pipe(
-        Layer.provideMerge(layerPeers),
         Layer.provideMerge(layerEnvironment),
         Layer.provideMerge(layerSecrets),
         Layer.provideMerge(layerThreads),

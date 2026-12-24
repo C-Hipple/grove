@@ -2,7 +2,6 @@ import * as Cache from "effect/Cache";
 import * as Cause from "effect/Cause";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
-import * as DateTime from "effect/DateTime";
 import * as Deferred from "effect/Deferred";
 import * as Duration from "effect/Duration";
 import * as SecureRandom from "effect/crypto/SecureRandom";
@@ -11,7 +10,6 @@ import * as Fiber from "effect/Fiber";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
-import * as FeatureFlags from "@t3tools/shared/FeatureFlags";
 import * as Path from "effect/Path";
 import * as Predicate from "effect/Predicate";
 import * as Ref from "effect/Ref";
@@ -24,13 +22,9 @@ import { HttpBody, HttpRouter, HttpServerRequest, HttpServerResponse } from "eff
 import {
   AuthSessionId,
   DeviceToolError,
-  managedCapabilityDenial,
   OrchestratorMcpFailure,
   PreviewAutomationError,
-  ProviderInteractionMode,
   type RunId,
-  RuntimeMode,
-  OrchestrationV2LinkedSender,
   ThreadId,
 } from "@t3tools/contracts";
 
@@ -88,8 +82,6 @@ import { EnvironmentToolkit } from "./toolkits/environment/tools.ts";
 import * as EnvironmentHandlers from "./toolkits/environment/handlers.ts";
 import { ThemeToolkit } from "./toolkits/theme/tools.ts";
 import * as ThemeHandlers from "./toolkits/theme/handlers.ts";
-import { HomeWidgetToolkit } from "./toolkits/homeWidgets/tools.ts";
-import * as HomeWidgetHandlers from "./toolkits/homeWidgets/handlers.ts";
 import { ProjectToolkit } from "./toolkits/project/tools.ts";
 import * as ProjectHandlers from "./toolkits/project/handlers.ts";
 import { AttachmentToolkit } from "./toolkits/attachment/tools.ts";
@@ -242,84 +234,6 @@ const isInputRequired = Schema.is(McpSchema.InputRequired);
 // Session tokens are `<payload>.<signature>`; registry tokens are a bare base64url secret.
 const looksLikeProviderToken = (token: string) => token.length > 0 && !token.includes(".");
 
-const decodeModeLimit = Schema.decodeUnknownOption(
-  Schema.Struct({ runtimeMode: RuntimeMode, interactionMode: ProviderInteractionMode }),
-);
-const parseModeLimit = (value: string) => {
-  const [runtimeMode, interactionMode, ...rest] = value.trim().split("/");
-  return rest.length === 0 ? decodeModeLimit({ runtimeMode, interactionMode }) : Option.none();
-};
-
-const invalidModeLimit = HttpServerResponse.jsonUnsafe(
-  {
-    error: "invalid_mode_limit",
-    message: "T3-Mode-Limit must be <runtimeMode>/<interactionMode>, e.g. auto/default.",
-  },
-  { status: 400, headers: { "cache-control": "no-store" } },
-);
-
-/** Applies a client's requested mode limit; undefined when the header is malformed. */
-const withModeLimit = (
-  invocation: McpInvocationContext.McpInvocationScope,
-  request: HttpServerRequest.HttpServerRequest,
-): McpInvocationContext.McpInvocationScope | undefined => {
-  const header = request.headers[McpInvocationContext.MODE_LIMIT_HEADER];
-  if (header === undefined || invocation.client === undefined) return invocation;
-  const limit = parseModeLimit(header);
-  return Option.isNone(limit)
-    ? undefined
-    : { ...invocation, client: { ...invocation.client, narrowedTo: limit.value } };
-};
-
-const decodeSenderThread = Schema.decodeUnknownOption(OrchestrationV2LinkedSender);
-
-/** Records the thread a linked environment calls for; a malformed header only loses the name. */
-const withSenderThread = (
-  invocation: McpInvocationContext.McpInvocationScope,
-  request: HttpServerRequest.HttpServerRequest,
-): McpInvocationContext.McpInvocationScope => {
-  const header = request.headers[McpInvocationContext.SENDER_THREAD_HEADER];
-  if (header === undefined || invocation.client?.linked !== true) return invocation;
-  const [environmentId, threadId, title, ...rest] = header.trim().split("/");
-  if (environmentId === undefined || threadId === undefined || title === undefined)
-    return invocation;
-  if (rest.length > 0) return invocation;
-  let decoded: Option.Option<OrchestrationV2LinkedSender>;
-  try {
-    decoded = decodeSenderThread({
-      environmentId: decodeURIComponent(environmentId),
-      threadId: decodeURIComponent(threadId),
-      title: decodeURIComponent(title),
-    });
-  } catch {
-    return invocation;
-  }
-  return Option.isNone(decoded)
-    ? invocation
-    : { ...invocation, client: { ...invocation.client, senderThread: decoded.value } };
-};
-
-/** Same bound as a client name at registration (`McpOAuth`). */
-const LINK_LABEL_MAX_LENGTH = 100;
-
-/** Names a linked environment as it is called now; a malformed header keeps the paired name. */
-const withLinkLabel = (
-  invocation: McpInvocationContext.McpInvocationScope,
-  request: HttpServerRequest.HttpServerRequest,
-): McpInvocationContext.McpInvocationScope => {
-  const header = request.headers[McpInvocationContext.LINK_LABEL_HEADER];
-  if (header === undefined || invocation.client?.linked !== true) return invocation;
-  let label: string;
-  try {
-    label = Array.from(decodeURIComponent(header).trim()).slice(0, LINK_LABEL_MAX_LENGTH).join("");
-  } catch {
-    return invocation;
-  }
-  return label.length === 0
-    ? invocation
-    : { ...invocation, client: { ...invocation.client, label } };
-};
-
 // Unanswered by then, the request goes on with forge tools listed, as when the lookup fails.
 const FORGE_LOOKUP_WAIT = Duration.seconds(1);
 const FORGE_LOOKUP_WAIT_NANOS = Duration.toNanosUnsafe(FORGE_LOOKUP_WAIT);
@@ -329,12 +243,6 @@ const makeMcpAuthMiddleware = Effect.gen(function* () {
   const clients = yield* Effect.serviceOption(McpClientAuthenticator);
   const serverSettings = yield* ServerSettings.ServerSettingsService;
   const runtimeModeCeiling = serverSettings.managedPolicy?.limits?.maxRuntimeMode;
-  const linksDisabled = managedCapabilityDenial(serverSettings.managedPolicy, "linkedEnvironments");
-  // A managed policy turns links off here: they wait until it no longer does.
-  const linkedEnvironmentsOff = HttpServerResponse.jsonUnsafe(
-    { error: "linked_environments_off", message: linksDisabled },
-    { status: 403, headers: { "cache-control": "no-store" } },
-  );
   const settingsFlags = serverSettings.getSettings.pipe(
     Effect.map((settings) => ({
       agentFeedback: settings.agentFeedback.mode,
@@ -463,27 +371,14 @@ const makeMcpAuthMiddleware = Effect.gen(function* () {
         offerOAuth: Option.isSome(clients) && !looksLikeProviderToken(token),
       });
     }
-    const asked = withModeLimit(
-      withLinkLabel(withSenderThread(invocation, request), request),
-      request,
-    );
-    if (asked === undefined) return invalidModeLimit;
-    const limited = McpInvocationContext.withRuntimeModeCeiling(asked, runtimeModeCeiling);
+    const limited = McpInvocationContext.withRuntimeModeCeiling(invocation, runtimeModeCeiling);
     const { agentFeedback, workflows, threadGroups } = yield* settingsFlags;
-    if (limited.client?.linked === true && linksDisabled !== undefined) {
-      return linkedEnvironmentsOff;
-    }
     const origin = Option.getOrUndefined(Option.map(requestUrl(request), (url) => url.origin));
     const forge =
       limited.thread === undefined ? undefined : yield* lookupForge(limited.thread.threadId);
     const toolExposure = parseMcpToolExposureMode(request.headers[MCP_TOOL_EXPOSURE_HEADER]);
     return {
       ...limited,
-      questionCursor:
-        limited.client?.linked === true
-          ? request.headers[McpInvocationContext.QUESTION_CURSOR_HEADER]
-          : undefined,
-      linkedEnvironments: linksDisabled === undefined,
       agentFeedback,
       workflows,
       threadGroups,
@@ -500,20 +395,10 @@ const makeMcpAuthMiddleware = Effect.gen(function* () {
     const admitted = yield* authenticateRequest(request);
     if (HttpServerResponse.isHttpServerResponse(admitted)) return admitted;
     if (yield* isUndefinedNotification(request)) return HttpServerResponse.empty({ status: 202 });
-    const linkExpiresAt = admitted.client?.linkExpiresAt;
     return yield* httpEffect.pipe(
       Effect.provideService(McpInvocationContext.McpInvocationContext, admitted),
       Effect.map(normalizeMcpHttpResponse),
       Effect.map((response) => endWithSession(response, request, admitted.client)),
-      Effect.map((response) =>
-        linkExpiresAt === undefined
-          ? response
-          : HttpServerResponse.setHeader(
-              response,
-              McpInvocationContext.LINK_EXPIRES_AT_HEADER,
-              DateTime.formatIso(linkExpiresAt),
-            ),
-      ),
     );
   }) satisfies McpAuthMiddleware;
 }).pipe(Effect.withSpan("McpHttpServer.makeAuthMiddleware"));
@@ -1653,19 +1538,7 @@ const layerThemeToolkit = servedToolkitRegistration(ThemeToolkit, ThemeHandlers.
   Layer.provide(ThreadCommandExecutor.layer),
 );
 
-// Only the unreleased Nitro app can place these widgets, so agents see the tools behind a flag.
-const layerHomeWidgetToolkit = Layer.unwrap(
-  Effect.map(Effect.serviceOption(FeatureFlags.FeatureFlags), (flags) =>
-    Option.exists(flags, ({ homeWidgets }) => homeWidgets)
-      ? servedToolkitRegistration(HomeWidgetToolkit, HomeWidgetHandlers.layer)
-      : Layer.empty,
-  ),
-);
-
-export const layerProjectRegistration = servedToolkitRegistration(
-  ProjectToolkit,
-  ProjectHandlers.layer,
-);
+const layerProjectRegistration = servedToolkitRegistration(ProjectToolkit, ProjectHandlers.layer);
 
 // Reports may name any tool this server advertises, read when a report arrives.
 const layerFeedbackToolkit = servedToolkitRegistration(
@@ -1748,7 +1621,6 @@ export const layerTools = Layer.mergeAll(
   layerFeedbackToolkit,
   layerEnvironmentToolkit,
   layerThemeToolkit,
-  layerHomeWidgetToolkit,
   layerPreviewControlsRegistration,
   layerWorktreeToolkitRegistration,
   layerPullRequestsToolkit,

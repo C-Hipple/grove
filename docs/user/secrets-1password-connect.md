@@ -1,6 +1,6 @@
-# 1Password Connect on a remote server
+# 1Password Connect
 
-Read secrets from a self-hosted 1Password Connect server on headless or [remote](./remote-access.md) T3 Code hosts without desktop approval prompts. If you don't already run Connect, a [1Password service account](./secrets-1password-service-account.md) is simpler. See [Secrets](./secrets.md) for basics.
+Read secrets from a self-hosted 1Password Connect server without desktop approval prompts. If you don't already run Connect, a [1Password service account](./secrets-1password-service-account.md) is simpler. See [Secrets](./secrets.md) for basics.
 
 ## Set it up
 

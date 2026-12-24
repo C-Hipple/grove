@@ -2,11 +2,15 @@ import { vi } from "vite-plus/test";
 import { assert, it } from "@effect/vitest";
 import {
   CommandId,
+  NodeId,
+  ProviderThreadId,
+  ProviderTurnId,
   ProjectId,
   ProviderDriverKind,
   ProviderInstanceId,
   ThreadId,
 } from "@t3tools/contracts";
+import * as DateTime from "effect/DateTime";
 import * as Cause from "effect/Cause";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
@@ -122,15 +126,23 @@ it.effect("a command id reused concurrently for two threads succeeds for only on
         return yield* getThreadRecords(...args);
       }),
     );
-    const closeShare = (threadId: ThreadId) =>
+    // Settling a subagent the thread never had writes no events.
+    const settleNothing = (threadId: ThreadId) =>
       orchestrator.dispatch({
-        type: "thread.guest-share.close",
+        type: "thread.background-work.settle",
         commandId: CommandId.make("command:shared-noop"),
         threadId,
+        providerThreadId: ProviderThreadId.make("provider-thread:none"),
+        providerTurnId: ProviderTurnId.make("provider-turn:none"),
+        subagent: {
+          id: NodeId.make("subagent:none"),
+          stoppedAt: DateTime.makeUnsafe(0),
+          outcome: { status: "completed", completedAt: DateTime.makeUnsafe(0), result: null },
+        },
       });
     const noOpExits = yield* Effect.forEach(
       threadIds,
-      (threadId) => Effect.exit(closeShare(threadId)),
+      (threadId) => Effect.exit(settleNothing(threadId)),
       {
         concurrency: "unbounded",
       },
@@ -147,7 +159,7 @@ it.effect("a command id reused concurrently for two threads succeeds for only on
         assert.equal(error.value._tag, "OrchestratorCommandIdConflictError");
       }
     }
-    const noOpReplay = yield* closeShare(threadIds[noOpWinner]!);
+    const noOpReplay = yield* settleNothing(threadIds[noOpWinner]!);
     const noOpSuccess = noOpExits[noOpWinner]!;
     if (Exit.isSuccess(noOpSuccess)) {
       assert.equal(noOpReplay.sequence, noOpSuccess.value.sequence);

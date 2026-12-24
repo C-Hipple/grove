@@ -88,7 +88,6 @@ import { OrchestratorToolkit } from "../../mcp/toolkits/orchestrator/tools.ts";
 import { PreviewControlsToolkit } from "../../mcp/toolkits/previewControls/tools.ts";
 import { ProjectToolkit } from "../../mcp/toolkits/project/tools.ts";
 import { ThemeToolkit } from "../../mcp/toolkits/theme/tools.ts";
-import { HomeWidgetToolkit } from "../../mcp/toolkits/homeWidgets/tools.ts";
 import { ThreadToolkit } from "../../mcp/toolkits/thread/tools.ts";
 import { WorktreeToolkit } from "../../mcp/toolkits/worktree/tools.ts";
 import * as PortScanner from "../../preview/PortScanner.ts";
@@ -775,7 +774,6 @@ describe("ClaudeAdapter query policy, launch args, MCP config & redaction", () =
       ...Object.values(ProjectToolkit.tools),
       ...Object.values(EnvironmentToolkit.tools),
       ...Object.values(ThemeToolkit.tools),
-      ...Object.values(HomeWidgetToolkit.tools),
       ...Object.values(PreviewControlsToolkit.tools),
       ...Object.values(HtmlToolkit.tools),
       ...Object.values(MessageToolkit.tools),
@@ -6145,34 +6143,24 @@ describe("ClaudeAdapter streaming, thinking, tool outputs, errors, usage & compa
       }).pipe(Effect.provide(layerAdapterTest)),
   );
 
-  it.effect.each(["root", "mcp", "subagent", "remote"] as const)(
+  it.effect.each(["root", "subagent"] as const)(
     "asks Claude for prompt suggestions only on user-driven threads (%s)",
     (lineage) =>
       Effect.gen(function* () {
         const h = yield* makeClaudeHarness({ promptSuggestions: true });
         const parentThreadId = ThreadId.make("thread-claude-suggestion-parent");
-        const offered = lineage === "root" || lineage === "mcp";
+        const offered = lineage === "root";
         const turn = yield* h.startTurn("Add a subtract function.", {
           appThread:
-            lineage === "mcp"
-              ? { delegatedFrom: null as unknown as undefined }
-              : lineage === "subagent"
-                ? {
-                    lineage: {
-                      parentThreadId,
-                      relationshipToParent: "subagent",
-                      rootThreadId: parentThreadId,
-                    },
-                  }
-                : lineage === "remote"
-                  ? {
-                      delegatedFrom: {
-                        environmentId: EnvironmentId.make("environment-claude-suggestion-parent"),
-                        threadId: parentThreadId,
-                        title: "Parent",
-                      },
-                    }
-                  : {},
+            lineage === "subagent"
+              ? {
+                  lineage: {
+                    parentThreadId,
+                    relationshipToParent: "subagent",
+                    rootThreadId: parentThreadId,
+                  },
+                }
+              : {},
         });
         yield* h.finishTurn();
         assert.equal(h.claude.latestOptions()?.promptSuggestions, offered);

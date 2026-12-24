@@ -20,12 +20,10 @@ import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 import * as BackgroundPolicy from "../background/BackgroundPolicy.ts";
 import * as HostPowerMonitor from "../background/HostPowerMonitor.ts";
 import * as CheckpointStore from "../checkpointing/CheckpointStore.ts";
-import * as CloudManagedEndpointRuntime from "../cloud/ManagedEndpointRuntime.ts";
 import * as ServerConfig from "../config.ts";
 import * as DeviceService from "../device/DeviceService.ts";
 import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
 import * as EnvironmentThemeService from "../environmentTheme.ts";
-import * as HomeWidgets from "../homeWidgets.ts";
 import * as GitManager from "../git/GitManager.ts";
 import * as GitWorkflowService from "../git/GitWorkflowService.ts";
 import * as IssueService from "../issue/IssueService.ts";
@@ -48,14 +46,6 @@ import * as RuntimeLayer from "../orchestration-v2/runtimeLayer.ts";
 import * as ThreadIssueService from "../orchestration-v2/ThreadIssueService.ts";
 import * as ThreadSearch from "../orchestration-v2/ThreadSearch.ts";
 import * as ThreadViewers from "../orchestration-v2/ThreadViewers.ts";
-import * as PeerForwarding from "../peer/PeerForwarding.ts";
-import * as PeerLinkRequests from "../peer/PeerLinkRequests.ts";
-import * as PeerLinks from "../peer/PeerLinks.ts";
-import * as PeerMcpClient from "../peer/PeerMcpClient.ts";
-import * as RemoteDelegation from "../peer/RemoteDelegation.ts";
-import * as HandoffGit from "../peer/handoff/HandoffGit.ts";
-import * as HandoffImport from "../peer/handoff/HandoffImport.ts";
-import * as ThreadHandoff from "../peer/handoff/ThreadHandoff.ts";
 import * as IssueTrackerBindings from "../persistence/IssueTrackerBindings.ts";
 import * as PullRequestFilesViewed from "../persistence/PullRequestFilesViewed.ts";
 import * as PullRequestReviewGuides from "../persistence/PullRequestReviewGuides.ts";
@@ -145,20 +135,6 @@ const layerHostPowerMonitor = Layer.succeed(
   }),
 );
 
-const layerCloudManagedEndpointRuntime = Layer.succeed(
-  CloudManagedEndpointRuntime.CloudManagedEndpointRuntime,
-  CloudManagedEndpointRuntime.CloudManagedEndpointRuntime.of({
-    applyConfig: () => Effect.succeed({ status: "disabled" }),
-    inspectConnector: Effect.succeed(null),
-    readinessChanged: Stream.empty,
-    recoveryRequests: Stream.empty,
-    requestRecovery: () => Effect.void,
-    restartConnector: () => Effect.succeed(false),
-    tunnelConnected: Stream.empty,
-    withLinkStateLock: (effect) => effect,
-  }),
-);
-
 const layerRoot = Layer.mergeAll(
   NodeServices.layer,
   NodeCrypto.layer,
@@ -177,7 +153,6 @@ const layerRoot = Layer.mergeAll(
   McpProviderSessions.layer,
   McpSessionRegistryTestkit.layer,
   NativeTelemetryClient.layerTest(),
-  layerCloudManagedEndpointRuntime,
   Layer.succeed(WorkflowForge.WorkflowForge, WorkflowForge.unavailable),
 );
 
@@ -202,7 +177,6 @@ const layerIdentityAndStores = Layer.mergeAll(
   AnalyticsService.layer,
   DocumentText.layer,
   EnvironmentThemeService.layer,
-  HomeWidgets.layer,
   HostResources.layer,
   ProjectStore.layer,
   ProjectionStoreV2.layer,
@@ -288,26 +262,12 @@ const layerVcsStatusAndTasks = Layer.mergeAll(
 
 const layerRuntime = RuntimeLayer.layerProduction.pipe(Layer.provideMerge(layerVcsStatusAndTasks));
 
-const layerPeerCore = Layer.mergeAll(PeerLinks.layer, HandoffGit.layer).pipe(
-  Layer.provideMerge(layerRuntime),
-);
-
-const layerPeerClients = PeerMcpClient.layer.pipe(Layer.provideMerge(layerPeerCore));
-
-const layerPeerForwarding = PeerForwarding.layer.pipe(Layer.provideMerge(layerPeerClients));
-
-const layerPeersAndHandoff = Layer.mergeAll(
-  PeerLinkRequests.layer,
-  RemoteDelegation.layer,
-  ThreadHandoff.layer,
-  HandoffImport.layer,
-  ThreadIssueService.layer,
-).pipe(Layer.provideMerge(layerPeerForwarding));
+const layerIssues = ThreadIssueService.layer.pipe(Layer.provideMerge(layerRuntime));
 
 const layerAdvertisedTools = McpHttpServer.layerTools.pipe(
   Layer.provideMerge(McpHttpServer.layerInProcessMcpServer),
   Layer.provide(PullRequestSyncReactor.layer),
-  Layer.provide(layerPeersAndHandoff),
+  Layer.provide(layerIssues),
 );
 
 const utf8Bytes = (text: string) => Buffer.byteLength(text, "utf8");
@@ -369,10 +329,7 @@ it.layer(layerAdvertisedTools)("AgentContextBudget", (it) => {
               // No agent in a thread is offered these, so they cost no agent any context.
               .filter(({ annotations }) => {
                 const enabledWhen = Context.getOrUndefined(annotations, McpSchema.EnabledWhen);
-                return (
-                  enabledWhen !== McpInvocationContext.hiddenFromThreads &&
-                  enabledWhen !== McpInvocationContext.linkedCallersOnly
-                );
+                return enabledWhen !== McpInvocationContext.hiddenFromThreads;
               })
               .map(({ tool }) => ({
                 name: tool.name,

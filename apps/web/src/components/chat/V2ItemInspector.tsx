@@ -40,7 +40,6 @@ import { CommandOutputPanel, useCommandOutputStreaming } from "./CommandOutputPa
 import { resolveExternalWebLinkHref } from "./externalLinkContextMenu";
 import type { ExpandedImagePreview } from "./ExpandedImagePreview";
 import { ShellCommandBlock } from "./ShellCommandBlock";
-import type { TurnItemSource } from "./timelineRowContext";
 import {
   fileChangeInspectorPaths,
   fileReadNotFoundText,
@@ -55,7 +54,6 @@ interface V2ItemInspectorProps {
   readonly workspaceRoot?: string | undefined;
   readonly onOpenToolDiff?: ((target: ToolCallDiffTarget) => void) | undefined;
   readonly onImageExpand?: ((preview: ExpandedImagePreview) => void) | undefined;
-  readonly source?: TurnItemSource | undefined;
   readonly rowLabel?: string | undefined;
 }
 
@@ -136,7 +134,6 @@ function StructuredValue({
 function useFetchedTurnItem(
   projectedItem: OrchestrationV2ProjectedTurnItem,
   environmentId: EnvironmentId,
-  source: TurnItemSource | undefined,
   skip = false,
 ) {
   const gt = useGT();
@@ -151,7 +148,6 @@ function useFetchedTurnItem(
           revision: turnItemDetailRevision(wireItem),
         }
       : null,
-    source?.detail,
   );
   const fetchedItem = detail.data?.item;
   const item = fetchedItem?.type === wireItem.type ? fetchedItem : wireItem;
@@ -257,14 +253,9 @@ export function FetchedToolOutput(props: {
   readonly workspaceRoot: string | undefined;
   readonly fallbackBody: ReactNode;
   readonly onImageExpand?: ((preview: ExpandedImagePreview) => void) | undefined;
-  readonly source?: TurnItemSource | undefined;
   readonly showsViewedImage?: boolean;
 }) {
-  const { item, output } = useFetchedTurnItem(
-    props.projectedItem,
-    props.environmentId,
-    props.source,
-  );
+  const { item, output } = useFetchedTurnItem(props.projectedItem, props.environmentId);
   const excerpt =
     props.fileRead && !props.showsViewedImage && output.images.length === 0
       ? fileReadExcerpt(item)
@@ -368,16 +359,8 @@ export const V2ItemInspector = memo(function V2ItemInspector(props: V2ItemInspec
   // Command rows stream their output, including the final output, from the server.
   const environmentStreamsOutput = useCommandOutputStreaming(props.environmentId);
   const streamsOutput =
-    (props.source === undefined
-      ? environmentStreamsOutput
-      : props.source.commandOutput !== undefined) &&
-    props.projectedItem.item.type === "command_execution";
-  const fetched = useFetchedTurnItem(
-    props.projectedItem,
-    props.environmentId,
-    props.source,
-    streamsOutput,
-  );
+    environmentStreamsOutput && props.projectedItem.item.type === "command_execution";
+  const fetched = useFetchedTurnItem(props.projectedItem, props.environmentId, streamsOutput);
   const item = fetched.item;
   const filePaths =
     item.type === "file_change" ? fileChangeInspectorPaths(item, props.workspaceRoot) : null;
@@ -431,7 +414,6 @@ export const V2ItemInspector = memo(function V2ItemInspector(props: V2ItemInspec
               environmentId={props.environmentId}
               threadId={props.projectedItem.sourceThreadId}
               itemId={props.projectedItem.sourceItemId}
-              source={props.source?.commandOutput}
               resizable="full"
             />
           ) : (

@@ -50,11 +50,8 @@ import * as BackgroundPolicy from "../src/background/BackgroundPolicy.ts";
 import * as HostPowerMonitor from "../src/background/HostPowerMonitor.ts";
 import * as CheckpointStore from "../src/checkpointing/CheckpointStore.ts";
 import * as ServerConfigModule from "../src/config.ts";
-import * as DirectEndpoints from "../src/environment/DirectEndpoints.ts";
-import * as RemoteOpenTargets from "../src/environment/RemoteOpenTargets.ts";
 import * as ServerEnvironment from "../src/environment/ServerEnvironment.ts";
 import * as EnvironmentTheme from "../src/environmentTheme.ts";
-import * as HomeWidgets from "../src/homeWidgets.ts";
 import * as GitWorkflowService from "../src/git/GitWorkflowService.ts";
 import * as Keybindings from "../src/keybindings.ts";
 import * as EventLoopMonitor from "../src/observability/EventLoopMonitor.ts";
@@ -182,8 +179,6 @@ interface WireBenchmarkServicesInput {
   readonly initialProviders: ReadonlyArray<ServerProvider>;
   readonly providerChanges: Queue.Queue<ReadonlyArray<ServerProvider>>;
   readonly lateEditorsGate: Deferred.Deferred<void>;
-  readonly lateRemoteTargetsGate: Deferred.Deferred<void>;
-  readonly lateDirectEndpointsGate: Deferred.Deferred<void>;
   readonly getCurrentVcsLocalStatus: () => VcsStatusLocalResult;
   readonly getVcsRefStamp: () => string;
   readonly vcsRemoteStatus: VcsStatusRemoteResult;
@@ -392,37 +387,6 @@ export function makeWireBenchmarkServicesLayer(input: WireBenchmarkServicesInput
         }),
       ),
     ).pipe(Layer.provide(ExternalLauncher.layer)),
-    Layer.succeed(
-      RemoteOpenTargets.RemoteOpenTargets,
-      RemoteOpenTargets.RemoteOpenTargets.of({
-        resolveTargets: Effect.fn("wireBench.RemoteOpenTargets.resolveTargets")(() =>
-          Deferred.await(input.lateRemoteTargetsGate).pipe(
-            Effect.as([{ kind: "mdns" as const, host: "bench.local" }]),
-          ),
-        ),
-        resolveSettledTargets: Effect.fn("wireBench.RemoteOpenTargets.resolveSettledTargets")(() =>
-          Deferred.await(input.lateRemoteTargetsGate).pipe(
-            Effect.as([{ kind: "mdns" as const, host: "bench.local" }]),
-          ),
-        ),
-      }),
-    ),
-    Layer.succeed(
-      DirectEndpoints.DirectEndpoints,
-      DirectEndpoints.DirectEndpoints.of({
-        resolveAvailable: Effect.fn("wireBench.DirectEndpoints.resolveAvailable")(() =>
-          Effect.succeed([{ kind: "lan" as const, httpBaseUrl: "http://127.0.0.1:3773/" }]),
-        ),
-        resolve: Effect.fn("wireBench.DirectEndpoints.resolve")(() =>
-          Deferred.await(input.lateDirectEndpointsGate).pipe(
-            Effect.as([
-              { kind: "lan" as const, httpBaseUrl: "http://127.0.0.1:3773/" },
-              { kind: "tailnet" as const, httpBaseUrl: "https://bench.ts.net/" },
-            ]),
-          ),
-        ),
-      }),
-    ),
   ).pipe(Layer.provideMerge(stagePlatform));
 
   const stageVcsAndSettings = Layer.mergeAll(
@@ -475,7 +439,6 @@ export function makeWireBenchmarkServicesLayer(input: WireBenchmarkServicesInput
         }),
       ),
     ).pipe(Layer.provide(EnvironmentTheme.layer)),
-    HomeWidgets.layer,
     Layer.effect(
       EnvironmentAuth.EnvironmentAuth,
       Effect.map(EnvironmentAuth.EnvironmentAuth, (base) =>

@@ -10,8 +10,7 @@ import {
   environmentSummaries,
   environmentUnreachableAtom,
 } from "../../state/presentation";
-import { primaryEnvironmentIdAtom } from "../../state/primaryEnvironment";
-import { expectsPrimaryEnvironment } from "../../state/shell";
+import { catalogHasPrimary } from "../../state/shell";
 import { environmentStarting } from "./workflowsStartup.logic";
 
 const workflowEnvironmentIdsAtom = Atom.make((get) => {
@@ -38,8 +37,7 @@ const workflowsStartingAtom = Atom.family((asked: EnvironmentId | null) =>
     if (asked !== null) return get(environmentStartingAtom(asked));
     if (get(workflowEnvironmentIdsAtom).length > 0) return false;
     const catalog = get(environmentCatalog.catalogValueAtom);
-    if (!catalog.isReady) return true;
-    if (expectsPrimaryEnvironment() && get(primaryEnvironmentIdAtom) === null) return true;
+    if (!catalogHasPrimary(catalog)) return true;
     return Array.from(enabledEnvironmentIds(catalog)).some((id) =>
       get(environmentStartingAtom(id)),
     );

@@ -35,7 +35,6 @@ import {
   type PullRequestSubscribeRefreshesInput,
   PullRequestOperationError,
   PullRequestSummary,
-  type ThreadPullRequestLink,
   type VcsStatusResult,
 } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
@@ -58,7 +57,7 @@ import {
   queryPersistenceKey,
   type QueryAnswerHandler,
 } from "./runtime.ts";
-import { createPullRequestRouter } from "./pullRequestRouting.ts";
+import { requestGuarded, type EnvironmentRpcInput } from "../rpc/client.ts";
 import { resendAfterSocketLoss } from "../operations/commands.ts";
 import * as PullRequestDiffLoader from "./pullRequestDiffHttp.ts";
 import * as PullRequestRefreshes from "./pullRequestRefreshes.ts";
@@ -99,7 +98,7 @@ function normalizePullRequestQuery<A>(
 ) {
   return ({
     environmentId,
-    input: { projectId, host, repository, number, allowStale, expectedAccountId },
+    input: { projectId, host, repository, number, allowStale },
   }: Parameters<typeof query>[0]) =>
     query({
       environmentId,
@@ -109,7 +108,6 @@ function normalizePullRequestQuery<A>(
         repository,
         number,
         ...(allowStale === undefined ? {} : { allowStale }),
-        ...(expectedAccountId === undefined ? {} : { expectedAccountId }),
       },
     });
 }
@@ -408,7 +406,7 @@ export type PullRequestArtifactSelection = {
   readonly expanded: number | null;
 };
 
-export function pullRequestArtifactPage(
+function pullRequestArtifactPage(
   target: { readonly environmentId: EnvironmentId; readonly input: PullRequestRef },
   pr: PullRequestDetail | null,
   selection: PullRequestArtifactSelection | null,
@@ -433,13 +431,12 @@ export function pullRequestArtifactPage(
 export type PullRequestArtifactPage = NonNullable<ReturnType<typeof pullRequestArtifactPage>>;
 
 function pullRequestReference(input: PullRequestRef): PullRequestRef {
-  const { projectId, host, repository, number, expectedAccountId } = input;
+  const { projectId, host, repository, number } = input;
   return {
     projectId,
     ...(host === undefined ? {} : { host }),
     repository,
     number,
-    ...(expectedAccountId === undefined ? {} : { expectedAccountId }),
   };
 }
 
@@ -480,8 +477,7 @@ function samePullRequest(reader: PullRequestRef, acted: PullRequestRef) {
     // A missing host is not a wildcard: one project can reach the same repository on two hosts.
     reader.host?.toLowerCase() === acted.host?.toLowerCase() &&
     reader.repository.toLowerCase() === acted.repository.toLowerCase() &&
-    reader.number === acted.number &&
-    reader.expectedAccountId === acted.expectedAccountId
+    reader.number === acted.number
   );
 }
 
@@ -513,47 +509,6 @@ export type ObservedPullRequestStatus = Pick<
   PullRequestSummary,
   "state" | "isDraft" | "title" | "updatedAt"
 >;
-
-/**
- * Overlays each saved link snapshot with a host answer at least as new, so a pull request that
- * merged since the thread last synced its links shows it. Returns `links` when nothing changes.
- */
-export function reconcileThreadPullRequestSnapshots(
-  links: ReadonlyArray<ThreadPullRequestLink>,
-  observed: (link: ThreadPullRequestLink) => ObservedPullRequestStatus | undefined,
-): ReadonlyArray<ThreadPullRequestLink> {
-  let changed = false;
-  const next = links.map((link) => {
-    const snapshot = link.snapshot;
-    const answer = observed(link);
-    if (snapshot === null || answer === undefined) return link;
-    // Undated snapshots still count, so a saved merged state is never replaced by an open one.
-    const saved = {
-      state: snapshot.state,
-      updatedAt: snapshot.updatedAt ?? "1970-01-01T00:00:00.000Z",
-    };
-    if (comparePullRequestSummaries(saved, answer) < 0) return link;
-    const isDraft = answer.isDraft ?? snapshot.isDraft;
-    if (
-      answer.state === snapshot.state &&
-      isDraft === snapshot.isDraft &&
-      answer.title === snapshot.title
-    )
-      return link;
-    changed = true;
-    return {
-      ...link,
-      snapshot: {
-        ...snapshot,
-        state: answer.state,
-        isDraft,
-        title: answer.title,
-        updatedAt: answer.updatedAt,
-      },
-    };
-  });
-  return changed ? next : links;
-}
 
 export function applyPullRequestSummaryEdits(
   reference: PullRequestRef | null,
@@ -608,7 +563,7 @@ function listKeeps(
  * Listing rows with an action's reply applied, the same array when it changes none, and `refresh`
  * when the reply adds the pull request to a listing, which only a read can place.
  */
-export function patchPullRequestListEntries<Entry extends PullRequestListEntry>(
+function patchPullRequestListEntries<Entry extends PullRequestListEntry>(
   input: PullRequestListInput,
   entries: ReadonlyArray<Entry>,
   reference: PullRequestRef,
@@ -675,7 +630,7 @@ export function acceptsObservedMergeability(
 }
 
 /** Listing rows with a detail read's newer merge verdict; the same array when none change. */
-export function withObservedPullRequestMergeability<Entry extends PullRequestListEntry>(
+function withObservedPullRequestMergeability<Entry extends PullRequestListEntry>(
   entries: ReadonlyArray<Entry>,
   reference: PullRequestRef,
   observed: PullRequestSummary,
@@ -1166,18 +1121,35 @@ function recordServingProject(
   refreshes: PullRequestRefreshRevisionFamily,
   environmentId: EnvironmentId,
   input: PullRequestRef,
-  resolvedProjectId: ProjectId | undefined,
+  resolvedProjectId: ProjectId,
 ): void {
   const map = servingProjectsFor(refreshes);
   const key = refRefreshKey(environmentId, input);
   map.delete(key);
-  if (resolvedProjectId === undefined) return;
   map.set(key, resolvedProjectId);
   if (map.size > SERVING_PROJECT_CACHE_LIMIT) {
     const oldest = map.keys().next().value;
     if (oldest !== undefined) map.delete(oldest);
   }
 }
+
+/** Reads, then notes the project that served the answer, which is the one its refresh events name. */
+const createServedRead = (refreshes: PullRequestRefreshRevisionFamily) =>
+  Effect.fnUntraced(function* <
+    T extends
+      | typeof WS_METHODS.pullRequestsSummary
+      | typeof WS_METHODS.pullRequestsActivity
+      | typeof WS_METHODS.pullRequestsDetail
+      | typeof WS_METHODS.pullRequestsPreview,
+  >(tag: T, input: EnvironmentRpcInput<T>) {
+    const supervisor = yield* EnvironmentSupervisor.EnvironmentSupervisor;
+    const result = yield* requestGuarded(tag, input);
+    const { projectId } = result as { readonly projectId?: ProjectId };
+    if (projectId !== undefined) {
+      recordServingProject(refreshes, supervisor.target.environmentId, input, projectId);
+    }
+    return result;
+  });
 
 function refRefreshKey(environmentId: EnvironmentId, input: PullRequestRef): string {
   return JSON.stringify([
@@ -1405,10 +1377,7 @@ export function createLinkedPullRequestSummaryAtomFamily<R, E>(
   refreshes = createPullRequestRefreshAtomFamily(runtime),
   onAnswer?: QueryAnswerHandler<PullRequestRef, PullRequestSummary>,
 ) {
-  const routedRequest = createPullRequestRouter({
-    onServingProject: (environmentId, reference, projectId) =>
-      recordServingProject(refreshes, environmentId, reference, projectId),
-  });
+  const servedRead = createServedRead(refreshes);
   const refRefreshTrigger = refRefreshTriggerFor(refreshes);
   const label = "environment-data:pull-requests:linked-summary";
   const persistence = persistQuery(PullRequestSummary);
@@ -1417,7 +1386,7 @@ export function createLinkedPullRequestSummaryAtomFamily<R, E>(
       label,
       persistence,
       tag: WS_METHODS.pullRequestsSummary,
-      execute: (input) => routedRequest(WS_METHODS.pullRequestsSummary, input),
+      execute: (input) => servedRead(WS_METHODS.pullRequestsSummary, input),
       staleTimeMs: 60_000,
       refreshIntervalMs: 60_000,
       idleTtlMs: LINKED_PULL_REQUEST_IDLE_TTL_MS,
@@ -1470,7 +1439,6 @@ export function createPullRequestStackAtomFamily<R, E>(
   runtime: PullRequestRefreshRuntime<R, E>,
   refreshes = createPullRequestRefreshAtomFamily(runtime),
 ) {
-  const routedRequest = createPullRequestRouter();
   const stackRefreshTrigger = stackRefreshTriggerFor(refreshes);
   const hostAnswers = Atom.family((_key: string) =>
     Atom.make(false).pipe(Atom.setIdleTTL(5 * 60_000)),
@@ -1484,7 +1452,6 @@ export function createPullRequestStackAtomFamily<R, E>(
     // A saved answer paints at once; `answered` stays false until the host answers.
     persistence: persistQuery(Schema.NullOr(PullRequestStack)),
     tag: WS_METHODS.pullRequestsStack,
-    execute: (input) => routedRequest(WS_METHODS.pullRequestsStack, input),
     staleTimeMs: 60_000,
     idleTtlMs: LINKED_PULL_REQUEST_IDLE_TTL_MS,
     refreshTrigger: stackRefreshTrigger,
@@ -1558,10 +1525,7 @@ export function createPullRequestEnvironmentAtoms<R, E>(
     }).pipe(Atom.withEquality(sameData));
   });
   const commandScheduler = createAtomCommandScheduler();
-  const routedRequest = createPullRequestRouter({
-    onServingProject: (environmentId, reference, projectId) =>
-      recordServingProject(refreshes, environmentId, reference, projectId),
-  });
+  const servedRead = createServedRead(refreshes);
   const serialPerEnvironment = {
     mode: "serial",
     key: ({ environmentId }: { readonly environmentId: string }) => environmentId,
@@ -1571,7 +1535,7 @@ export function createPullRequestEnvironmentAtoms<R, E>(
       label: "environment-data:pull-requests:activity",
       persistence: persistQuery(PullRequestActivity),
       tag: WS_METHODS.pullRequestsActivity,
-      execute: (input) => routedRequest(WS_METHODS.pullRequestsActivity, input),
+      execute: (input) => servedRead(WS_METHODS.pullRequestsActivity, input),
       staleTimeMs: PULL_REQUEST_ACTIVITY_STALE_TIME_MS,
       refreshTrigger: refRefreshTrigger,
     }),
@@ -1592,7 +1556,7 @@ export function createPullRequestEnvironmentAtoms<R, E>(
         label: detailLabel,
         persistence: detailPersistence,
         tag: WS_METHODS.pullRequestsDetail,
-        execute: (input) => routedRequest(WS_METHODS.pullRequestsDetail, input),
+        execute: (input) => servedRead(WS_METHODS.pullRequestsDetail, input),
         staleTimeMs: 60_000,
         // No server event reports an edit made on the host, and never final: a merged pull
         // request's title and description stay editable. Longer than the server's 60 s detail
@@ -1693,7 +1657,7 @@ export function createPullRequestEnvironmentAtoms<R, E>(
           label,
           persistence: previewPersistence,
           tag: WS_METHODS.pullRequestsPreview,
-          execute: (input) => routedRequest(WS_METHODS.pullRequestsPreview, input),
+          execute: (input) => servedRead(WS_METHODS.pullRequestsPreview, input),
           staleTimeMs: 60_000,
           refreshTrigger: refRefreshTrigger,
         }),
@@ -1736,7 +1700,6 @@ export function createPullRequestEnvironmentAtoms<R, E>(
     createEnvironmentRpcQueryAtomFamily(runtime, {
       label: "environment-data:pull-requests:label-candidates",
       tag: WS_METHODS.pullRequestsLabelCandidates,
-      execute: (input) => routedRequest(WS_METHODS.pullRequestsLabelCandidates, input),
       staleTimeMs: 60_000,
     }),
   );
@@ -1776,7 +1739,6 @@ export function createPullRequestEnvironmentAtoms<R, E>(
       label: "environment-data:pull-requests:review-guide",
       persistence: persistQuery(PullRequestReviewGuideResult),
       tag: WS_METHODS.pullRequestsReviewGuide,
-      execute: (input) => routedRequest(WS_METHODS.pullRequestsReviewGuide, input),
       staleTimeMs: 60_000,
       refreshTrigger: refRefreshTrigger,
       ...(onAnswer.reviewGuide === undefined ? {} : { onAnswer: onAnswer.reviewGuide }),
@@ -1786,7 +1748,6 @@ export function createPullRequestEnvironmentAtoms<R, E>(
     createEnvironmentRpcQueryAtomFamily(runtime, {
       label: "environment-data:pull-requests:reviewer-candidates",
       tag: WS_METHODS.pullRequestsReviewerCandidates,
-      execute: (input) => routedRequest(WS_METHODS.pullRequestsReviewerCandidates, input),
       staleTimeMs: 60_000,
     }),
   );
@@ -1794,7 +1755,6 @@ export function createPullRequestEnvironmentAtoms<R, E>(
   const reviewerSearch = createEnvironmentRpcQueryAtomFamily(runtime, {
     label: "environment-data:pull-requests:reviewer-search",
     tag: WS_METHODS.pullRequestsReviewerCandidates,
-    execute: (input) => routedRequest(WS_METHODS.pullRequestsReviewerCandidates, input),
     staleTimeMs: 60_000,
   });
   const loadDiff = Effect.fn("PullRequests.loadDiff")(function* (input: PullRequestDiffInput) {
@@ -1819,7 +1779,7 @@ export function createPullRequestEnvironmentAtoms<R, E>(
     if (actionInput.action === "merge" && resolveMergeMethod !== undefined) {
       const { projectId, host, repository, number } = actionInput;
       const reference = { projectId, host, repository, number, allowStale: false };
-      const detail = yield* routedRequest(WS_METHODS.pullRequestsDetail, reference);
+      const detail = yield* servedRead(WS_METHODS.pullRequestsDetail, reference);
       if (
         detail.state !== "open" ||
         detail.isDraft ||
@@ -1832,7 +1792,7 @@ export function createPullRequestEnvironmentAtoms<R, E>(
         });
       }
       if (detail.capabilities.stackActions) {
-        const stack = yield* routedRequest(WS_METHODS.pullRequestsStack, reference);
+        const stack = yield* requestGuarded(WS_METHODS.pullRequestsStack, reference);
         if (stack !== null) {
           return yield* new PullRequestOperationError({
             operation: "runAction",
@@ -1857,7 +1817,7 @@ export function createPullRequestEnvironmentAtoms<R, E>(
           : {}),
       };
     }
-    return yield* routedRequest(WS_METHODS.pullRequestsRunAction, {
+    return yield* requestGuarded(WS_METHODS.pullRequestsRunAction, {
       ...preparedInput,
       replyWithSummary: true,
     });
@@ -1879,7 +1839,7 @@ export function createPullRequestEnvironmentAtoms<R, E>(
     for (const reader of actionReplyReaders(registry)) {
       yield* reader.apply(registry, environmentId, reference, reply, readsBeforeSend);
     }
-    if (reply !== undefined && reference.expectedAccountId === undefined) {
+    if (reply !== undefined) {
       yield* (
         onAnswer.actionReply?.({ environmentId, input: reference }, reply, registry) ?? Effect.void
       );
@@ -1894,7 +1854,6 @@ export function createPullRequestEnvironmentAtoms<R, E>(
         label: checksLabel,
         persistence: checksPersistence,
         tag: WS_METHODS.pullRequestsChecks,
-        execute: (input) => routedRequest(WS_METHODS.pullRequestsChecks, input),
         staleTimeMs: 45_000,
         refreshTrigger: refRefreshTrigger,
         ...(onAnswer.checks === undefined ? {} : { onAnswer: onAnswer.checks }),
@@ -1967,9 +1926,7 @@ export function createPullRequestEnvironmentAtoms<R, E>(
         label: listLabel,
         persistence: listPersistence,
         onAnswer: onAnswer.list,
-        // Rows carry no account scope, so a reply read through another account leaves them alone.
         concerns: (input, reference) =>
-          reference.expectedAccountId === undefined &&
           (input.projectId === undefined || input.projectId === reference.projectId) &&
           (input.projectIds === undefined || input.projectIds.includes(reference.projectId)) &&
           (input.host === undefined ||
@@ -2014,13 +1971,11 @@ export function createPullRequestEnvironmentAtoms<R, E>(
     artifacts: createEnvironmentRpcQueryAtomFamily(runtime, {
       label: "environment-data:pull-requests:artifacts",
       tag: WS_METHODS.pullRequestsArtifacts,
-      execute: (input) => routedRequest(WS_METHODS.pullRequestsArtifacts, input),
       staleTimeMs: 60_000,
     }),
     threadComments: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:pull-requests:thread-comments",
       tag: WS_METHODS.pullRequestsThreadComments,
-      execute: (input) => routedRequest(WS_METHODS.pullRequestsThreadComments, input),
       scheduler: commandScheduler,
       concurrency: {
         mode: "singleFlight",
@@ -2045,7 +2000,7 @@ export function createPullRequestEnvironmentAtoms<R, E>(
       tag: WS_METHODS.pullRequestsDiffFileContents,
       // A read is safe to resend, and the viewer keeps a failed load, so a line link would stop.
       execute: (input) =>
-        resendAfterSocketLoss(routedRequest(WS_METHODS.pullRequestsDiffFileContents, input)),
+        resendAfterSocketLoss(requestGuarded(WS_METHODS.pullRequestsDiffFileContents, input)),
       scheduler: commandScheduler,
       concurrency: {
         mode: "singleFlight",
@@ -2071,7 +2026,6 @@ export function createPullRequestEnvironmentAtoms<R, E>(
         ...(onAnswer.filesViewed === undefined ? {} : { onAnswer: onAnswer.filesViewed }),
         persistence: persistQuery(PullRequestFilesViewedResult),
         tag: WS_METHODS.pullRequestsFilesViewed,
-        execute: (input) => routedRequest(WS_METHODS.pullRequestsFilesViewed, input),
         staleTimeMs: 15_000,
       }),
     ),
@@ -2079,7 +2033,6 @@ export function createPullRequestEnvironmentAtoms<R, E>(
       label: "environment-data:pull-requests:change-breakdown",
       persistence: persistQuery(PullRequestChangeBreakdown),
       tag: WS_METHODS.pullRequestsChangeBreakdown,
-      execute: (input) => routedRequest(WS_METHODS.pullRequestsChangeBreakdown, input),
       staleTimeMs: 60_000,
       refreshTrigger: refRefreshTrigger,
     }),
@@ -2090,7 +2043,6 @@ export function createPullRequestEnvironmentAtoms<R, E>(
     setFilesViewed: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:pull-requests:set-files-viewed",
       tag: WS_METHODS.pullRequestsSetFilesViewed,
-      execute: (input) => routedRequest(WS_METHODS.pullRequestsSetFilesViewed, input),
       scheduler: commandScheduler,
       concurrency: {
         mode: "serial",
@@ -2144,7 +2096,6 @@ export function createPullRequestEnvironmentAtoms<R, E>(
       createEnvironmentRpcCommand(runtime, {
         label: "environment-data:pull-requests:update",
         tag: WS_METHODS.pullRequestsUpdate,
-        execute: (input) => routedRequest(WS_METHODS.pullRequestsUpdate, input),
         onSuccess: (target, registry) =>
           acceptEdit(registry, target.environmentId, updateEdit(target.input)),
         scheduler: commandScheduler,
@@ -2155,14 +2106,12 @@ export function createPullRequestEnvironmentAtoms<R, E>(
     comment: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:pull-requests:comment",
       tag: WS_METHODS.pullRequestsComment,
-      execute: (input) => routedRequest(WS_METHODS.pullRequestsComment, input),
       scheduler: commandScheduler,
       concurrency: serialPerEnvironment,
     }),
     updateComment: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:pull-requests:update-comment",
       tag: WS_METHODS.pullRequestsUpdateComment,
-      execute: (input) => routedRequest(WS_METHODS.pullRequestsUpdateComment, input),
       scheduler: commandScheduler,
       concurrency: serialPerEnvironment,
       onSuccess: ({ environmentId, input: { projectId, host, repository, number } }, registry) =>
@@ -2178,14 +2127,12 @@ export function createPullRequestEnvironmentAtoms<R, E>(
     submitReview: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:pull-requests:submit-review",
       tag: WS_METHODS.pullRequestsSubmitReview,
-      execute: (input) => routedRequest(WS_METHODS.pullRequestsSubmitReview, input),
       scheduler: commandScheduler,
       concurrency: serialPerEnvironment,
     }),
     replyToThread: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:pull-requests:reply-to-thread",
       tag: WS_METHODS.pullRequestsReplyToThread,
-      execute: (input) => routedRequest(WS_METHODS.pullRequestsReplyToThread, input),
       scheduler: commandScheduler,
       concurrency: serialPerEnvironment,
     }),
@@ -2195,7 +2142,6 @@ export function createPullRequestEnvironmentAtoms<R, E>(
     requestReviewers: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:pull-requests:request-reviewers",
       tag: WS_METHODS.pullRequestsRequestReviewers,
-      execute: (input) => routedRequest(WS_METHODS.pullRequestsRequestReviewers, input),
       scheduler: commandScheduler,
       concurrency: serialPerEnvironment,
       onSuccess: (target, registry) =>
@@ -2280,7 +2226,6 @@ export function createPullRequestEnvironmentAtoms<R, E>(
     generateReviewGuide: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:pull-requests:generate-review-guide",
       tag: WS_METHODS.pullRequestsGenerateReviewGuide,
-      execute: (input) => routedRequest(WS_METHODS.pullRequestsGenerateReviewGuide, input),
       onSuccess: (target, registry, result) =>
         Effect.sync(() => {
           updateCached(registry, reviewGuide(target), () => result, true);
@@ -2291,7 +2236,6 @@ export function createPullRequestEnvironmentAtoms<R, E>(
       createEnvironmentRpcCommand(runtime, {
         label: "environment-data:pull-requests:set-labels",
         tag: WS_METHODS.pullRequestsSetLabels,
-        execute: (input) => routedRequest(WS_METHODS.pullRequestsSetLabels, input),
         scheduler: commandScheduler,
         concurrency: serialPerEnvironment,
         onSuccess: (target, registry) =>
@@ -2307,14 +2251,12 @@ export function createPullRequestEnvironmentAtoms<R, E>(
     setThreadResolution: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:pull-requests:set-thread-resolution",
       tag: WS_METHODS.pullRequestsSetThreadResolution,
-      execute: (input) => routedRequest(WS_METHODS.pullRequestsSetThreadResolution, input),
       scheduler: commandScheduler,
       concurrency: serialPerEnvironment,
     }),
     setReaction: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:pull-requests:set-reaction",
       tag: WS_METHODS.pullRequestsSetReaction,
-      execute: (input) => routedRequest(WS_METHODS.pullRequestsSetReaction, input),
       scheduler: commandScheduler,
       concurrency: serialPerEnvironment,
     }),
@@ -2325,7 +2267,6 @@ export function createPullRequestEnvironmentAtoms<R, E>(
     invalidate: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:pull-requests:invalidate",
       tag: WS_METHODS.pullRequestsInvalidate,
-      execute: (input) => routedRequest(WS_METHODS.pullRequestsInvalidate, input),
       onSuccess: ({ environmentId, input }, registry) =>
         Effect.sync(() => {
           if (input.reference !== undefined) {

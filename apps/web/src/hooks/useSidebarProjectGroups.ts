@@ -72,12 +72,7 @@ const projectSortRanksAtomFamily = Atom.family(
       }
 
       const rawThreads = get(environmentThreadShells.quietThreadShellsAtom);
-      const threads =
-        scope === "visible"
-          ? filterVisibleThreadListThreads(rawThreads, {
-              delegatedUnderParent: get(environmentThreadShells.delegatedUnderParentAtom),
-            })
-          : rawThreads;
+      const threads = scope === "visible" ? filterVisibleThreadListThreads(rawThreads) : rawThreads;
 
       const maxThreadTimestampByKey = new Map<string, number>();
       for (const thread of threads) {

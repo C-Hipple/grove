@@ -12,12 +12,10 @@ import { sameData, sameDataIgnoring } from "./sameData.ts";
 import {
   canForkProjectedAssistantItem,
   deriveThreadQueueWorkflowState,
-  getUserQueuedThreadRuns,
   resolveActiveThreadRun,
   runStopRequested,
   type ThreadQueueWorkflowState,
 } from "./threadWorkflows.ts";
-import { deriveThreadTurnSubagents, type ThreadTurnSubagents } from "./threadSubagents.ts";
 import {
   deriveUsageLimitNoticeRows,
   presentRunStop,
@@ -546,63 +544,6 @@ export function makeRunStopSelector() {
 }
 
 /** @public */
-export function makeQueuedCountSelector() {
-  let previous: Pick<OrchestrationV2ThreadProjection, "runs" | "messages"> | null = null;
-  let count = 0;
-  return (state: EnvironmentThreadState): number => {
-    const projection = Option.getOrNull(state.data);
-    if (projection === null) {
-      previous = null;
-      count = 0;
-    } else if (
-      previous === null ||
-      projection.runs !== previous.runs ||
-      (projection.messages !== previous.messages &&
-        !isNonWorkflowMessageReplacement(previous.messages, projection.messages, null))
-    ) {
-      const { runs, messages } = projection;
-      previous = { runs, messages };
-      count = getUserQueuedThreadRuns(previous).length;
-    } else if (projection.messages !== previous.messages) {
-      previous = { runs: projection.runs, messages: projection.messages };
-    }
-    return count;
-  };
-}
-
-type SubagentsSource = Pick<OrchestrationV2ThreadProjection, "runs" | "subagents">;
-
-/** @public */
-export function makeSubagentsSourceSelector() {
-  let previous: SubagentsSource | null = null;
-  return (state: EnvironmentThreadState): SubagentsSource | null => {
-    const projection = Option.getOrNull(state.data);
-    if (projection === null) {
-      previous = null;
-    } else if (projection.runs !== previous?.runs || projection.subagents !== previous?.subagents) {
-      previous = { runs: projection.runs, subagents: projection.subagents };
-    }
-    return previous;
-  };
-}
-
-/** @public */
-export function makeTurnSubagentsSelector() {
-  let previous: SubagentsSource | null = null;
-  let value: ThreadTurnSubagents | null = null;
-  return (source: SubagentsSource | null): ThreadTurnSubagents | null => {
-    if (source === null) {
-      previous = null;
-      value = null;
-    } else if (source !== previous) {
-      previous = source;
-      value = deriveThreadTurnSubagents(source);
-    }
-    return value;
-  };
-}
-
-/** @public */
 export function makeCheckpointSummariesSelector() {
   let previous: Pick<ThreadStructure, "checkpoints" | "checkpointScopes" | "messages"> | null =
     null;
@@ -881,21 +822,6 @@ export function createEnvironmentThreadDetailAtoms<E>(
       );
     });
   const runStopAtomFamily = structureFamily("environment-thread-run-stop", makeRunStopSelector);
-  const queuedCountAtomFamily = stateFamily(
-    "environment-thread-queue-count",
-    makeQueuedCountSelector,
-  );
-  const subagentsSourceAtomFamily = stateFamily(
-    "environment-thread-subagents-source",
-    makeSubagentsSourceSelector,
-  );
-  const turnSubagentsAtomFamily = Atom.family((key: string) => {
-    const select = makeTurnSubagentsSelector();
-    return Atom.make((get) => select(get(subagentsSourceAtomFamily(key)))).pipe(
-      Atom.setIdleTTL(0),
-      Atom.withLabel(`environment-thread-turn-subagents:${key}`),
-    );
-  });
   const checkpointSummariesAtomFamily = structureFamily(
     "environment-thread-checkpoint-summaries",
     makeCheckpointSummariesSelector,
@@ -912,12 +838,6 @@ export function createEnvironmentThreadDetailAtoms<E>(
       (get) => Option.getOrNull(get(threadStateValueAtomFamily(key)).data)?.updatedAt ?? null,
     ).pipe(Atom.setIdleTTL(0), Atom.withLabel(`environment-thread-updated-at:${key}`)),
   );
-  const worktreePathAtomFamily = Atom.family((key: string) =>
-    Atom.make(
-      (get) =>
-        Option.getOrNull(get(threadStateValueAtomFamily(key)).data)?.thread.worktreePath ?? null,
-    ).pipe(Atom.setIdleTTL(0), Atom.withLabel(`environment-thread-worktree:${key}`)),
-  );
   const pendingRequestsAtomFamily = stateFamily(
     "environment-thread-pending-requests",
     makePendingRequestsSelector,
@@ -927,12 +847,6 @@ export function createEnvironmentThreadDetailAtoms<E>(
     Atom.make((get) => get(threadStateValueAtomFamily(key)).status).pipe(
       Atom.setIdleTTL(0),
       Atom.withLabel(`environment-thread-status:${key}`),
-    ),
-  );
-  const sequenceAtomFamily = Atom.family((key: string) =>
-    Atom.make((get) => get(threadStateValueAtomFamily(key)).sequence).pipe(
-      Atom.setIdleTTL(0),
-      Atom.withLabel(`environment-thread-sequence:${key}`),
     ),
   );
   const errorOptionAtomFamily = Atom.family((key: string) =>
@@ -955,27 +869,12 @@ export function createEnvironmentThreadDetailAtoms<E>(
     ),
   );
 
-  const workspaceMutationIdAtomFamily = Atom.family((key: string) =>
-    Atom.make((get) =>
-      deriveWorkspaceMutationId(
-        get(quietVisibleTurnItemsAtomFamily(key)),
-        get(checkpointSummariesAtomFamily(key)).at(-1)?.completedAt ?? null,
-      ),
-    ).pipe(Atom.setIdleTTL(0), Atom.withLabel(`environment-thread-workspace-mutation-id:${key}`)),
-  );
-
   return {
-    worktreePathAtom: (ref: ScopedThreadRef) => worktreePathAtomFamily(threadKey(ref)),
-    workspaceMutationIdAtom: (ref: ScopedThreadRef) =>
-      workspaceMutationIdAtomFamily(threadKey(ref)),
     updatedAtAtom: (ref: ScopedThreadRef) => updatedAtAtomFamily(threadKey(ref)),
     lastVisitedAtAtom: (ref: ScopedThreadRef) => lastVisitedAtAtomFamily(threadKey(ref)),
     pendingRequestsAtom: (ref: ScopedThreadRef) => pendingRequestsAtomFamily(threadKey(ref)),
     queueWorkflowAtom: (ref: ScopedThreadRef) => queueWorkflowAtomFamily(threadKey(ref)),
-    queuedCountAtom: (ref: ScopedThreadRef) => queuedCountAtomFamily(threadKey(ref)),
     runStopAtom: (ref: ScopedThreadRef) => runStopAtomFamily(threadKey(ref)),
-    subagentsSourceAtom: (ref: ScopedThreadRef) => subagentsSourceAtomFamily(threadKey(ref)),
-    turnSubagentsAtom: (ref: ScopedThreadRef) => turnSubagentsAtomFamily(threadKey(ref)),
     checkpointSummariesAtom: (ref: ScopedThreadRef) =>
       checkpointSummariesAtomFamily(threadKey(ref)),
     stateAtom: (ref: ScopedThreadRef) => threadStateValueAtomFamily(threadKey(ref)),
@@ -995,8 +894,6 @@ export function createEnvironmentThreadDetailAtoms<E>(
     reasoningTextAtom: (ref: ScopedThreadRef, itemId: string) =>
       reasoningTextAtomFamily(`${threadKey(ref)}\u0000${itemId}`),
     statusAtom: (ref: ScopedThreadRef) => statusAtomFamily(threadKey(ref)),
-    sequenceAtom: (ref: ScopedThreadRef) => sequenceAtomFamily(threadKey(ref)),
-    errorOptionAtom: (ref: ScopedThreadRef) => errorOptionAtomFamily(threadKey(ref)),
     errorAtom: (ref: ScopedThreadRef) => errorAtomFamily(threadKey(ref)),
     historyAtom: (ref: ScopedThreadRef) => historyAtomFamily(threadKey(ref)),
   };

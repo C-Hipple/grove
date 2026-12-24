@@ -40,7 +40,6 @@ import {
 } from "../../testkit/ScheduledTaskHarness.ts";
 import * as EffectWorker from "../orchestration-v2/EffectWorker.ts";
 import * as EventSink from "../orchestration-v2/EventSink.ts";
-import * as Orchestrator from "../orchestration-v2/Orchestrator.ts";
 import * as ThreadManagementService from "../orchestration-v2/ThreadManagementService.ts";
 import * as SqlitePersistence from "../persistence/Sqlite.ts";
 import * as ScheduledTaskService from "./ScheduledTaskService.ts";
@@ -1347,81 +1346,6 @@ it.effect("a launch that fails because the project is gone records that reason",
       assert.equal(task.lastRunError, "Project not found.");
     }).pipe(Effect.provide(layer));
   }).pipe(Effect.provide(SqlitePersistence.layerMemory)),
-);
-
-it.effect.each([
-  { state: "departed", retarget: false, enabled: false },
-  { state: "departing", retarget: false, enabled: true },
-  { state: "departed", retarget: true, enabled: true },
-] as const)(
-  "a run refused because its thread is $state (retargeted mid-run: $retarget) leaves the task enabled: $enabled",
-  (move) =>
-    Effect.gen(function* () {
-      const sql = yield* SqlClient.SqlClient;
-      const projectId = ProjectId.make("project:test");
-      const movedThreadId = ThreadId.make("thread:moved");
-      const hereThreadId = ThreadId.make("thread:here");
-      const sending = yield* Deferred.make<void>();
-      const retargeted = yield* Deferred.make<void>();
-      const layer = makeScheduledTaskServiceLayer({
-        sql,
-        scheduler: { register: () => Effect.void },
-        decorateThreadManagement: (real) => ({
-          ...real,
-          sendToThread: (input) =>
-            (move.retarget
-              ? Deferred.succeed(sending, undefined).pipe(
-                  Effect.andThen(Deferred.await(retargeted)),
-                )
-              : Effect.void
-            ).pipe(
-              Effect.andThen(
-                Effect.fail(
-                  new Orchestrator.OrchestratorThreadMovedError({
-                    commandId: input.commandId,
-                    threadId: input.threadId,
-                    label: "Work laptop",
-                    state: move.state,
-                  }),
-                ),
-              ),
-            ),
-        }),
-      });
-      yield* Effect.gen(function* () {
-        yield* seedThread(movedThreadId, projectId);
-        yield* seedThread(hereThreadId, projectId);
-        const service = yield* ScheduledTaskService.ScheduledTaskService;
-        const input = {
-          id: ScheduledTaskId.make("task:moved"),
-          title: "Claim credits",
-          prompt: "Claim the emailed credits",
-          enabled: true,
-          schedule: { type: "interval", everyMs: 60_000 },
-          projectId,
-          threadId: movedThreadId,
-          workspaceStrategy: { type: "root" },
-          modelSelection: { instanceId: ProviderInstanceId.make("codex"), model: "gpt-5.4" },
-          runtimeMode: "full-access",
-          interactionMode: "default",
-        } as const;
-        const { task } = yield* service.upsert(input);
-        const run = yield* service.runNow({ id: task.id }).pipe(Effect.forkChild);
-        if (move.retarget) {
-          yield* Deferred.await(sending);
-          yield* service.upsert({ ...input, threadId: hereThreadId });
-          yield* Deferred.succeed(retargeted, undefined);
-        }
-        yield* Fiber.join(run);
-
-        const [stored] = (yield* service.list()).tasks;
-        assert.equal(stored?.lastRunStatus, "failed");
-        assert.match(stored?.lastRunError ?? "", /Work laptop/);
-        assert.equal(stored?.threadId, move.retarget ? "thread:here" : "thread:moved");
-        assert.equal(stored?.enabled, move.enabled);
-        assert.equal(stored?.nextRunAt === null, !move.enabled);
-      }).pipe(Effect.provide(layer));
-    }).pipe(Effect.provide(SqlitePersistence.layerMemory)),
 );
 
 it.effect("refuses saving an enabled task above the policy ceiling", () =>

@@ -75,7 +75,6 @@ function queryConnectionState(
   return {
     ...AVAILABLE_CONNECTION_STATE,
     desired: true,
-    network: "online",
     phase: "connected",
     attempt: 1,
     generation: 1,
@@ -2082,10 +2081,9 @@ describe("environment query lifecycle", () => {
       expectedFailure: null,
     },
     {
-      condition: "while the environment is offline",
+      condition: "while the environment is blocked",
       state: queryConnectionState({
-        network: "offline",
-        phase: "offline",
+        phase: "blocked",
         stage: null,
         lastFailure: OFFLINE_QUERY_FAILURE,
       }),
@@ -2481,7 +2479,7 @@ describe("persisted environment queries", () => {
 
         const restarted = yield* makeEnvironmentQueryHarness(Effect.succeed("updated"), {
           persistence,
-          initialState: queryConnectionState({ phase: "offline", network: "offline" }),
+          initialState: queryConnectionState({ phase: "backoff" }),
         });
         const registry = yield* mountEnvironmentQuery(restarted.atom);
         expect(yield* readEnvironmentQuery(registry, restarted.atom)).toBe("first");

@@ -173,7 +173,6 @@ const makeAssetUrlHarness = Effect.fn("TestAssetUrl.makeHarness")(function* (
         state: yield* SubscriptionRef.make<SupervisorConnectionState>({
           ...AVAILABLE_CONNECTION_STATE,
           desired: true,
-          network: "online",
           phase: "connected",
           attempt: 1,
           generation: 1,
@@ -308,7 +307,6 @@ describe("desktop-local media fallback", () => {
           state: yield* SubscriptionRef.make<SupervisorConnectionState>({
             ...AVAILABLE_CONNECTION_STATE,
             desired: true,
-            network: "online",
             phase: "connected",
             attempt: 1,
             generation: 1,
@@ -511,7 +509,7 @@ describe("retainShownAssetUrl", () => {
   it("keeps the shown URL while the connection is down or the URL is minted again", () => {
     expect(retainShownAssetUrl(null, "image", state, false)).toEqual(shown);
     expect(retainShownAssetUrl(shown, "image", { ...state }, false)).toBe(shown);
-    for (const phase of ["offline", "reconnecting", "connecting", "available", "error"] as const) {
+    for (const phase of ["reconnecting", "connecting", "available", "error"] as const) {
       // The route is cleared before the query settles, then the query fails.
       for (const lost of [{ _tag: "Loading" }, { _tag: "Failure" }] as const) {
         expect(
@@ -537,7 +535,7 @@ describe("retainShownAssetUrl", () => {
     ).toBeNull();
     const denied = { _tag: "Failure", reason: "missing-file-access" } as const;
     expect(
-      retainShownAssetUrl(shown, "image", denied, isAssetUrlRefused(denied, "offline", false)),
+      retainShownAssetUrl(shown, "image", denied, isAssetUrlRefused(denied, "error", false)),
     ).toBeNull();
     expect(retainShownAssetUrl(shown, "other", { _tag: "Loading" }, false)).toBeNull();
   });

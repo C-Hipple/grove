@@ -13,7 +13,7 @@ import {
   findPosixLauncher,
   readPosixLauncherTarget,
   resolveLauncherPath,
-} from "../cloud/pinnedRuntime.ts";
+} from "../service/pinnedRuntime.ts";
 
 const PINNED_RUNTIME_ENTRY = /^(.*)\/runtime\/versions\/[^/]+\/t3$/;
 
@@ -86,7 +86,7 @@ export const resolveServerInstallation = Effect.gen(function* () {
           launchedAs,
           versionsDir: path.join(runtime[1] || "/", "runtime/versions"),
         });
-    // None for a runtime started directly, as SSH launches do, or through a copy.
+    // None for a runtime started directly or through a copy.
     if (launcher === undefined) return null;
     const target = Option.isSome(link)
       ? path.resolve(path.dirname(launcher), link.value)

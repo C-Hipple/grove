@@ -3,29 +3,20 @@ import {
   sideThreadOpenIntentOf,
 } from "@t3tools/client-runtime/side-thread";
 import { useGT } from "gt-react";
-import { createContext, use, type KeyboardEvent, type MouseEvent } from "react";
+import type { KeyboardEvent, MouseEvent } from "react";
 
 import { contextMenuSourceOf } from "../contextMenuSource";
 import { isMacPlatform } from "../lib/utils";
 import { readLocalApi } from "../localApi";
 
 /**
- * False where the threads a view names cannot be opened from it, such as a read-only timeline
- * with no environment behind it. Nothing that would open one is offered there.
- */
-export const SideThreadsOpenContext = createContext(true);
-
-/**
- * The handlers every row, card and chip that opens a subagent, a side chat or a linked thread
+ * The handlers every row, card and chip that opens a subagent or a side chat
  * shares: click and Enter open it where the setting says, the modifier or a middle click in the
  * other place, and the context menu names both. Pass `panel: false` where no panel can show it.
- * Where threads cannot be opened (`SideThreadsOpenContext`) it gives no handlers at all.
  */
 export function useSideThreadTrigger() {
   const gt = useGT();
-  const canOpen = use(SideThreadsOpenContext);
   return (open: (intent: SideThreadOpenIntent) => void, options?: { readonly panel?: boolean }) => {
-    if (!canOpen) return {};
     const mac = isMacPlatform(navigator.platform);
     return {
       onClick: (event: MouseEvent) => open(sideThreadOpenIntentOf(event, mac)),

@@ -32,7 +32,7 @@ import {
 import { readPrimaryEnvironmentId, usePrimaryEnvironmentId } from "~/state/environments";
 import { readPreparedConnection } from "~/state/session";
 
-import { isLocalLoopbackHost, normalizeHostname } from "./browser/browserTargetResolver";
+import { isLocalLoopbackHost, normalizeHostname } from "@t3tools/shared/hostClassification";
 import { useComposerDraftStore } from "./composerDraftStore";
 import {
   ensureClientSettingsHydrated,

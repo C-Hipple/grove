@@ -1,27 +1,15 @@
-import {
-  EnvironmentId,
-  type ExecutionEnvironmentDescriptor,
-  type ServerConfigStreamEvent,
-} from "@t3tools/contracts";
+import { EnvironmentId, type ServerConfigStreamEvent } from "@t3tools/contracts";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
+import * as Stream from "effect/Stream";
+import * as SubscriptionRef from "effect/SubscriptionRef";
 import type * as Scope from "effect/Scope";
 import { expect } from "@effect/vitest";
 
 import {
-  BearerConnectionCredential,
-  BearerConnectionProfile,
-  BearerConnectionRegistration,
-  PrimaryConnectionRegistration,
-  RelayConnectionRegistration,
-  type ConnectionRegistration,
-  type PlatformConnectionRegistration,
-} from "../../src/connection/catalog.ts";
-import {
   BearerConnectionTarget,
   PrimaryConnectionTarget,
-  RelayConnectionTarget,
   type NetworkStatus,
   type SupervisorConnectionState,
 } from "../../src/connection/model.ts";
@@ -154,68 +142,9 @@ export const Host = {
   },
 };
 
-export const Relay = {
-  linkHost(
-    ref: HostRef,
-    options?: {
-      readonly httpBaseUrl?: string;
-      readonly wsBaseUrl?: string;
-      readonly status?: "online" | "offline";
-      readonly checkedAt?: string;
-      readonly descriptor?: ExecutionEnvironmentDescriptor;
-    },
-  ): StoryStep {
-    return doStep(`relay links ${ref.environmentId}`, (state) => {
-      state.relay.linkHost(state.host(ref), options);
-    });
-  },
-
-  setStatus(
-    ref: HostRef,
-    update: {
-      readonly status?: "online" | "offline";
-      readonly checkedAt?: string;
-      readonly descriptor?: ExecutionEnvironmentDescriptor;
-    },
-  ): StoryStep {
-    return doStep(`relay status ${ref.environmentId} -> ${update.status ?? "updated"}`, (state) => {
-      const record = state.relay.environments.get(ref.environmentId);
-      if (record === undefined) {
-        throw new Error(`Relay has no linked host '${ref.environmentId}'`);
-      }
-      if (update.status !== undefined) record.status = update.status;
-      if (update.checkedAt !== undefined) record.checkedAt = update.checkedAt;
-      if (update.descriptor !== undefined) record.descriptor = update.descriptor;
-    });
-  },
-
-  signIn(accountId: string, clerkToken?: string): StoryStep {
-    return doStep(`cloud sign in as ${accountId}`, (state) => {
-      state.platform.signInCloud(accountId, clerkToken);
-    });
-  },
-
-  signOut(): StoryStep {
-    return doStep("cloud sign out", (state) =>
-      Effect.gen(function* () {
-        state.platform.signOutCloud();
-        yield* state.registry().removeRelayEnvironments();
-      }),
-    );
-  },
-
-  refreshDiscovery(): StoryStep {
-    return doStep("refresh relay discovery", (state) => state.discovery().refresh);
-  },
-};
-
 export const Network = {
   setStatus(status: NetworkStatus): StoryStep {
     return doStep(`network -> ${status}`, (state) => state.platform.setNetworkStatus(status));
-  },
-
-  crashConnectivityStream(): StoryStep {
-    return doStep("crash connectivity stream", (state) => state.platform.crashConnectivityStream());
   },
 
   wakeup(wakeup: ConnectionWakeups.ConnectionWakeup): StoryStep {
@@ -231,7 +160,7 @@ export const Client = {
         if (options?.bearerToken !== undefined) {
           state.platform.setPrimaryBearerToken(options.bearerToken);
         }
-        const registration: PlatformConnectionRegistration = new PrimaryConnectionRegistration({
+        yield* state.platform.publishRegistration({
           target: new PrimaryConnectionTarget({
             environmentId: host.environmentId,
             label: host.descriptor.label,
@@ -239,95 +168,32 @@ export const Client = {
             wsBaseUrl: host.wsBaseUrl,
           }),
         });
-        yield* state.platform.setPlatformRegistrations([registration]);
       }),
     );
   },
 
-  register(label: string, registration: ConnectionRegistration): StoryStep {
-    return doStep(`register ${label}`, (state) => state.registry().register(registration));
-  },
-
+  /** The platform reports another backend on this computer, as the desktop app does for WSL. */
   registerBearer(
     ref: HostRef,
-    options?: {
-      readonly connectionId?: string;
-      readonly httpBaseUrl?: string;
-      readonly wsBaseUrl?: string;
-      readonly bearerToken?: string;
-      readonly label?: string;
-    },
+    options?: { readonly httpBaseUrl?: string; readonly bearerToken?: string },
   ): StoryStep {
-    return doStep(`register bearer ${ref.environmentId}`, (state) =>
+    return doStep(`platform publishes backend ${ref.environmentId}`, (state) =>
       Effect.gen(function* () {
         const host = state.host(ref);
         const httpBaseUrl = options?.httpBaseUrl ?? host.httpBaseUrl;
-        const wsBaseUrl =
-          options?.wsBaseUrl ??
-          `${new URL(httpBaseUrl).protocol === "https:" ? "wss:" : "ws:"}//${new URL(httpBaseUrl).host}`;
-        const connectionId =
-          options?.connectionId ?? `bearer:${host.environmentId}:${new URL(httpBaseUrl).origin}`;
-        const label = options?.label ?? host.descriptor.label;
-        yield* state.registry().register(
-          new BearerConnectionRegistration({
-            target: new BearerConnectionTarget({
-              environmentId: host.environmentId,
-              label,
-              connectionId,
-            }),
-            profile: new BearerConnectionProfile({
-              connectionId,
-              environmentId: host.environmentId,
-              label,
-              httpBaseUrl,
-              wsBaseUrl,
-            }),
-            credential: new BearerConnectionCredential({
-              token: options?.bearerToken ?? "bearer-token-1",
-            }),
+        yield* state.platform.publishRegistration({
+          target: new BearerConnectionTarget({
+            environmentId: host.environmentId,
+            label: host.descriptor.label,
+            connectionId: `local:${host.environmentId}`,
+            httpBaseUrl,
+            wsBaseUrl: httpBaseUrl.replace(/^http/, "ws"),
           }),
-        );
+          token: options?.bearerToken ?? "bearer-token-1",
+        });
+        yield* Effect.yieldNow;
+        yield* Effect.yieldNow;
       }),
-    );
-  },
-
-  registerRelay(ref: HostRef, options?: { readonly label?: string }): StoryStep {
-    return doStep(`register relay ${ref.environmentId}`, (state) =>
-      state.registry().register(
-        new RelayConnectionRegistration({
-          target: new RelayConnectionTarget({
-            environmentId: ref.environmentId,
-            label: options?.label ?? state.host(ref).descriptor.label,
-          }),
-        }),
-      ),
-    );
-  },
-
-  pair(
-    ref: HostRef,
-    options?: {
-      readonly host?: string;
-      readonly pairingUrl?: string;
-      readonly pairingCode?: string;
-      readonly expectedEnvironmentId?: EnvironmentId;
-    },
-  ): StoryStep {
-    return doStep(`pair with ${ref.environmentId}`, (state) =>
-      state
-        .onboarding()
-        .registerPairing({
-          ...(options?.pairingUrl !== undefined
-            ? { pairingUrl: options.pairingUrl }
-            : {
-                host: options?.host ?? state.host(ref).httpBaseUrl,
-                pairingCode: options?.pairingCode ?? "pairing-code-1",
-              }),
-          ...(options?.expectedEnvironmentId === undefined
-            ? {}
-            : { expectedEnvironmentId: options.expectedEnvironmentId }),
-        })
-        .pipe(Effect.asVoid),
     );
   },
 
@@ -338,8 +204,15 @@ export const Client = {
   },
 
   remove(ref: HostRef): StoryStep {
-    return doStep(`remove ${ref.environmentId}`, (state) =>
-      state.registry().remove(ref.environmentId),
+    return doStep(`platform withdraws ${ref.environmentId}`, (state) =>
+      Effect.gen(function* () {
+        yield* state.platform.withdrawRegistration(ref.environmentId);
+        const { entries } = state.registry();
+        yield* SubscriptionRef.changes(entries).pipe(
+          Stream.filter((current) => !current.has(ref.environmentId)),
+          Stream.runHead,
+        );
+      }),
     );
   },
 

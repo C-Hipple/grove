@@ -80,12 +80,9 @@ export const layer: Layer.Layer<ThreadForkServiceV2> = Layer.succeed(
     plan: Effect.fn("ThreadForkService.plan")(function* (input) {
       const { sourceRun } = input;
       const sourceLineage = input.sourceProjection.thread.lineage;
-      // A task a linked environment delegated here is a subagent of a remote thread.
       if (
         input.sideChat &&
-        (sourceLineage.sideChat ||
-          sourceLineage.relationshipToParent === "subagent" ||
-          input.sourceProjection.thread.delegatedFrom !== undefined)
+        (sourceLineage.sideChat || sourceLineage.relationshipToParent === "subagent")
       ) {
         return yield* new ThreadForkPlanError({
           sourceThreadId: input.sourceProjection.thread.id,
@@ -102,12 +99,9 @@ export const layer: Layer.Layer<ThreadForkServiceV2> = Layer.succeed(
           cause: forkableSourceRunStatusError(sourceRun),
         });
       }
-      // The remote parent delegated the source thread, not its forks.
-      // Nor is a fork a step of the run its source was one of, or part of its move.
+      // A fork is not a step of the run its source was one of.
       const {
-        delegatedFrom: _delegatedFrom,
         workflowRun: _workflowRun,
-        handoff: _handoff,
         // A side chat or a hidden fork joins no group, and no fork does while Thread groups is off.
         group: _group,
         ...inherited
@@ -150,8 +144,6 @@ export const layer: Layer.Layer<ThreadForkServiceV2> = Layer.succeed(
         activeOrderKey: null,
         activeOrderAt: null,
         autoSettleDisabledAt: null,
-        // A guest link belongs to the thread it was made for.
-        guestShare: null,
         lastVisitedAt: null,
         // A fork is a new thread; it does not inherit how often the source was opened.
         opens: null,

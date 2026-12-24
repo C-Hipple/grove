@@ -1,8 +1,7 @@
 import { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts";
-import { describe, expect, it } from "vite-plus/test";
+import { expect, it } from "vite-plus/test";
 
 import {
-  matchComposerEnvironmentItems,
   matchComposerProjectItems,
   matchComposerThreadItems,
   type ComposerProjectCandidate,
@@ -62,7 +61,7 @@ function shell(
   };
 }
 
-it("ranks thread mentions like the palette and leaves out subagent, remote-delegate, and departed threads", () => {
+it("ranks thread mentions like the palette and leaves out subagents and threads on other backends", () => {
   const items = matchComposerThreadItems({
     threadOpens: makeThreadOpenLedger(),
     shells: [
@@ -77,128 +76,12 @@ it("ranks thread mentions like the palette and leaves out subagent, remote-deleg
           relationshipToParent: "subagent",
         },
       }),
-      shell("remote-delegate", "Model task", {
-        delegatedFrom: {
-          environmentId: EnvironmentId.make("env-parent"),
-          threadId: ThreadId.make("parent"),
-          title: "Model task",
-        },
-      }),
-      shell("departed", "Model handoff", {
-        handoff: {
-          handoffId: "h-1",
-          state: "departed",
-          environmentId: EnvironmentId.make("env-dest"),
-          label: "Dest",
-          threadId: ThreadId.make("dest"),
-        },
-      }),
       shell("other-environment", "Model docs", { environmentId: EnvironmentId.make("env-other") }),
     ],
     environmentId,
-    linkedEnvironments: new Map(),
     excludeThreadId: null,
     query: "model",
     now: Date.parse("2026-10-23T00:00:00.000Z"),
   });
   expect(items.map((item) => item.thread.threadId)).toEqual(["word", "newer-mid-word"]);
-});
-
-it("also offers threads on linked machines, naming the machine, but no other machine's", () => {
-  const vps = EnvironmentId.make("env-vps");
-  const items = matchComposerThreadItems({
-    threadOpens: makeThreadOpenLedger(),
-    shells: [
-      shell("here", "Deploy script"),
-      shell("there", "Deploy script", { environmentId: vps }),
-      shell("unlinked", "Deploy notes", { environmentId: EnvironmentId.make("env-unlinked") }),
-    ],
-    environmentId,
-    linkedEnvironments: new Map([[vps, "Hetzner VPS"]]),
-    excludeThreadId: null,
-    query: "deploy",
-    now: Date.parse("2026-10-23T00:00:00.000Z"),
-  });
-  expect(items.map(({ thread, label, description }) => ({ thread, label, description }))).toEqual([
-    { thread: { environmentId, threadId: "here" }, label: "Deploy script", description: "Thread" },
-    {
-      thread: { environmentId: vps, threadId: "there" },
-      label: "Deploy script",
-      description: "Thread on Hetzner VPS",
-    },
-  ]);
-
-  const sameIdItems = matchComposerThreadItems({
-    threadOpens: makeThreadOpenLedger(),
-    shells: [
-      shell("same", "Deploy script"),
-      shell("same", "Deploy script", { environmentId: vps }),
-    ],
-    environmentId,
-    linkedEnvironments: new Map([[vps, "Hetzner VPS"]]),
-    excludeThreadId: ThreadId.make("same"),
-    query: "deploy",
-    now: Date.parse("2026-10-23T00:00:00.000Z"),
-  });
-  expect(sameIdItems.map(({ thread, description }) => ({ thread, description }))).toEqual([
-    {
-      thread: { environmentId: vps, threadId: "same" },
-      description: "Thread on Hetzner VPS",
-    },
-  ]);
-});
-
-describe("matchComposerEnvironmentItems", () => {
-  const environments = [
-    { environmentId: EnvironmentId.make("env-here"), label: "Laptop", machine: "laptop" },
-    { environmentId: EnvironmentId.make("env-vps"), label: "Hetzner VPS", machine: "cloud" },
-    { environmentId: EnvironmentId.make("env-mini"), label: "Mac mini", machine: "mac-mini" },
-  ] as const;
-
-  it("offers the other machines matching the query, never the composer's own", () => {
-    expect(
-      matchComposerEnvironmentItems({
-        environments,
-        linkedEnvironments: new Map(),
-        environmentId: EnvironmentId.make("env-here"),
-        query: "  vps ",
-      }),
-    ).toEqual([
-      {
-        id: "environment:env-vps",
-        type: "environment",
-        environmentId: "env-vps",
-        machine: "cloud",
-        label: "Hetzner VPS",
-        description: "Machine",
-      },
-    ]);
-    expect(
-      matchComposerEnvironmentItems({
-        environments,
-        linkedEnvironments: new Map(),
-        environmentId: EnvironmentId.make("env-here"),
-        query: "lap",
-      }),
-    ).toEqual([]);
-    expect(
-      matchComposerEnvironmentItems({
-        environments,
-        linkedEnvironments: new Map(),
-        environmentId: EnvironmentId.make("env-here"),
-        query: "",
-      }),
-    ).toEqual([]);
-    const labelsFor = (label: string, query: string) =>
-      matchComposerEnvironmentItems({
-        environments: [
-          { environmentId: EnvironmentId.make("env-other"), label, machine: "laptop" },
-        ],
-        linkedEnvironments: new Map(),
-        environmentId: EnvironmentId.make("env-here"),
-        query,
-      }).map((item) => item.label);
-    expect(labelsFor("Ada’s MacBook Pro", "ada's")).toEqual(["Ada’s MacBook Pro"]);
-    expect(labelsFor("Café Mac", "cafe")).toEqual(["Café Mac"]);
-  });
 });

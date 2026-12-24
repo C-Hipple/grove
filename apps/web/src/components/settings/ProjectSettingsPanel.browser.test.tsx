@@ -436,7 +436,6 @@ describe("project settings permissions", () => {
     drafts.setDraftThreadContext(draftId, {
       projectRef: scopeProjectRef(remoteId, remoteProject!.id),
       environmentSelection: "manual",
-      loadBalancedEnvironmentId: null,
     });
     drafts.setPrompt(draftId, "keep this prompt");
     const groupDraftId = DraftId.make("draft-in-group");

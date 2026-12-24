@@ -1,5 +1,5 @@
 import { type ChatAttachment, MessageId, OrchestratorMcpFailure } from "@t3tools/contracts";
-import { stableStringify } from "@t3tools/shared/relaySigning";
+import { stableStringify } from "@t3tools/shared/stableStringify";
 import * as Digest from "effect/crypto/Digest";
 import * as Effect from "effect/Effect";
 import * as Hex from "effect/encoding/Hex";
@@ -77,42 +77,38 @@ export const layer = McpToolAccess.toLayer(
     return {
       // A pending upload belongs to its caller until a send claims it, so
       // linked callers may stage the uploads their own sends need.
-      t3_attachment_prepare_upload: McpToolAccess.writes(
-        (input) =>
-          Effect.gen(function* () {
-            const result = yield* Upload.issueAttachmentUploadUrl(input.upload).pipe(
-              Effect.provideService(AssetSigner.AssetSigner, assetSigner),
-              Effect.mapError(unavailable),
-            );
-            const scope = yield* McpInvocationContext.McpInvocationContext;
-            yield* uploadOwners.record(
-              result.attachmentId,
-              McpInvocationContext.pendingUploadOwner(scope),
-            );
-            const { origin } = scope;
-            return origin === undefined
-              ? result
-              : { ...result, uploadUrl: `${origin}${result.relativeUrl}` };
-          }),
-        { linkedCallers: "allowed" },
+      t3_attachment_prepare_upload: McpToolAccess.writes((input) =>
+        Effect.gen(function* () {
+          const result = yield* Upload.issueAttachmentUploadUrl(input.upload).pipe(
+            Effect.provideService(AssetSigner.AssetSigner, assetSigner),
+            Effect.mapError(unavailable),
+          );
+          const scope = yield* McpInvocationContext.McpInvocationContext;
+          yield* uploadOwners.record(
+            result.attachmentId,
+            McpInvocationContext.pendingUploadOwner(scope),
+          );
+          const { origin } = scope;
+          return origin === undefined
+            ? result
+            : { ...result, uploadUrl: `${origin}${result.relativeUrl}` };
+        }),
       ),
-      t3_attachment_discard: McpToolAccess.writes(
-        (input) =>
-          Effect.gen(function* () {
-            const scope = yield* McpInvocationContext.McpInvocationContext;
-            if (
-              !uploadOwners.owns(input.attachmentId, McpInvocationContext.pendingUploadOwner(scope))
-            ) {
-              return yield* new OrchestratorMcpFailure({
-                code: "invalid_request",
-                message: "Only the caller that prepared a pending upload can discard it.",
-              });
-            }
-            yield* Upload.deletePendingAttachment(input.attachmentId);
-            yield* uploadOwners.forget(input.attachmentId);
-            return {};
-          }),
-        { linkedCallers: "allowed" },
+      t3_attachment_discard: McpToolAccess.writes((input) =>
+        Effect.gen(function* () {
+          const scope = yield* McpInvocationContext.McpInvocationContext;
+          if (
+            !uploadOwners.owns(input.attachmentId, McpInvocationContext.pendingUploadOwner(scope))
+          ) {
+            return yield* new OrchestratorMcpFailure({
+              code: "invalid_request",
+              message: "Only the caller that prepared a pending upload can discard it.",
+            });
+          }
+          yield* Upload.deletePendingAttachment(input.attachmentId);
+          yield* uploadOwners.forget(input.attachmentId);
+          return {};
+        }),
       ),
       t3_thread_send_attachments: McpToolAccess.writesThreads(
         (input) => [input.threadId],

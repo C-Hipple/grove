@@ -109,13 +109,13 @@ describe("AuthorizedClientsHeaderAction", () => {
       </RegistryContext.Provider>,
     );
     await screen.getByRole("button", { name: "Create link" }).click();
-    const label = screen.getByPlaceholder("e.g. Living room iPad");
+    const label = screen.getByPlaceholder("e.g. Work browser");
     await expect.element(label).toHaveFocus();
-    await userEvent.keyboard("iPad{Enter}");
+    await userEvent.keyboard("Firefox{Enter}");
 
     await vi.waitFor(() => expect(state.createPairingCredential).toHaveBeenCalledTimes(1));
     expect(state.createPairingCredential).toHaveBeenCalledWith(
-      expect.objectContaining({ input: expect.objectContaining({ label: "iPad" }) }),
+      expect.objectContaining({ input: expect.objectContaining({ label: "Firefox" }) }),
     );
   });
 });
@@ -130,12 +130,9 @@ describe("PairingClientsList", () => {
     expiresAt: "2999-01-01T00:00:00.000Z",
   };
 
-  const list = (options: { endpointUrl: string | null; shareOpen: boolean }) => (
+  const list = (options: { shareOpen: boolean }) => (
     <PairingClientsList
-      servedByEnvironment={false}
-      endpointUrl={options.endpointUrl}
-      endpoints={[]}
-      defaultEndpointKey={null}
+      httpBaseUrl="http://127.0.0.1:3773/"
       isLoading={false}
       pairingLinks={[pairingLink]}
       createdPairingCredentials={new Map([[pairingLink.id, "PAIRCODE"]])}
@@ -148,30 +145,17 @@ describe("PairingClientsList", () => {
       canRevoke
     />
   );
-  const renderList = (options: { endpointUrl: string | null; shareOpen: boolean }) =>
-    render(list(options));
-
-  it("confirms a copied pairing code on the button", async () => {
-    using write = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue(undefined);
-    await using screen = await renderList({ endpointUrl: null, shareOpen: false });
-
-    await screen.getByRole("button", { name: "Copy code" }).click();
-
-    await expect.element(screen.getByRole("button", { name: "Copied" })).toBeVisible();
-    expect(write).toHaveBeenCalledWith("PAIRCODE");
-  });
+  const renderList = (options: { shareOpen: boolean }) => render(list(options));
 
   it("confirms only the button whose value was copied", async () => {
-    using _write = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue(undefined);
-    await using screen = await renderList({
-      endpointUrl: "http://192.168.1.5:3773",
-      shareOpen: true,
-    });
+    using write = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue(undefined);
+    await using screen = await renderList({ shareOpen: true });
 
     await screen.getByRole("button", { name: "Copy link" }).click();
 
     await expect.element(screen.getByRole("button", { name: "Copied" })).toBeVisible();
     await expect.element(screen.getByRole("button", { name: "Copy code only" })).toBeVisible();
+    expect(write).toHaveBeenCalledWith("http://127.0.0.1:3773/pair#token=PAIRCODE");
   });
 
   it("opens the share panel once a mounted row becomes the new link and copies without the Clipboard API", async () => {
@@ -179,11 +163,10 @@ describe("PairingClientsList", () => {
       .spyOn(navigator.clipboard, "writeText")
       .mockRejectedValue(new DOMException("Denied", "NotAllowedError"));
     using execCommand = vi.spyOn(document, "execCommand").mockReturnValue(true);
-    const options = { endpointUrl: "http://192.168.1.5:3773", shareOpen: false };
-    await using screen = await renderList(options);
+    await using screen = await renderList({ shareOpen: false });
     await expect.element(screen.getByRole("button", { name: "Copy link" })).not.toBeInTheDocument();
 
-    await screen.rerender(list({ ...options, shareOpen: true }));
+    await screen.rerender(list({ shareOpen: true }));
     await screen.getByRole("button", { name: "Copy link" }).click();
 
     await expect.element(screen.getByRole("button", { name: "Copied" })).toBeVisible();

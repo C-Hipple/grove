@@ -3,7 +3,7 @@ import * as Schema from "effect/Schema";
 
 import {
   AuthEnvironmentScopes,
-  AuthEnvironmentScope,
+  AuthGrantScope,
   authScopeRequiredResponse,
   AuthGrantScopes,
   AuthStandardClientScopes,
@@ -14,15 +14,18 @@ import {
 import { EnvironmentAuthInvalidError } from "./environmentHttp.ts";
 
 describe("authorization grants", () => {
-  it("decodes legacy review credentials without offering them in new grants", () => {
-    const decodeAuthEnvironmentScopes = Schema.decodeSync(AuthEnvironmentScopes);
+  it.each(["review:write", "relay:write"] as const)(
+    "decodes legacy %s credentials without offering them in new grants",
+    (scope) => {
+      const decodeAuthEnvironmentScopes = Schema.decodeSync(AuthEnvironmentScopes);
 
-    expect(decodeAuthEnvironmentScopes(["review:write"])).toEqual(["review:write"]);
-    const decodeAuthGrantScopes = Schema.decodeUnknownSync(AuthGrantScopes);
+      expect(decodeAuthEnvironmentScopes([scope])).toEqual([scope]);
+      const decodeAuthGrantScopes = Schema.decodeUnknownSync(AuthGrantScopes);
 
-    expect(() => decodeAuthGrantScopes(["review:write"])).toThrow();
-    expect(AuthStandardClientScopes).not.toContain("review:write");
-  });
+      expect(() => decodeAuthGrantScopes([scope])).toThrow();
+      expect(AuthStandardClientScopes).not.toContain(scope);
+    },
+  );
 
   // Keep the pre-granular vocabulary frozen to expose compatibility regressions.
   const oldScopes = Schema.Array(
@@ -40,7 +43,7 @@ describe("authorization grants", () => {
 
   const decodeOldScopes = Schema.decodeUnknownSync(oldScopes);
 
-  it.each(AuthEnvironmentScope.literals)(
+  it.each(AuthGrantScope.literals)(
     "keeps %s permission errors decodable by old clients",
     (scope) => {
       const response = authScopeRequiredResponse(scope);

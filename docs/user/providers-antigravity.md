@@ -8,11 +8,11 @@ Click **Set up** next to Antigravity on the Welcome page. It turns Antigravity o
 
 To set it up from Settings:
 
-1. Open **Settings → Providers** (web or desktop), choose your environment, and enable **Antigravity**.
+1. Open **Settings → Providers**, choose your environment, and enable **Antigravity**.
 2. If you do not already have a compatible `agy` on `PATH`, install the managed runtime (requires 1.25+ GiB free disk space; supports macOS Apple Silicon/Intel, Linux x64/ARM64 glibc/musl, and Windows x64/ARM64). Skip this step when a compatible `PATH` runtime is active.
-3. Click **Sign in** and complete browser sign-in. Wait for T3 Code to confirm access and load models. (Once installed, you can also sign in from mobile.)
+3. Click **Sign in** and complete browser sign-in. Wait for T3 Code to confirm access and load models.
 
-- **Remote sign-in**: Paste the temporary code (or full URL) from Google's completion page into T3 Code's code field.
+- **If sign-in doesn't return automatically**: Paste the temporary code (or full URL) from Google's completion page into T3 Code's code field.
 - **Manual binary**: T3 Code prefers a compatible `agy` on `PATH` and falls back to the managed runtime. To pin a specific executable, install [Antigravity CLI](https://antigravity.google/docs/getting-started) and set **Binary path**.
 - **Updates**: Outdated standalone `PATH` installs (writable native `~/.local/bin/agy` or `%LOCALAPPDATA%\agy\bin\agy.exe`, updated via `agy update`) and managed runtimes update with your other providers from the sidebar **Update** button (see [Updating](updating.md)) or provider settings; package-managed, wrapped, read-only, or custom-path installs must be updated manually. T3 Code requires Antigravity **1.5.1+** (1.5.22+ recommended); running managed threads finish on their original runtime.
 
@@ -35,7 +35,7 @@ API keys are stored outside `settings.json`, and ambient `GEMINI_API_KEY` / Goog
 - Use `/plan` for planning, `/compact` to summarize (if supported by your runtime), or `/clear` for a fresh session.
 - **Edit from here** starts a fresh Antigravity session with the kept conversation history.
 - **Native goals**: Send `/goal <objective>` when supported by your runtime. Use **Stop** to interrupt, then tell Antigravity to stop pursuing it before starting new work (`pause`/`resume`/`clear` are not supported).
-- **Subagents**: Batched subagent activity is inspectable read-only via **Subagent work** (**Work** on mobile).
+- **Subagents**: Batched subagent activity is inspectable read-only via **Subagent work**.
 - Antigravity creates empty `.gemini/skills` and `.agents/skills` directories in workspaces on start (untracked by Git).
 
 ### Skills and attachments
@@ -59,5 +59,5 @@ Add a separate Antigravity instance in **Settings → Providers** for each Googl
 ## Usage and troubleshooting
 
 - With a Google sign-in, Antigravity 1.5.22+, and [usage access](./usage.md) allowed, **Usage → Limits** shows your Gemini and Claude/GPT allowances, read with `agy usage` from the instance's sign-in. **Usage** shows tokens and cost from Antigravity's local history.
-- Use **Refresh provider status** (web/desktop) or **Refresh models** (mobile) to reload models and access.
+- Use **Refresh provider status** to reload models and access.
 - For `SUBSCRIPTION_REQUIRED` or account restriction errors, see [Google's account plans](https://antigravity.google/docs/plans).

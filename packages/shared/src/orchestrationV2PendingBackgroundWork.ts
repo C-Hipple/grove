@@ -181,7 +181,7 @@ type PendingBackgroundWorkTurnItem = {
   readonly subagentId?: string;
 };
 
-/** Follow-ups sent to one child thread, here or on a linked environment, are one agent. */
+/** Follow-ups sent to one child thread are one agent. */
 function subagentChildKey(item: PendingBackgroundWorkTurnItem): string | null {
   if (item.childThreadId != null) return item.childThreadId;
   const remote = item.remoteChild;

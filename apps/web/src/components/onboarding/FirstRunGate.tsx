@@ -17,7 +17,6 @@ import {
   isFirstRunWorkspaceProvenanceAuthoritative,
   isFreshFirstRunWorkspace,
   resolveFirstRunDecision,
-  resolveHostedFirstRunDecision,
   transitionFirstRunGateState,
   type FirstRunGateState,
 } from "../../onboarding/firstRun.logic";
@@ -106,23 +105,12 @@ const soleThreadAtom = Atom.make((get): SoleFirstRunThread | null => {
   Atom.withLabel("web-onboarding-sole-thread"),
 );
 
-export function FirstRunGate({
-  enabled,
-  hostedStatic,
-  children,
-}: {
-  readonly enabled: boolean;
-  readonly hostedStatic: boolean;
-  readonly children: React.ReactNode;
-}) {
+export function FirstRunGate({ children }: { readonly children: React.ReactNode }) {
   const navigate = useNavigate();
   const hydrationStatus = useClientSettingsHydrationStatus();
   const hydrated = hydrationStatus === "ready";
   const onboardingCompletedAt = useClientSettings((settings) => settings.onboardingCompletedAt);
-  const settled =
-    (!enabled && !hostedStatic) ||
-    (hostedStatic && hydrated) ||
-    (hydrated && onboardingCompletedAt !== null);
+  const settled = hydrated && onboardingCompletedAt !== null;
   // Setup opens by itself only from the home route. A direct link, such as
   // Settings, opens as asked so setup can never lock a user out of the app.
   const wizardOwnsRoute = useLocation({
@@ -165,25 +153,22 @@ export function FirstRunGate({
       threads: soleThread === null ? [] : [soleThread],
     });
 
-  const { decision: nextDecision, persistCompletion } = hostedStatic
-    ? resolveHostedFirstRunDecision(hydrated)
-    : resolveFirstRunDecision({
-        enabled,
-        hydrated,
-        completed: onboardingCompletedAt !== null,
-        bootstrapped,
-        authoritative: primaryShellLive,
-        workspaceAuthoritative: workspaceEvidenceLive,
-        workspaceProvenanceAuthoritative: isFirstRunWorkspaceProvenanceAuthoritative({
-          welcomeReceived: serverWelcome !== null,
-          bootstrapStatus: serverWelcome?.bootstrapStatus ?? null,
-        }),
-        catalogReady: environmentCatalogReady,
-        serverConfigAvailable: serverConfig !== null,
-        workspaceFresh,
-        projectCount: projects.length,
-        threadCount,
-      });
+  const { decision: nextDecision, persistCompletion } = resolveFirstRunDecision({
+    hydrated,
+    completed: onboardingCompletedAt !== null,
+    bootstrapped,
+    authoritative: primaryShellLive,
+    workspaceAuthoritative: workspaceEvidenceLive,
+    workspaceProvenanceAuthoritative: isFirstRunWorkspaceProvenanceAuthoritative({
+      welcomeReceived: serverWelcome !== null,
+      bootstrapStatus: serverWelcome?.bootstrapStatus ?? null,
+    }),
+    catalogReady: environmentCatalogReady,
+    serverConfigAvailable: serverConfig !== null,
+    workspaceFresh,
+    projectCount: projects.length,
+    threadCount,
+  });
 
   if (hydrated) {
     const transitioned = transitionFirstRunGateState(gateState, {
@@ -203,13 +188,13 @@ export function FirstRunGate({
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- timer gives up on a pending first-run decision after the timeout
   useEffect(() => {
-    if (!enabled || decision !== "pending" || !hydrated) return;
+    if (decision !== "pending" || !hydrated) return;
     const timer = window.setTimeout(
       () => setGateState((state) => transitionFirstRunGateState(state, { type: "timeout" })),
       FIRST_RUN_DECISION_TIMEOUT_MS,
     );
     return () => window.clearTimeout(timer);
-  }, [decision, enabled, hydrated]);
+  }, [decision, hydrated]);
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- navigates from the home route to /welcome when the gate decides on the wizard
   useEffect(() => {

@@ -7,8 +7,7 @@ import { projectedSubagentsToRuntime } from "@t3tools/client-runtime/state/subag
 import { use, type ReactNode } from "react";
 import { useThreadShell, useProject } from "../../state/entities";
 import type { SideThreadOpenIntent } from "@t3tools/client-runtime/side-thread";
-import { SideThreadsOpenContext, useSideThreadTrigger } from "../../hooks/useSideThreadTrigger";
-import { useLinkedThreadOpener } from "../../state/linkedThreadView";
+import { useSideThreadTrigger } from "../../hooks/useSideThreadTrigger";
 import { ThreadDetailsControl } from "./ThreadDetailsControl";
 import { BACKGROUND_WORK_TOOLTIP } from "./threadDetailsPanelStyles";
 import { SubagentTooltipContent } from "./SubagentTooltipContent";
@@ -43,7 +42,6 @@ import {
   type OrchestrationV2ModelSwitch,
   type OrchestrationV2Notification,
   type OrchestrationV2TurnItem,
-  type OrchestrationV2RemoteTaskChild,
   type OrchestrationV2Subagent,
   type ProviderInstanceId,
   type ServerProvider,
@@ -318,20 +316,16 @@ export function EnvironmentSubagentAvatar({
   environmentId,
   providerInstanceId,
   driver,
-  remote,
   ...props
 }: {
   environmentId: EnvironmentId;
   providerInstanceId: ProviderInstanceId;
   driver?: ProviderDriverKind | undefined;
-  /** A task in a linked environment runs a provider instance there; its driver here is only a label. */
-  remote?: OrchestrationV2RemoteTaskChild | undefined;
   status?: OrchestrationV2TurnItem["status"] | undefined;
   plain?: boolean | undefined;
 }) {
-  const providerEnvironmentId = remote?.environmentId ?? environmentId;
-  const providersAtom = providersIgnoringCheckedAtAtom(providerEnvironmentId);
-  const settings = useAtomValue(serverEnvironment.settingsValueAtom(providerEnvironmentId));
+  const providersAtom = providersIgnoringCheckedAtAtom(environmentId);
+  const settings = useAtomValue(serverEnvironment.settingsValueAtom(environmentId));
   const entries = (providers: ReadonlyArray<ServerProvider>) => {
     const derived = deriveProviderInstanceEntries(providers);
     return settings ? brandProviderInstanceEntries(derived, settings) : derived;
@@ -366,7 +360,7 @@ export function EnvironmentSubagentAvatar({
   return (
     <SubagentAvatar
       {...props}
-      driver={providerDriver ?? (remote === undefined ? driver : undefined)}
+      driver={providerDriver ?? driver}
       displayName={displayName}
       iconUrl={iconUrl}
       accentColor={accentColor}
@@ -484,7 +478,6 @@ export function SubagentTurnItemLink({
       startedAt={item.startedAt}
       completedAt={item.completedAt}
       threadId={background?.childThreadId ?? item.childThreadId}
-      remote={item.remoteChild}
       onOpenThread={onOpenThread}
       background={background ? { ...background, prompt: item.prompt } : undefined}
     />
@@ -513,8 +506,6 @@ function SubagentTimelineLink(props: {
   readonly startedAt: DateTime.Utc | null;
   readonly completedAt: DateTime.Utc | null;
   readonly threadId: ThreadId | null;
-  /** The thread in a linked environment that runs this task, when it runs there. */
-  readonly remote?: OrchestrationV2RemoteTaskChild | undefined;
   readonly onOpenThread: (
     threadId: ThreadId,
     environmentId?: EnvironmentId,
@@ -530,21 +521,15 @@ function SubagentTimelineLink(props: {
     environmentThreadDetails.threadAtom(props.parentRef),
     (thread) => thread?.projection.subagents.find((agent) => agent.id === props.subagentId) ?? null,
   );
-  const remote = props.remote ?? agent?.remoteChild;
   const gt = useGT();
   const m = useMessages();
   const threadId = props.threadId ?? agent?.childThreadId ?? null;
-  // A task in a linked environment opens there, or read-only through this one.
-  const remoteOpener = useLinkedThreadOpener(props.parentRef, remote, props.title);
   const trigger = useSideThreadTrigger();
-  const canOpen = use(SideThreadsOpenContext);
-  const open = !canOpen
-    ? null
-    : threadId !== null
+  const open =
+    threadId !== null
       ? (intent: SideThreadOpenIntent) => props.onOpenThread(threadId, undefined, intent)
-      : (remoteOpener?.open ?? null);
-  // A task on a connected linked environment opens there, on the main screen only.
-  const panel = threadId !== null || remoteOpener?.mode === "linked";
+      : null;
+  const panel = threadId !== null;
   const liveStatus = agent?.status ?? props.status;
   const status = props.event ? props.event.status : liveStatus;
   const requests = use(TimelineRowCtx)?.subagentRequests;
@@ -566,7 +551,6 @@ function SubagentTimelineLink(props: {
     <SubagentTimelineTooltip
       {...props}
       threadId={threadId}
-      remote={remote}
       elapsed={agent ? <AgentElapsed agent={projectedSubagentsToRuntime([agent])[0]!} /> : null}
       model={agent?.executedModel ?? agent?.model ?? null}
       modelSelection={agent?.modelSelection}
@@ -642,7 +626,6 @@ function SubagentTimelineLink(props: {
         environmentId={props.parentRef.environmentId}
         providerInstanceId={props.providerInstanceId}
         driver={props.driver}
-        remote={remote}
         plain
       />
     ),
@@ -654,11 +637,6 @@ function SubagentTimelineLink(props: {
         >
           {props.title}
         </span>
-        {remote !== undefined ? (
-          <span className="max-w-1/3 truncate text-muted-foreground">
-            {gt`on ${{ environment: remote.label }}`}
-          </span>
-        ) : null}
         {attention ? (
           <span className="shrink-0 text-xs text-warning-foreground">{attention}</span>
         ) : detail !== null && detail !== props.title && detail !== statusLabel ? (
@@ -738,15 +716,9 @@ function SubagentTimelineTooltip(
 ) {
   const environmentId = props.parentRef.environmentId;
   // Read providers only in the open popup to avoid per-row subscriptions.
-  const providers = useAtomValue(
-    providersIgnoringCheckedAtAtom(props.remote?.environmentId ?? environmentId),
-  );
+  const providers = useAtomValue(providersIgnoringCheckedAtAtom(environmentId));
   const parent = useThreadShell(props.parentRef)?.source;
-  const childRef = props.threadId
-    ? scopeThreadRef(environmentId, props.threadId)
-    : props.remote
-      ? scopeThreadRef(props.remote.environmentId, props.remote.threadId)
-      : null;
+  const childRef = props.threadId ? scopeThreadRef(environmentId, props.threadId) : null;
   const child = useThreadShell(childRef)?.source;
   const modelSelection =
     props.modelSelection ?? (props.origin === "app_owned" ? child?.modelSelection : undefined);
@@ -766,7 +738,7 @@ function SubagentTimelineTooltip(
       modelSelection={modelSelection}
       provider={providers.find((provider) => provider.instanceId === providerInstanceId)}
       providers={providers}
-      driver={props.remote === undefined ? props.driver : undefined}
+      driver={props.driver}
       elapsed={props.elapsed}
       status={props.status}
       result={props.result}

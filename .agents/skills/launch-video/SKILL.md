@@ -1,6 +1,6 @@
 ---
 name: launch-video
-description: Make a short launch video (1920x1080 MP4 plus an outro PNG) that demos a T3 Code feature, built from the real app with added motion, for an X/Twitter announcement or release thread. Use when asked for a launch video, demo video, feature teaser or announcement clip, a mobile app release video (iOS/Android), or to add a video to a release tweet.
+description: Make a short launch video (1920x1080 MP4 plus an outro PNG) that demos a T3 Code feature, built from the real app with added motion, for an X/Twitter announcement or release thread. Use when asked for a launch video, demo video, feature teaser or announcement clip, or to add a video to a release tweet.
 ---
 
 # Launch videos
@@ -9,20 +9,16 @@ A launch video is 20–30 seconds: the app goes through one story in two or thre
 the camera punches in on each, a caption names it, and an outro card closes. Frames are
 rendered one by one in headless Chromium, so the result is deterministic.
 
-There are three ways to build one:
+There are two ways to build one:
 
 - **Real app (default).** A staging script runs the real server and web client with fictional
   data and the free replay agent, drives the flow in a browser, and freezes the page at each
   beat into `beats/<name>.html`. The story stacks those frozen pages and adds the motion: the
   camera, cursor, pops, glows, typing and captions. The UI is whatever the app draws today, so
-  re-staging on main updates the video. `stagings/linked-environments/` is a finished example.
+  re-staging on main updates the video.
 - **Mock.** `template/story.html` is a hand-built HTML copy of the app (the 0.1.11 tunnels
   video). Use it only for what a staging can't produce, such as another app on the desktop or
   a desktop-only screen. It drifts as the app changes.
-- **Mobile release.** Screen recordings of the real mobile app on a simulator and an
-  emulator, played on a rendered 3D iPhone and inside a tablet frame, next to numbered copy.
-  A mobile release usually ships several features, so it runs 40–45 s. See
-  [Mobile releases](#mobile-releases); `stagings/mobile-2.4/` is the finished 2.4 video.
 
 ## Workflow (real app)
 
@@ -30,7 +26,7 @@ There are three ways to build one:
    thing a user can now do that they couldn't before, in the user's words.
 2. **Write the story** before any code: who the user is, what they want, and two or three
    beats that get them there. Show it to the maintainer if the angle is a guess.
-3. **Stage it.** Copy `stagings/linked-environments/` to `stagings/<slug>/`.
+3. **Stage it.** Write two scripts in `stagings/<slug>/`.
    - `serve.mjs` builds fresh homes under `.t3/launch/<slug>/` with `scripts/stage-env.mjs`.
      Each home gets a fictional machine label, the replay agent, and no paid provider.
      It starts the servers, creates projects, writes `<out>/stage.json` and keeps running.
@@ -65,12 +61,6 @@ There are three ways to build one:
      outside this checkout (e.g. `<out>/home`): a project folder inside it shows this
      checkout's branch.
    - Data a real flow can't produce cheaply goes into the app's own stores, never into pixels.
-     `insertPeerLinks` writes link rows into a stopped server; `serveDescriptors` makes fake
-     machines answer the reachability probe. The client's saved environments and routes live
-     in IndexedDB (`t3code:connection-runtime` / `catalog` / `document`): write the document
-     from the page after its first load, then reload. Route kinds come from hostnames
-     (`*.localhost` is LAN, `*.ts.net` Tailscale); Chrome's
-     `--host-resolver-rules=MAP *.tail-demo.ts.net 127.0.0.1` makes fake tailnet names work.
    - Gestures: hold the mouse down, move in steps, and `saveBeat` mid-drag to freeze the
      app's own drag line and highlight; animate between those beats with `Kit.reveal`.
    - A capped, scrolling modal freezes at different scroll offsets per beat. Freeze at a
@@ -99,17 +89,13 @@ harness's task stop; it ends its servers' process groups.
 
 - **Machine names and icons.** `T3CODE_ENVIRONMENT_LABEL` and `T3CODE_ENVIRONMENT_MACHINE_KIND`
   (laptop, desktop, cloud, linux, mac-mini, mac-studio) override what the server detects.
-  `prepareHome({ label, machine })` records them and `startEnvironment` and `cli()` pass them
-  on; the CLI needs them too, because a link introduces the machine by its label.
-- **Linked environments** refuse loopback addresses ("this machine"), and plain http works
-  only on tailnet names. `serve.mjs` links to this machine's tailnet DNS name.
-- **Projects on two machines** match by their `origin` URL, never by title, so a thread handoff
-  needs the same remote on both (add it before `createProject`; it is never fetched). Use a host
-  that is not a real forge, or the server looks the repository up with the developer's login.
+  `prepareHome({ label, machine })` records them and `startEnvironment` and `cli()` pass them on.
+- **Project remotes.** Use a host that is not a real forge, or the server looks the repository
+  up with the developer's login.
 - **Agents' own config files** (`~/.claude.json`, `~/.codex/config.toml`, `~/.kiro/...`) are read
   from `HOME`. Pass `env: { HOME: <fake dir> }` to `startEnvironment` when a screen lists them,
   or the developer's real servers show up.
-- **Leaks.** Grep the beats for the real hostname, username and tailnet name before
+- **Leaks.** Grep the beats for the real hostname and username before
   rendering. `snapshot.mjs` drops hidden inputs' values (they hold local paths).
 - **Timeline rows** (`[data-timeline-row-id]`) are placed by a transform; `rise`/`pop` on one
   replaces it and the row vanishes. Animate an element inside the row.
@@ -121,87 +107,6 @@ harness's task stop; it ends its servers' process groups.
   timer when the UI summarises (a running command shows only "Running pnpm").
 - **Agent wake-ups.** When a delegated child finishes, the parent agent gets a new turn. Give
   its recording a second turn, or the first replays and delegates again.
-
-## Mobile releases
-
-Three layers, composited at the end:
-
-1. **Story** (`story.html`, rendered by `render.sh`): the numbered copy column beside the
-   phone, a progress bar, the tablet beat's header and pills, and the outro. `new.sh <dir>
-   mobile` starts from the 2.4 story. Its beats are timed by hand in `setup()` against the cuts.
-2. **3D phone** (`phone-3d.mov`): the iPhone recording cut to one 416×904 clip, extracted to
-   `phone-frames/f%04d.jpg`, and rendered onto `iphone-18-pro.glb` by `scripts/phone-3d.mjs
-   <dir>`. It adds a 2 s spin-in before the clip and a 0.3 s exit after it, so a 29.4 s clip
-   occupies 2.0–31.7 s.
-3. **Tablet** (optional): an Android tablet recording cut to 1200×750 and placed in the
-   story's `.tablet-stage` hole with `assets/tablet-mask.png`.
-
-Steps:
-
-1. **Pick the features** from the release notes; each gets one numbered beat. Write the user
-   story for each beat first (see the corrections below).
-2. **Stage.** Copy `stagings/mobile-2.4/serve.mjs` and change the data and turns. It serves a
-   fictional localhost page, a mock Linear that accepts state moves and comments
-   (`T3CODE_LINEAR_API_URL`), and scripted Claude turns, and writes `<out>/stage.json`. Run
-   it in the background. `--reuse` keeps the home and port so paired devices stay paired and
-   only rewrites the agent script; without it the home is rebuilt.
-3. **Devices.** Use the device tools (`device_list`, `device_open`); the local iPhone 18 Pro
-   simulator and the `Pixel_Tablet_T3` emulator fit the 3D model and tablet frame. Install
-   and pair with the `test-t3-mobile` skill: `vp run mobile:install`, Metro from
-   `apps/mobile` (`APP_VARIANT=development npx expo start --dev-client --scheme t3code-dev
-   --port <p> --localhost`), then its `pair-client.sh` with `--base-dir <out>/home`. Android
-   also needs `adb reverse tcp:<port> tcp:<port>` for the server and Metro. Seed threads the
-   beat needs by sending their prompts from the device before you record.
-4. **Record** each beat with the `agent-device` command `device_open` returns:
-   `record start --scope device <dir>/clipN.mp4`, the taps with `sleep`s between them, then
-   `record stop`. It also writes `clipN.gesture-telemetry.json` with each tap's time; cut
-   from those, not from guesses. Dry-run a flow once to learn coordinates (`snapshot -i
-   --json` gives rects in points; iOS taps are in points, Android in pixels) before the take.
-5. **Cut** with `scripts/cut.mjs <spec.json>`: segments (source, from, to, speed),
-   optional cover boxes, and `fade` for crossfaded joins. It prints where each segment
-   starts in the output, which are the story's beat times. Speed up typing and loading
-   (2.5–6.5×); keep taps and payoffs at 1–1.3×. Cut each beat, then join the phone beats
-   with `"fade": 0.2`.
-6. **Render**: extract frames (`ffmpeg -i phone-live.mp4 -q:v 2 phone-frames/f%04d.jpg`), run
-   `phone-3d.mjs <dir>` (`--probe` first), and render the story with `render.sh`; both run
-   for minutes, so start them in parallel.
-7. **Composite** with `scripts/mobile-composite.sh <dir> t3code-<slug> <story.mp4>
-   <phone-end-s> [<tablet.mp4> <tablet-start-s>]`, read the contact sheet it writes, and
-   check payoff frames at full size.
-
-### What the maintainer asked for (mobile)
-
-- **Every beat does something.** A screen that only scrolls "doesn't do jack shit". Show a
-  real action and its visible result: Issues moves MUG-142 to In Review and posts a comment,
-  then lands on "Dana moved this to In Review", the comment, and the linked threads.
-- **A multi-step beat is one flow.** Preview → files → terminal read as incoherent. The
-  2.4 tablet beat follows one task instead: the agent fixed MUG-142 with a subagent, so the
-  user checks the subagent, tries the fix on localhost, then asks a `/btw` side question.
-  Numbered pills ("1 · Check the subagent") light up in step. Read the feature's PR first: the
-  Android inspector PR was about subagents, side chats and previews, not files.
-- **The tablet beat gets the same chrome** as the phone beats: number, tag, headline, pills,
-  brand mark and progress bar.
-
-### Mobile traps
-
-- **Real data on screen.** The tablet sidebar lists every environment's threads, including
-  the developer's own. Record with it collapsed, and keep the staged agent's threads tidy.
-- **Retakes leave debris.** Each failed attempt adds threads and links. Archive them from the
-  sidebar's long-press menu; archived threads drop out of an issue's Linked threads. Subagent
-  children of a looping attempt can't be archived from the UI; in the staging home only
-  (never `~/.t3`), set `deleted_at` on their `orchestration_v2_projection_threads` rows.
-- **Keep `edit` steps idempotent.** A replayed turn finds its `edit` already applied and the
-  turn fails; use `write` with the whole file.
-- **Side chats on the fake CLI** show "Could not fork the source conversation natively".
-  A real CLI forks fine, so cover that row with a `boxes` entry in the pane's background
-  colour, starting after the layout settles (cut past the frames where it moves).
-- **The iOS keyboard** can't be dismissed by the test runner, and it hides and reappears
-  while `type` runs. Keep typed text short (~35 characters take ~10 s), speed the typing up
-  in the cut, and record the after-state as a second clip (back out, reopen, scroll).
-- **zsh** reads `$S[x]` as an array subscript and breaks ffmpeg filter graphs; use
-  `cut.mjs`, or bash with `${S}`. This machine's ffmpeg has no `drawtext`.
-- **Relaunching a dev client** drops it into the Metro picker; start Metro again and open its
-  `expo-development-client/?url=` link.
 
 ## What the maintainers asked for
 
@@ -225,7 +130,7 @@ These came from review of the 0.1.11 videos. Each one was a real correction.
 - **Brand.** Production logo only (`logo-prod.png`, from `assets/prod/`), never the blue
   dev icon. The app's dark palette (below); orange only where the app uses it.
 - **Only announced things.** Before showing a screen, check it ships enabled. Feature-flagged
-  or separately announced work (for 0.1.11: GitHub sign-in and PR tooling, the mobile app)
+  or separately announced work (for 0.1.11: GitHub sign-in and PR tooling)
   stays out, even as background UI. A video whose subject is an opt-in Labs feature is
   fine when the maintainer asked for it; say where to turn it on in the caption or tweet,
   and ask whether the outro should call it a beta. Ask when unsure.
@@ -292,7 +197,7 @@ screen it lacks from the real component's strings, layout and lucide icons.
 
 ## Delivery checklist
 
-- [ ] 1920×1080, 30 fps, 20–30 s, or 40–45 s for a mobile release (`render.sh` prints it).
+- [ ] 1920×1080, 30 fps, 20–30 s (`render.sh` prints it).
 - [ ] Every beat checked in a contact sheet and at full size.
 - [ ] No unannounced feature, real person, real machine name or real thread on screen.
 - [ ] `outro.png` exported and embedded in the reply with the video.

@@ -9,7 +9,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { resolveUsageAccess, unansweredUsageAccessRequests } from "./usageAccess.ts";
 
 describe("resolveUsageAccess", () => {
-  it.each(["offline"] as const)(
+  it.each(["error"] as const)(
     "reports %s connections without a session instead of keeping totals pending",
     (connectionPhase) => {
       expect(

@@ -15,7 +15,6 @@ import type {
 import {
   isListedThreadLineage,
   isLiveSubagentShell,
-  isMovedThreadId,
   isOlderSettledThreadShell,
   OrchestrationProjectShell as ProjectShellSchema,
 } from "@t3tools/contracts";
@@ -210,7 +209,7 @@ function buildActiveShellSnapshot(input: {
 type ShellTrimRow = Pick<
   OrchestrationV2ThreadShell,
   "id" | "projectId" | "lineage" | "settledOverride" | "settledAt"
-> & { readonly hasRemoteTasks?: boolean };
+>;
 
 /**
  * What a subscriber's trims read across every active row. Computed from full shells or from the
@@ -218,8 +217,6 @@ type ShellTrimRow = Pick<
  */
 interface ShellTrimFacts {
   readonly subagentThreadIds: Set<string>;
-  /** Only the store's index knows these; shells alone leave it empty. */
-  readonly remoteTaskParentIds: ReadonlySet<string>;
   /**
    * The parent and root of every subagent with children of its own. Snapshots once kept those
    * subagents, and so the older settled threads above them; these ids keep those threads listed.
@@ -235,10 +232,8 @@ const NEWEST_SETTLED_KEPT = 25;
 function shellTrimFacts(rows: ReadonlyArray<ShellTrimRow>): ShellTrimFacts {
   const subagentParentIds = new Set<string>();
   const subagentThreadIds = new Set<string>();
-  const remoteTaskParentIds = new Set<string>();
   const settledTimes: Array<number> = [];
   for (const row of rows) {
-    if (row.hasRemoteTasks === true) remoteTaskParentIds.add(row.id);
     if (row.lineage.relationshipToParent === "subagent") {
       subagentThreadIds.add(row.id);
       if (row.lineage.parentThreadId) subagentParentIds.add(row.lineage.parentThreadId);
@@ -269,7 +264,6 @@ function shellTrimFacts(rows: ReadonlyArray<ShellTrimRow>): ShellTrimFacts {
   }
   return {
     subagentThreadIds,
-    remoteTaskParentIds,
     nestedSubagentAncestorIds,
     olderSettledBeforeMs,
     olderSettledCounts: Array.from(counts, ([projectId, count]) => ({ projectId, count })),
@@ -313,12 +307,8 @@ function hiddenChildAncestorIds(
 
 function omitIdleSubagentShellsWith(
   threads: ReadonlyArray<OrchestrationV2ThreadShell>,
-  facts: Pick<ShellTrimFacts, "remoteTaskParentIds">,
 ): ReadonlyArray<OrchestrationV2ThreadShell> {
-  const kept = subagentChainIds(
-    threads,
-    (thread) => isLiveSubagentShell(thread) || facts.remoteTaskParentIds.has(thread.id),
-  );
+  const kept = subagentChainIds(threads, isLiveSubagentShell);
   return threads.filter(
     (thread) => thread.lineage.relationshipToParent !== "subagent" || kept.has(thread.id),
   );
@@ -332,10 +322,7 @@ function omitOlderSettledShellsWith(
   },
   facts: Pick<
     ShellTrimFacts,
-    | "olderSettledBeforeMs"
-    | "olderSettledCounts"
-    | "remoteTaskParentIds"
-    | "nestedSubagentAncestorIds"
+    "olderSettledBeforeMs" | "olderSettledCounts" | "nestedSubagentAncestorIds"
   >,
 ): {
   readonly threads: ReadonlyArray<OrchestrationV2ThreadShell>;
@@ -348,13 +335,10 @@ function omitOlderSettledShellsWith(
     (thread) =>
       !isOlderSettledThreadShell(thread, beforeMs) ||
       thread.pinnedAt != null ||
-      // Clients hide the copy a move left in the linked environment only while they hold this row.
-      isMovedThreadId(thread.id) ||
       (thread.snoozedUntil != null && DateTime.toEpochMillis(thread.snoozedUntil) > nowMs) ||
       isLiveSubagentShell(thread) ||
       ancestorIds.has(thread.id) ||
-      facts.nestedSubagentAncestorIds.has(thread.id) ||
-      facts.remoteTaskParentIds.has(thread.id),
+      facts.nestedSubagentAncestorIds.has(thread.id),
   );
   return {
     threads,
@@ -368,20 +352,20 @@ function omitOlderSettledShellsWith(
 
 /**
  * Idle subagents have no sidebar row; opted-in clients read them from their thread family. A child
- * stays while live or the parent of a linked environment's task, with every subagent above it, so
- * walks over shell rows never meet a gap. `guardShellChains` covers a dormant chain that wakes.
+ * stays while live, with every subagent above it, so walks over shell rows never meet a gap.
+ * `guardShellChains` covers a dormant chain that wakes.
  */
 export function omitIdleSubagentShells(
   threads: ReadonlyArray<OrchestrationV2ThreadShell>,
 ): ReadonlyArray<OrchestrationV2ThreadShell> {
-  return omitIdleSubagentShellsWith(threads, shellTrimFacts(threads));
+  return omitIdleSubagentShellsWith(threads);
 }
 
 /**
  * Opted-in snapshots keep the 25 newest settled top-level threads (and ties) and count the rest per
  * project in `olderSettled`; clients page them with `getOlderSettledThreads`. Older rows stay while
- * pinned, snoozed, live, above a kept subagent, side chat or subagent parent, or the parent of a
- * task in a linked environment, so walks over shell rows and other environments' tasks find them.
+ * pinned, snoozed, live, or above a kept subagent, side chat or subagent parent, so walks over
+ * shell rows find them.
  */
 export function omitOlderSettledShells(input: {
   readonly threads: ReadonlyArray<OrchestrationV2ThreadShell>;
@@ -405,7 +389,7 @@ function trimShellSnapshot(
   options: ShellSubscriberOptions & { readonly now: DateTime.Utc },
 ): OrchestrationV2ShellSnapshot {
   const threads = options.omitIdleSubagents
-    ? omitIdleSubagentShellsWith(base.threads, facts)
+    ? omitIdleSubagentShellsWith(base.threads)
     : base.threads;
   if (!options.omitOlderSettled) return { ...base, threads };
   const older = omitOlderSettledShellsWith(
@@ -426,7 +410,7 @@ function selectSubscriberThreads(
   const facts = shellTrimFacts(index);
   const keptSubagentIds = subagentChainIds(
     index,
-    (entry) => !options.omitIdleSubagents || entry.mayBeLive || entry.hasRemoteTasks,
+    (entry) => !options.omitIdleSubagents || entry.mayBeLive,
   );
   const ancestorIds = hiddenChildAncestorIds(
     index.filter((entry) => keptSubagentIds.has(entry.id) || entry.lineage.sideChat === true),
@@ -441,10 +425,8 @@ function selectSubscriberThreads(
           beforeMs === undefined ||
           !isOlderSettledThreadShell(entry, beforeMs) ||
           entry.pinnedAt != null ||
-          isMovedThreadId(entry.id) ||
           entry.snoozedUntil != null ||
           entry.mayBeLive ||
-          entry.hasRemoteTasks ||
           ancestorIds.has(entry.id) ||
           facts.nestedSubagentAncestorIds.has(entry.id)
         ? [entry.id]

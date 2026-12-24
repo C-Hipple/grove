@@ -150,21 +150,11 @@ describe("buildThreadActionItems", () => {
     expect(build()).toBe(build());
   });
 
-  it("hides subagent threads and delegated tasks but keeps forks", () => {
+  it("hides subagent threads but keeps forks", () => {
     const parentId = ThreadId.make("parent");
-    const delegatedId = ThreadId.make("delegated");
     const items = buildThreadActionItems({
       threads: [
         makeThread({ id: parentId, title: "Parent" }),
-        makeThread({
-          id: delegatedId,
-          title: "Delegated task",
-          delegatedFrom: {
-            environmentId: LOCAL_ENVIRONMENT_ID,
-            threadId: parentId,
-            title: "Parent",
-          },
-        }),
         makeThread({
           id: ThreadId.make("subagent"),
           title: "Subagent",
@@ -233,39 +223,6 @@ describe("buildThreadActionItems", () => {
       "thread:environment-local:branch-word-start",
       "thread:environment-local:mid-word",
     ]);
-  });
-
-  it("excludes orphan remote delegates and departed handoff copies even outside delegatedUnderParent", () => {
-    const items = buildThreadActionItems({
-      threads: [
-        makeThread({ id: ThreadId.make("listed"), title: "Deploy fix" }),
-        makeThread({
-          id: ThreadId.make("orphan-delegate"),
-          title: "Deploy fix",
-          delegatedFrom: {
-            environmentId: EnvironmentId.make("env-remote"),
-            threadId: ThreadId.make("archived-parent"),
-            title: "Deploy fix",
-          },
-        }),
-        makeThread({
-          id: ThreadId.make("departed-copy"),
-          title: "Deploy fix",
-          handoff: {
-            handoffId: "h-1",
-            state: "departed",
-            environmentId: EnvironmentId.make("env-remote"),
-            label: "Remote",
-            threadId: ThreadId.make("continued"),
-          },
-        }),
-      ],
-      projectByKey: new Map(),
-      icon: null,
-      runThread: async () => undefined,
-    });
-
-    expect(items.map((item) => item.value)).toEqual(["thread:environment-local:listed"]);
   });
 
   it("strips home-directory prefixes from project search terms while preserving description", () => {

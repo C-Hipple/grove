@@ -21,7 +21,7 @@ import { Argument, Command, Flag, GlobalFlag, Prompt } from "effect/cli";
 import { HttpClient, HttpClientError, HttpClientRequest, HttpClientResponse } from "effect/http";
 
 import packageJson from "../../package.json" with { type: "json" };
-import * as BootService from "../cloud/bootService.ts";
+import * as BootService from "../service/bootService.ts";
 import {
   ensurePinnedRuntimeInstalled,
   findPosixLaunchers,
@@ -37,13 +37,13 @@ import {
   resolveLauncherPath,
   windowsShimTarget,
   writePosixLauncher,
-} from "../cloud/pinnedRuntime.ts";
+} from "../service/pinnedRuntime.ts";
 import {
   compareExactServiceVersions,
   decodeServiceUnit,
   isExactServiceVersion,
-} from "../cloud/serviceProtocol.ts";
-import { runStagedServicePreflight } from "../cloud/servicePreflight.ts";
+} from "../service/serviceProtocol.ts";
+import { runStagedServicePreflight } from "../service/servicePreflight.ts";
 import * as ManagedPolicy from "../policy/ManagedPolicy.ts";
 import { managedUpdateMirror, managedUpdateRefusal } from "../policy/managedUpdates.ts";
 import * as ProcessRunner from "../processRunner.ts";

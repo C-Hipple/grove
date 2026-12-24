@@ -135,6 +135,8 @@ const makeHarness = Effect.fn("TestThreadCommands.makeHarness")(function* (optio
       environmentId: ENVIRONMENT_ID,
       label: "Test",
       connectionId: "test",
+      httpBaseUrl: "http://127.0.0.1:3773",
+      wsBaseUrl: "ws://127.0.0.1:3773",
     }),
     state: connection,
     session,

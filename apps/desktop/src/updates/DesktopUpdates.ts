@@ -1,7 +1,4 @@
 import {
-  DESKTOP_UPDATE_RESTART_MARKER_FILE,
-  DESKTOP_UPDATE_IN_PROGRESS_MARKER_FILE,
-  DESKTOP_UPDATE_IN_PROGRESS_TTL_MS,
   DesktopUpdateChannelSchema,
   type DesktopRuntimeInfo,
   type DesktopUpdateActionResult,
@@ -42,7 +39,6 @@ import * as ElectronWindow from "../electron/ElectronWindow.ts";
 import { m, onLocaleChange } from "../i18n/messages.ts";
 import * as IpcChannels from "../ipc/channels.ts";
 import * as DesktopAppSettings from "../settings/DesktopAppSettings.ts";
-import * as DesktopSshEnvironment from "../ssh/DesktopSshEnvironment.ts";
 import * as DesktopUpdatePolicy from "./DesktopUpdatePolicy.ts";
 import {
   normalizeDesktopUpdateReleaseNotes,
@@ -417,7 +413,6 @@ function isArm64HostRunningIntelBuild(runtimeInfo: DesktopRuntimeInfo): boolean 
 export const make = Effect.gen(function* () {
   const config = yield* DesktopConfig.DesktopConfig;
   const pool = yield* DesktopBackendPool.DesktopBackendPool;
-  const sshEnvironment = yield* DesktopSshEnvironment.DesktopSshEnvironment;
   const desktopState = yield* DesktopState.DesktopState;
   const electronUpdater = yield* ElectronUpdater.ElectronUpdater;
   const powerMonitor = yield* ElectronPowerMonitor.ElectronPowerMonitor;
@@ -725,7 +720,7 @@ export const make = Effect.gen(function* () {
     yield* logUpdaterWarning(message);
   });
 
-  const updateRestartMarkerDir = environment.path.join(environment.baseDir, "runtime");
+  const updateStateDir = environment.path.join(environment.baseDir, "runtime");
 
   const updateDownloadAttempts = Effect.fn("desktop.updates.updateDownloadAttempts")(
     function* (path: string, version: string, action: "background" | "explicit" | "complete") {
@@ -755,7 +750,7 @@ export const make = Effect.gen(function* () {
         yield* fileSystem.remove(path, { force: true });
         return true;
       }
-      yield* fileSystem.makeDirectory(updateRestartMarkerDir, { recursive: true });
+      yield* fileSystem.makeDirectory(updateStateDir, { recursive: true });
       const contents = yield* encodeDownloadAttempts(remaining.slice(0, DOWNLOAD_HISTORY_LIMIT));
       yield* fileSystem.writeFileString(`${path}.tmp`, contents);
       yield* fileSystem.rename(`${path}.tmp`, path);
@@ -842,7 +837,7 @@ export const make = Effect.gen(function* () {
         return { accepted: true, completed: false };
       }
       const attemptPath = environment.path.join(
-        updateRestartMarkerDir,
+        updateStateDir,
         `desktop-update-download-${state.channel}`,
       );
       // Record before transferring bytes. A quit or crash can skip every failure handler.
@@ -902,54 +897,8 @@ export const make = Effect.gen(function* () {
     );
   });
 
-  const updateRestartMarkerPath = environment.path.join(
-    updateRestartMarkerDir,
-    DESKTOP_UPDATE_RESTART_MARKER_FILE,
-  );
-  const writeUpdateRestartMarker = fileSystem
-    .makeDirectory(updateRestartMarkerDir, { recursive: true })
-    .pipe(
-      Effect.andThen(fileSystem.writeFileString(updateRestartMarkerPath, "")),
-      Effect.catch((error) =>
-        logUpdaterWarning("Could not write the update restart marker.", { errorTag: error._tag }),
-      ),
-    );
-
-  const updateInProgressMarkerPath = environment.path.join(
-    updateRestartMarkerDir,
-    DESKTOP_UPDATE_IN_PROGRESS_MARKER_FILE,
-  );
-  const encodeUpdateMarker = Schema.encodeEffect(
-    Schema.fromJsonString(Schema.Struct({ startedAt: Schema.Number, expiresAt: Schema.Number })),
-  );
-  const updateInProgressTempPath = `${updateInProgressMarkerPath}.tmp`;
-  const writeUpdateInProgressMarker = Effect.gen(function* () {
-    const startedAt = DateTime.toEpochMillis(yield* DateTime.now);
-    const contents = yield* encodeUpdateMarker({
-      startedAt,
-      expiresAt: startedAt + DESKTOP_UPDATE_IN_PROGRESS_TTL_MS,
-    });
-    yield* fileSystem.writeFileString(updateInProgressTempPath, contents);
-    yield* fileSystem.rename(updateInProgressTempPath, updateInProgressMarkerPath);
-  }).pipe(
-    Effect.ensuring(
-      fileSystem.remove(updateInProgressTempPath, { force: true }).pipe(Effect.ignore),
-    ),
-    Effect.catch((error) =>
-      logUpdaterWarning("Could not write the update-in-progress marker.", { errorTag: error._tag }),
-    ),
-  );
-  const removeUpdateInProgressMarker = fileSystem
-    .remove(updateInProgressMarkerPath, { force: true })
-    .pipe(Effect.ignore);
-
-  // Failed or interrupted installs leave no replacement backend; later quits must release the tunnel.
-  const removeUpdateRestartMarker = fileSystem
-    .remove(updateRestartMarkerPath, { force: true })
-    .pipe(Effect.ignore);
-
   const installRecordPath = environment.path.join(
-    updateRestartMarkerDir,
+    updateStateDir,
     DESKTOP_UPDATE_INSTALL_RECORD_FILE,
   );
   const writeInstallRecord = (targetVersion: string) =>
@@ -961,6 +910,7 @@ export const make = Effect.gen(function* () {
           startedAt: DateTime.toEpochMillis(now),
         }),
       ),
+      Effect.tap(() => fileSystem.makeDirectory(updateStateDir, { recursive: true })),
       Effect.flatMap((text) => fileSystem.writeFileString(installRecordPath, text)),
       Effect.catch((error) =>
         logUpdaterWarning("Could not record the update install.", { errorTag: error._tag }),
@@ -1020,8 +970,6 @@ export const make = Effect.gen(function* () {
       finishUpdateAction("install"),
       Ref.set(desktopState.quitting, false),
       Ref.set(installRunningBackendsRef, []),
-      removeUpdateRestartMarker,
-      removeUpdateInProgressMarker,
       removeInstallRecord,
     ],
     { discard: true },
@@ -1038,8 +986,6 @@ export const make = Effect.gen(function* () {
     if (!ownsRecovery) return;
 
     yield* Ref.set(desktopState.quitting, false);
-    yield* removeUpdateRestartMarker;
-    yield* removeUpdateInProgressMarker;
     yield* removeInstallRecord;
     yield* Effect.gen(function* () {
       const runningInstances = yield* Ref.getAndSet(installRunningBackendsRef, []);
@@ -1104,8 +1050,6 @@ export const make = Effect.gen(function* () {
         yield* Ref.set(installRunningBackendsRef, []);
 
         return yield* Effect.gen(function* () {
-          yield* writeUpdateRestartMarker;
-          yield* writeUpdateInProgressMarker;
           const state = yield* Ref.get(updateStateRef);
           if (state.downloadedVersion !== null) {
             if (state.message !== null || state.errorContext !== null) {
@@ -1115,7 +1059,7 @@ export const make = Effect.gen(function* () {
             }
             yield* writeInstallRecord(state.downloadedVersion);
           }
-          // Stop pooled backends and SSH tunnels before quitAndInstall can outrun their scope finalizers.
+          // Stop pooled backends before quitAndInstall can outrun their scope finalizers.
           const instances = yield* pool.list;
           // stop clears desiredRunning, so retain the recovery set beforehand.
           const runningInstances = yield* Effect.filter(instances, (instance) =>
@@ -1134,7 +1078,6 @@ export const make = Effect.gen(function* () {
                   instance.stop({ timeout: DesktopBackendManager.BACKEND_QUIT_STOP_TIMEOUT }),
                 { concurrency: "unbounded" },
               ),
-              sshEnvironment.closeAllTunnels,
             ],
             { concurrency: "unbounded" },
           ).pipe(

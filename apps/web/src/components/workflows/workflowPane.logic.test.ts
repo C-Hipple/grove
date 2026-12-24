@@ -9,7 +9,7 @@ import {
 
 const issue = { kind: "issue", key: "i412" };
 const pullRequest = { kind: "pullRequest", key: "p418" };
-const transcript = { thread: "workflow:ab", env: "env-2" };
+const transcript = { thread: "workflow:ab" };
 
 describe("the pane beside a run", () => {
   it("opens a tab once, shows it, and closing one shows the tab beside it", () => {

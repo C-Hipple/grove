@@ -25,10 +25,10 @@ test(
     const openDialog = browser
       .locator('[data-slot="dialog-popup"][data-open]')
       .getByRole("heading", "Create pairing link", { exact: true });
-    const label = "Waiting tablet";
+    const label = "Waiting browser";
     try {
       await open.tap();
-      await dialog.getByPlaceholder("e.g. Living room iPad").fill(label);
+      await dialog.getByPlaceholder("e.g. Work browser").fill(label);
       await dialog.getByRole("button", "Create link", { exact: true }).tap();
       await requested.promise;
       await browser.keyboard.press("Escape");

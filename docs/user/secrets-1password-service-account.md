@@ -1,6 +1,6 @@
-# 1Password service account on a remote server
+# 1Password service account
 
-Use a 1Password service account so a headless, VM, or [background-service](./background-service.md) T3 Code server can read secrets via `op` without desktop approval prompts. See [Secrets](./secrets.md) for basics, or [1Password Connect](./secrets-1password-connect.md) for self-hosted Connect.
+Use a 1Password service account so a [background-service](./background-service.md) T3 Code server can read secrets via `op` without desktop approval prompts. See [Secrets](./secrets.md) for basics, or [1Password Connect](./secrets-1password-connect.md) for self-hosted Connect.
 
 ## Set it up
 

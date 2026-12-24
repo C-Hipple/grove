@@ -14,7 +14,6 @@ import {
 import {
   changeRequestReferenceAutolinker,
   resolveChangeRequestMediaUrl,
-  resolveRelativeArtifactLink,
 } from "./pullRequestReferences.ts";
 
 const definitionParser = unified().use(remarkParse).use(remarkGfm);
@@ -494,15 +493,6 @@ describe("change request reference autolinks", () => {
       "https://ghe.example.com/acme/web/issues/5",
     ]);
   });
-});
-
-it("resolves relative links against the open report and leaves absolute links to the app", () => {
-  const url = "https://github.com/acme/web/pull/7/artifacts/3";
-  expect(resolveRelativeArtifactLink("#results", url)).toBe(`${url}#results`);
-  expect(resolveRelativeArtifactLink("./4", url)).toBe(
-    "https://github.com/acme/web/pull/7/artifacts/4",
-  );
-  expect(resolveRelativeArtifactLink("https://github.com/acme/web/pull/8", url)).toBeNull();
 });
 
 describe("change request media urls", () => {

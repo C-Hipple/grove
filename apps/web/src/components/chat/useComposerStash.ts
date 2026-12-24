@@ -100,7 +100,6 @@ export interface QueuedMessageStashMove {
  */
 export function useComposerStash(input: {
   readonly environmentId: EnvironmentId;
-  readonly linkedEnvironments: ReadonlyMap<EnvironmentId, string>;
   readonly composerDraftTarget: ChatComposerProps["composerDraftTarget"];
   readonly promptRef: ChatComposerProps["promptRef"];
   readonly readAttachmentDraft: () => Pick<ComposerThreadDraftState, "images" | "files">;
@@ -143,7 +142,6 @@ export function useComposerStash(input: {
   const m = useMessages();
   const {
     environmentId,
-    linkedEnvironments,
     composerDraftTarget,
     promptRef,
     readAttachmentDraft,
@@ -257,11 +255,7 @@ export function useComposerStash(input: {
     if (
       menuEntry.records?.some((candidate) => {
         const record = asKnownContextRecord(candidate);
-        return (
-          record?.kind === "thread" &&
-          record.environmentId !== environmentId &&
-          !linkedEnvironments.has(record.environmentId)
-        );
+        return record?.kind === "thread" && record.environmentId !== environmentId;
       })
     ) {
       toastManager.add({

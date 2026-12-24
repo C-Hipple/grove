@@ -834,7 +834,6 @@ export function createEnvironmentQueryAtomFamily<R, ER, Input, A, E>(
                 ? Effect.fail(connectionState.lastFailure)
                 : Effect.never;
             case "available":
-            case "offline":
             case "blocked":
               if (connectionState.lastFailure !== null) {
                 return Effect.fail(connectionState.lastFailure);
@@ -843,11 +842,9 @@ export function createEnvironmentQueryAtomFamily<R, ER, Input, A, E>(
                 new EnvironmentRpcUnavailableError({
                   environmentId: target.environmentId,
                   ...translatableMessage(
-                    connectionState.phase === "offline"
-                      ? msg`Environment ${{ environmentId: target.environmentId }} is offline.`
-                      : connectionState.phase === "blocked"
-                        ? msg`Environment ${{ environmentId: target.environmentId }} is blocked.`
-                        : msg`Environment ${{ environmentId: target.environmentId }} is not connected.`,
+                    connectionState.phase === "blocked"
+                      ? msg`Environment ${{ environmentId: target.environmentId }} is blocked.`
+                      : msg`Environment ${{ environmentId: target.environmentId }} is not connected.`,
                   ),
                 }),
               );

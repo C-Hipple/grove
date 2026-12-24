@@ -441,12 +441,7 @@ export const make = Effect.gen(function* () {
   const wslDistro = Effect.gen(function* () {
     if (!windows) return Option.none<string | null>();
     const current = yield* settings.get;
-    if (
-      !current.localEnvironmentEnabled ||
-      !current.wslOnly ||
-      !current.wslBackendEnabled ||
-      !(yield* wslEnvironment.isAvailable)
-    ) {
+    if (!current.wslOnly || !current.wslBackendEnabled || !(yield* wslEnvironment.isAvailable)) {
       return Option.none<string | null>();
     }
     return Option.some(current.wslDistro);

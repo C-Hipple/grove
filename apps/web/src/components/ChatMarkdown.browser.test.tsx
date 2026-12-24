@@ -13,7 +13,6 @@ import "../index.css";
 import { filesystemEnvironment } from "../state/filesystem";
 import { useRightPanelStore } from "../rightPanelStore";
 import { setMarkdownTaskChecked } from "@t3tools/shared/markdownTaskEdits";
-import { HostImageUrlContext } from "./chat/hostImageUrl";
 import { markdownTree } from "../markdown/wordsHast";
 
 const { workspaceSearch, filesystemMetadata } = vi.hoisted(() => ({
@@ -134,10 +133,6 @@ vi.mock(import("../state/entities"), async (original) => {
     }) as never,
   };
 });
-vi.mock(import("../remoteOpen"), async (original) => ({
-  ...(await original()),
-  useRemoteOpenResolution: () => ({ state: { mode: "local-exec" }, isResolved: true }) as never,
-}));
 const { renderDiagram } = vi.hoisted(() => ({
   renderDiagram: vi.fn<(source: string) => Promise<string> | undefined>(),
 }));
@@ -513,26 +508,6 @@ function buttonsLabelled(container: HTMLElement, label: string) {
 }
 
 const USER_MESSAGE = { userMessage: true };
-
-it("loads a host image through the page's own route when there is no environment", async () => {
-  setup();
-  const pixel =
-    "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=";
-  const hostImageUrl = vi.fn((_path: string) => pixel);
-  await using screen = await render(
-    <HostImageUrlContext value={hostImageUrl}>
-      <ChatMarkdown cwd={undefined} text="![Shot](</work/my shot.png>)" />
-    </HostImageUrlContext>,
-  );
-  await expect.element(screen.getByAltText("Shot")).toHaveAttribute("src", pixel);
-  // Loaded images can be dragged out of the thread into other apps.
-  await expect
-    .poll(() => (screen.getByAltText("Shot").element() as HTMLImageElement).draggable)
-    .toBe(true);
-  expect(new Set(hostImageUrl.mock.calls.map(([path]) => path))).toEqual(
-    new Set(["/work/my shot.png"]),
-  );
-});
 
 it("treats a thread link on the app's own origin as a thread, not a web page", async () => {
   setup();
@@ -1266,9 +1241,6 @@ describe("ChatMarkdown copy", () => {
     expect(pasted.container.querySelector("p")!.textContent).toBe(paragraph.textContent);
   });
 
-  const PIXEL =
-    "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=";
-
   function copiedMarkdown(container: HTMLElement): string | undefined {
     const paragraph = container.querySelector("p")!;
     const range = document.createRange();
@@ -1284,14 +1256,12 @@ describe("ChatMarkdown copy", () => {
     readonly markdown: string;
     readonly copy: string;
     readonly pastedCopy?: string;
-    readonly target?: string;
     readonly theme?: "dark";
   }> = [
     {
       label: "a literal character reference in a file name",
       markdown: "See ![Shot](Q&amp;amp;A.png) now.",
       copy: "![Shot](Q&amp;amp;A.png)",
-      target: "/tmp/project/Q&amp;A.png",
     },
     {
       label: "an ordinary query ampersand in a URL",
@@ -1302,7 +1272,6 @@ describe("ChatMarkdown copy", () => {
       label: "a drive path with a space and parentheses",
       markdown: String.raw`See ![Shot](<C:\My (Shots)\a.png>) now.`,
       copy: String.raw`![Shot](<C:\My%20(Shots)\a.png>)`,
-      target: "C:/My (Shots)/a.png",
     },
     {
       label: "a non-drive backslash in a theme image",
@@ -1310,22 +1279,16 @@ describe("ChatMarkdown copy", () => {
       markdown: String.raw`See <picture><source media="(prefers-color-scheme: dark)" srcset="dir\.t3\shot.png"><img src="fallback.png" alt="Shot"></picture> now.`,
       copy: String.raw`![Shot](dir\\.t3\\shot.png)`,
       pastedCopy: "![Shot](dir%5C.t3%5Cshot.png)",
-      target: String.raw`/tmp/project/dir\.t3\shot.png`,
     },
   ];
 
   it.each(imageSourceCases)(
     "copies $label so the pasted image keeps its source",
-    async ({ markdown, copy, pastedCopy = copy, target, theme }) => {
+    async ({ markdown, copy, pastedCopy = copy, theme }) => {
       setup();
       if (theme !== undefined) appearance.value = theme;
-      const hostImageUrl = vi.fn((_path: string) => PIXEL);
       const renderImageMessage = (text: string) =>
-        render(
-          <HostImageUrlContext value={hostImageUrl}>
-            <ChatMarkdown cwd="/tmp/project" text={text} />
-          </HostImageUrlContext>,
-        );
+        render(<ChatMarkdown cwd="/tmp/project" text={text} />);
       const copyAttribute = (container: HTMLElement) =>
         container.querySelector("[data-markdown-copy]")?.getAttribute("data-markdown-copy");
 
@@ -1333,13 +1296,9 @@ describe("ChatMarkdown copy", () => {
       expect(copyAttribute(screen.container)).toBe(copy);
       expect(copiedMarkdown(screen.container)).toBe(`See ${copy} now.`);
 
-      // Pasted back, the image still points at the same file.
       await using pasted = await renderImageMessage(`See ${copy} now.`);
       expect(copyAttribute(pasted.container)).toBe(pastedCopy);
       expect(copiedMarkdown(pasted.container)).toBe(`See ${pastedCopy} now.`);
-      expect(new Set(hostImageUrl.mock.calls.map(([path]) => path))).toEqual(
-        target === undefined ? new Set() : new Set([target]),
-      );
     },
   );
 

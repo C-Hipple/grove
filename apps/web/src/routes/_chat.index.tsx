@@ -10,7 +10,6 @@ import { isElectron } from "../env";
 import { NoProjectsHero } from "../components/NoProjectsHero";
 import { sortScopedProjectsForSidebar } from "../components/Sidebar.logic";
 import { Button } from "../components/ui/button";
-import { HostedEmptyState } from "../components/HostedEmptyState";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "../components/ui/empty";
 import { SidebarInset } from "../components/ui/sidebar";
 import { WorkspacePageHeader } from "../components/WorkspacePageHeader";
@@ -22,26 +21,10 @@ import {
   useProjects,
   useVisibleThreadShells,
 } from "../state/entities";
-import {
-  useConnectedEnvironmentIds,
-  useEnvironments,
-  usePrimaryEnvironment,
-} from "../state/environments";
-import { expectsPrimaryEnvironment, useEnvironmentShellHasSnapshot } from "../state/shell";
+import { useConnectedEnvironmentIds, usePrimaryEnvironment } from "../state/environments";
+import { useEnvironmentShellHasSnapshot } from "../state/shell";
 
 const PRIMARY_STARTUP_TIMEOUT_MS = 5_000;
-
-function ChatIndexRouteView() {
-  const { authGateState } = Route.useRouteContext();
-  const { environments, isReady } = useEnvironments();
-
-  if (authGateState.status === "hosted-static") {
-    if (!isReady) return null;
-    if (environments.length === 0) return <HostedEmptyState />;
-  }
-
-  return <IndexDraftLanding />;
-}
 
 function IndexDraftLanding() {
   const projects = useProjects();
@@ -57,16 +40,13 @@ function IndexDraftLanding() {
   const startedAttemptRef = useRef<number | null>(null);
   const [startState, setStartState] = useState({ failed: false, retryRequest: 0 });
 
-  // A linked machine's cache can beat primary discovery. Bound the wait in case
+  // Another backend's cache can beat primary discovery. Bound the wait in case
   // discovery fails before the primary even has a connection state.
   const [deadline] = useState(() => deadlineAfter(PRIMARY_STARTUP_TIMEOUT_MS));
   const phase = primary?.connection.phase ?? "available";
   const starting = phase === "available" || phase === "connecting";
   const waitingForPrimary =
-    !bootstrapped &&
-    !primaryHasSnapshot &&
-    (starting || phase === "connected") &&
-    expectsPrimaryEnvironment();
+    !bootstrapped && !primaryHasSnapshot && (starting || phase === "connected");
   const timedOut = useDeadlinePassed(waitingForPrimary ? deadline : null);
 
   const recentProjects = sortScopedProjectsForSidebar(
@@ -154,5 +134,5 @@ function DraftStartError({ onRetry }: { readonly onRetry: () => void }) {
 }
 
 export const Route = createFileRoute("/_chat/")({
-  component: ChatIndexRouteView,
+  component: IndexDraftLanding,
 });

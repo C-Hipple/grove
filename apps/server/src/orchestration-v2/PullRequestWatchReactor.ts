@@ -174,7 +174,6 @@ type WatchEndReason =
   | "unreadable"
   | "comment-limit"
   | "settled"
-  | "moved"
   | "subagent"
   | "stopped";
 
@@ -604,7 +603,7 @@ export const makeWithSource = Effect.fn("PullRequestWatchReactor.makeWithSource"
       ([first, ...rest]) =>
         rest.length === 0
           ? sendOne(first!)
-          : // A watch that ended or moved during the pass fails the whole command; each then
+          : // A watch that ended during the pass fails the whole command; each then
             // goes on its own, as the orchestrator decides for it alone.
             sendTogether([first!, ...rest]).pipe(
               Effect.catchCauseIf(
@@ -639,13 +638,11 @@ export const makeWithSource = Effect.fn("PullRequestWatchReactor.makeWithSource"
 
   // A merged snapshot still gets one read, so the wake can name the merge commit.
   const endsWithoutRead = ({ thread }: WatchTarget): WatchEndReason | undefined =>
-    thread.handoff?.state === "departed"
-      ? "moved"
-      : thread.settledOverride === "settled" || thread.settledAt !== null
-        ? "settled"
-        : thread.lineage.relationshipToParent === "subagent"
-          ? "subagent"
-          : undefined;
+    thread.settledOverride === "settled" || thread.settledAt !== null
+      ? "settled"
+      : thread.lineage.relationshipToParent === "subagent"
+        ? "subagent"
+        : undefined;
 
   const eachTarget = <E>(
     group: WatchGroup,
@@ -980,8 +977,6 @@ export const makeWithSource = Effect.fn("PullRequestWatchReactor.makeWithSource"
         ending.push([target, reason]);
         continue;
       }
-      // The watch must survive a failed handoff, but it cannot wake the source during the move.
-      if (target.thread.handoff?.state === "departing") continue;
       byPullRequest.set(key, [...(byPullRequest.get(key) ?? []), target]);
     }
     const groups = [...byPullRequest].map(([key, members]): WatchGroup => ({

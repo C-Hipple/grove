@@ -6,7 +6,6 @@ import {
   EnvironmentId,
   EventId,
   MessageId,
-  type OrchestrationV2ThreadProjection,
   ProjectId,
   ProviderDriverKind,
   ProviderInstanceId,
@@ -41,9 +40,7 @@ import * as ProjectStore from "../orchestration-v2/ProjectStore.ts";
 import * as ProjectionStore from "../orchestration-v2/ProjectionStore.ts";
 import * as ProviderAdapterRegistry from "../orchestration-v2/ProviderAdapterRegistry.ts";
 import * as ThreadManagementService from "../orchestration-v2/ThreadManagementService.ts";
-import * as PeerLinks from "../peer/PeerLinks.ts";
-import { descriptorOf } from "../peer/PeerLinks.testkit.ts";
-import * as PeerMcpClient from "../peer/PeerMcpClient.ts";
+import { descriptorOf } from "../environment/ServerEnvironment.testkit.ts";
 import * as SqlitePersistence from "../persistence/Sqlite.ts";
 import * as ProjectSetupScriptRunner from "../project/ProjectSetupScriptRunner.ts";
 import * as ServerSettings from "../serverSettings.ts";
@@ -79,7 +76,6 @@ const scope: McpInvocationContext.McpInvocationScope = {
 };
 
 interface ThreadFixture {
-  readonly linkOrigin?: OrchestrationV2ThreadProjection["thread"]["linkOrigin"];
   readonly branch?: string | null;
   readonly worktreePath?: string | null;
 }
@@ -211,12 +207,7 @@ const makeHarness = (options: HarnessOptions = {}) => {
     Layer.provideMerge(EventSink.layer.pipe(Layer.provide(layerStores))),
     Layer.provideMerge(layerStores),
   );
-  const layerPeers = PeerMcpClient.layer.pipe(
-    Layer.provideMerge(PeerLinks.layer),
-    Layer.provide(FetchHttpClient.layer),
-  );
   const layerSupport = McpToolkitSupport.layerMcpToolkitSupport.pipe(
-    Layer.provideMerge(layerPeers),
     Layer.provideMerge(layerBaseThreads),
     Layer.provideMerge(layerSecrets),
     Layer.provideMerge(layerEnvironment),
@@ -261,7 +252,6 @@ const makeHarness = (options: HarnessOptions = {}) => {
         interactionMode: "default",
         branch: thread.branch ?? null,
         worktreePath: thread.worktreePath ?? null,
-        ...(thread.linkOrigin === undefined ? {} : { linkOrigin: thread.linkOrigin }),
         createdBy: "user",
         creationSource: "web",
       });
@@ -497,23 +487,6 @@ describe("t3_worktree_handoff", () => {
         path: "/worktrees/project/feature/dispatch-defect",
         force: true,
       });
-    });
-  });
-
-  it.effect("skips the setup script when the handoff lacks project command permission", () => {
-    const harness = makeHarness({
-      thread: {
-        linkOrigin: {
-          sessionId: "mcp-session:linked",
-          label: "Linked laptop",
-          access: "auto-accept-edits",
-        },
-      },
-    });
-    return Effect.gen(function* () {
-      const result = yield* runHandoff(harness, { branch: "feature/linked" });
-      expect(result.setupScript).toEqual({ status: "skipped" });
-      expect(harness.runForThread).not.toHaveBeenCalled();
     });
   });
 

@@ -67,7 +67,7 @@ function showPermissionNotice(
     timeout: 0,
     onClose: persistDismissal,
     actionProps: {
-      children: m(msg("Open Sharing & access")),
+      children: m(msg("Open environment settings")),
       onClick: () => {
         dismiss();
         void router.navigate({ to: "/settings/access" });

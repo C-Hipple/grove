@@ -1730,10 +1730,6 @@ export function createServerEnvironmentAtoms<R, E>(
       label: "environment-data:server:scheduled-tasks:live",
       tag: WS_METHODS.scheduledTasksSubscribe,
     }),
-    homeWidgetsLive: createEnvironmentRpcSubscriptionAtomFamily(runtime, {
-      label: "environment-data:server:home-widgets:live",
-      tag: WS_METHODS.homeWidgetsSubscribe,
-    }),
     // A cold transcript scan is measured in seconds, so persist settled daily summaries
     // locally and keep results warm across window switches and revisits. Automatic reads
     // allow the server to reuse a recent superset scan; explicit Refresh forces a fresh scan.
@@ -2090,18 +2086,6 @@ export function createServerEnvironmentAtoms<R, E>(
       scheduler: configScheduler,
       concurrency: configConcurrency,
     }),
-    applyHomeWidgetEdits: createEnvironmentRpcCommand(runtime, {
-      label: "environment-data:server:home-widget:apply-edits",
-      tag: WS_METHODS.homeWidgetsApplyEdits,
-      scheduler: configScheduler,
-      concurrency: configConcurrency,
-    }),
-    deleteHomeWidget: createEnvironmentRpcCommand(runtime, {
-      label: "environment-data:server:home-widget:delete",
-      tag: WS_METHODS.homeWidgetsDelete,
-      scheduler: configScheduler,
-      concurrency: configConcurrency,
-    }),
     deleteScheduledTask: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:server:scheduled-task:delete",
       tag: WS_METHODS.scheduledTasksDelete,
@@ -2151,10 +2135,6 @@ export function createServerEnvironmentAtoms<R, E>(
       tag: WS_METHODS.workflowsDeleteDefinition,
       scheduler: workflowDefinitionScheduler,
       concurrency: workflowDefinitionConcurrency,
-    }),
-    createGuestShare: createEnvironmentRpcCommand(runtime, {
-      label: "environment-data:server:guest-share:create",
-      tag: WS_METHODS.guestShareCreate,
     }),
     // Off the config lane: answering a card must not queue behind settings
     // edits. One answer per card at a time.

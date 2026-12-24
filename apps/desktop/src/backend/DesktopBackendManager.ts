@@ -35,7 +35,6 @@ import {
 } from "@t3tools/shared/databaseMigrationLog";
 import * as NetService from "@t3tools/shared/Net";
 import { waitForHttpReady as waitForHttpReadyShared } from "@t3tools/shared/httpReadiness";
-import { manageTailscaleServe } from "@t3tools/tailscale";
 
 import { m } from "../i18n/messages.ts";
 import * as DesktopObservability from "../app/DesktopObservability.ts";
@@ -102,10 +101,6 @@ export interface DesktopBackendStartConfig extends BackendProcessContext {
   readonly preflightFailure: Option.Option<PreflightFailure>;
   /** Set for a backend without a control channel; each evaluation yields a fresh probe. */
   readonly readinessProbe?: Effect.Effect<BackendReadinessProbe>;
-  readonly hostTailscaleServe?: {
-    readonly tailscaleServeEnabled: boolean;
-    readonly tailscaleServePort: number;
-  };
   readonly runningDistro?: string;
   readonly wslRuntimeId?: string;
   readonly wslT3Home?: string | null;
@@ -234,7 +229,7 @@ interface RunBackendProcessOptions extends DesktopBackendStartConfig {
   readonly trackProcess?: TrackBackendProcess;
   readonly onStarted?: (pid: number) => Effect.Effect<void>;
   readonly onExitObserved?: () => Effect.Effect<void>;
-  readonly onReady?: (pid: number) => Effect.Effect<void>;
+  readonly onReady?: () => Effect.Effect<void>;
   readonly onReadinessFailure?: (error: BackendReadinessTimeoutError) => Effect.Effect<void>;
   readonly onOutput?: (
     streamName: BackendProcessOutputStream,
@@ -282,7 +277,7 @@ export interface BackendInstanceSpec {
   readonly configResolve: Effect.Effect<DesktopBackendStartConfig, PlatformError.PlatformError>;
   readonly trackProcess?: TrackBackendProcess;
   /** Receives the ready run's URL and pid; reading current config could race a subsequent restart. */
-  readonly onReady?: (httpBaseUrl: URL, pid: number) => Effect.Effect<void>;
+  readonly onReady?: (httpBaseUrl: URL) => Effect.Effect<void>;
   readonly onShutdown?: () => Effect.Effect<void>;
   readonly onPreflightFailed?: (failure: PreflightFailure) => Effect.Effect<boolean>;
   /** Receives the refused run's WSL fields: a WSL backend's home is the distro's, not the desktop's. */
@@ -671,7 +666,7 @@ export const runBackendProcess = Effect.fn("runBackendProcess")(function* (
   // Cold WSL boots across /mnt/c can exceed one probe budget; retry while the backend is alive.
   const probeReadiness = Effect.fn("desktop.backendProcess.probeReadiness")(() =>
     awaitReady.pipe(
-      Effect.flatMap(() => options.onReady?.(handle.pid) ?? Effect.void),
+      Effect.flatMap(() => options.onReady?.() ?? Effect.void),
       Effect.as(true),
       Effect.catchTags({
         BackendReadinessTimeoutError: (error) =>
@@ -680,53 +675,7 @@ export const runBackendProcess = Effect.fn("runBackendProcess")(function* (
     ),
   );
 
-  const hostServe = options.hostTailscaleServe?.tailscaleServeEnabled
-    ? options.hostTailscaleServe
-    : undefined;
-  const hostServeScope = hostServe === undefined ? undefined : yield* Scope.make("sequential");
-  const publishHostServe =
-    hostServe === undefined || hostServeScope === undefined
-      ? Effect.void
-      : Effect.gen(function* () {
-          const loopbackReady = waitForHttpReady({
-            ...readinessContext,
-            ...(options.readinessProbe === undefined
-              ? {}
-              : { readinessProbe: options.readinessProbe }),
-            httpBaseUrl: new URL(`http://127.0.0.1:${options.bootstrap.port}`),
-            timeout: Duration.seconds(10),
-          });
-          // Tailscale Serve proxies to Windows loopback, which WSL can forward after the distro IP is ready.
-          yield* loopbackReady.pipe(
-            Effect.catchTags({
-              BackendReadinessTimeoutError: () =>
-                logBackendProcessWarning(
-                  "WSL localhost forwarding is not yet reachable; waiting before enabling Tailscale HTTPS",
-                  { localPort: options.bootstrap.port, servePort: hostServe.tailscaleServePort },
-                ).pipe(Effect.andThen(loopbackReady.pipe(Effect.retry({ while: () => true })))),
-            }),
-          );
-          yield* manageTailscaleServe({
-            localPort: options.bootstrap.port,
-            servePort: hostServe.tailscaleServePort,
-          }).pipe(Scope.provide(hostServeScope));
-        });
-
-  const readinessFiber = yield* probeReadiness().pipe(
-    Effect.repeat({ while: (ready) => !ready }),
-    Effect.andThen(publishHostServe),
-    Effect.forkScoped,
-  );
-  const stopHostServe =
-    hostServeScope === undefined
-      ? Effect.void
-      : Fiber.interrupt(readinessFiber).pipe(
-          Effect.andThen(Scope.close(hostServeScope, Exit.void)),
-        );
-  if (hostServeScope !== undefined) {
-    yield* Effect.addFinalizer(() => stopHostServe);
-  }
-
+  yield* probeReadiness().pipe(Effect.repeat({ while: (ready) => !ready }), Effect.forkScoped);
   const exit = yield* handle.exitCode.pipe(
     Effect.withSpan("desktop.backendProcess.awaitExit"),
     Effect.map((exitCode) => ({
@@ -758,8 +707,6 @@ export const runBackendProcess = Effect.fn("runBackendProcess")(function* (
     Effect.exit,
   );
   yield* options.onExitObserved?.() ?? Effect.void;
-  // Retire the host Serve route before the supervisor can start the next launch.
-  yield* stopHostServe;
   // A cancelled run may leave a survivor. Only forget after observing a real exit.
   if (tracking && Exit.isSuccess(exit)) {
     const forgetProcess = yield* Fiber.join(tracking);
@@ -1112,7 +1059,7 @@ export const makeBackendInstance = Effect.fn("makeBackendInstance")(function* (
                 ...run,
                 exitObserved: true,
               })),
-            onReady: Effect.fn("desktop.backendInstance.onReady")(function* (pid) {
+            onReady: Effect.fn("desktop.backendInstance.onReady")(function* () {
               const isCurrentRun = yield* SubscriptionRef.modify(state, (latest) => {
                 const activeRun = Option.getOrUndefined(latest.active);
                 if (activeRun?.id !== runId) {
@@ -1134,7 +1081,7 @@ export const makeBackendInstance = Effect.fn("makeBackendInstance")(function* (
 
               yield* Ref.set(migrationProgress, null);
               yield* spec.onMigrationProgress?.(null) ?? Effect.void;
-              yield* spec.onReady?.(config.value.httpBaseUrl, pid) ?? Effect.void;
+              yield* spec.onReady?.(config.value.httpBaseUrl) ?? Effect.void;
               if (
                 config.value.runningDistro !== undefined &&
                 config.value.wslRuntimeId !== undefined

@@ -20,8 +20,6 @@ import { AsyncResult, Atom } from "effect/reactivity";
 
 import { environmentCatalog } from "../connection/catalog";
 import { connectionAtomRuntime } from "../connection/runtime";
-import { isHostedStaticApp } from "../hostedPairing";
-import { isLocalEnvironmentDisabled } from "../localEnvironment";
 
 export const shellEnvironment = createShellEnvironmentAtoms(connectionAtomRuntime);
 export const environmentShell = createEnvironmentShellAtoms(connectionAtomRuntime);
@@ -69,9 +67,7 @@ export const liveShellEnvironmentIdsAtom = Atom.make((get) => {
 
 export const allEnvironmentShellsBootstrappedAtom = Atom.make((get) => {
   const catalog = get(environmentCatalog.catalogValueAtom);
-  if (!catalog.isReady || !catalogHasExpectedPrimary(catalog, expectsPrimaryEnvironment())) {
-    return false;
-  }
+  if (!catalogHasPrimary(catalog)) return false;
   for (const environmentId of enabledEnvironmentIds(catalog)) {
     if (Option.isSome(get(environmentShell.stateValueAtom(environmentId)).snapshot)) {
       continue;
@@ -94,21 +90,10 @@ export const allEnvironmentShellsBootstrappedAtom = Atom.make((get) => {
   return true;
 }).pipe(Atom.withLabel("web-all-environment-shells-bootstrapped"));
 
-// Catalog can precede primary discovery; an empty or incomplete catalog cannot prove absence.
-function catalogIsComplete(
-  catalog: EnvironmentCatalogState,
-  requiresPrimaryEnvironment: boolean,
-): boolean {
-  if (!catalog.isReady || catalog.entries.size === 0) return false;
-  return catalogHasExpectedPrimary(catalog, requiresPrimaryEnvironment);
-}
-
-function catalogHasExpectedPrimary(
-  catalog: EnvironmentCatalogState,
-  requiresPrimaryEnvironment: boolean,
-): boolean {
+/** The catalog can be ready before primary discovery lands; until then it cannot prove absence. */
+export function catalogHasPrimary(catalog: EnvironmentCatalogState): boolean {
   return (
-    !requiresPrimaryEnvironment ||
+    catalog.isReady &&
     Array.from(catalog.entries.values()).some(
       (entry) => entry.target._tag === "PrimaryConnectionTarget",
     )
@@ -118,11 +103,10 @@ function catalogHasExpectedPrimary(
 export function createAllEnvironmentProjectSnapshotsReadyAtom(input: {
   readonly catalogValueAtom: Atom.Atom<EnvironmentCatalogState>;
   readonly shellStateValueAtom: (environmentId: EnvironmentId) => Atom.Atom<EnvironmentShellState>;
-  readonly requiresPrimaryEnvironment: boolean;
 }) {
   return Atom.make((get) => {
     const catalog = get(input.catalogValueAtom);
-    if (!catalogIsComplete(catalog, input.requiresPrimaryEnvironment)) return false;
+    if (!catalogHasPrimary(catalog)) return false;
     for (const environmentId of enabledEnvironmentIds(catalog)) {
       const shell = get(input.shellStateValueAtom(environmentId));
       if (shell.status !== "live" || Option.isNone(shell.snapshot)) return false;
@@ -135,17 +119,11 @@ export const allEnvironmentProjectSnapshotsReadyAtom =
   createAllEnvironmentProjectSnapshotsReadyAtom({
     catalogValueAtom: environmentCatalog.catalogValueAtom,
     shellStateValueAtom: environmentShell.stateValueAtom,
-    requiresPrimaryEnvironment: expectsPrimaryEnvironment(),
   });
-
-/** Hosted clients and desktops with the local environment disabled never discover a primary. */
-export function expectsPrimaryEnvironment(): boolean {
-  return !isHostedStaticApp() && !isLocalEnvironmentDisabled();
-}
 
 export const allReachableShellsLiveAtom = Atom.make((get) => {
   const catalog = get(environmentCatalog.catalogValueAtom);
-  if (!catalogIsComplete(catalog, expectsPrimaryEnvironment())) return false;
+  if (!catalogHasPrimary(catalog)) return false;
   for (const environmentId of enabledEnvironmentIds(catalog)) {
     const shell = get(environmentShell.stateValueAtom(environmentId));
     if (shell.status === "live" && Option.isSome(shell.snapshot)) continue;
@@ -153,9 +131,7 @@ export const allReachableShellsLiveAtom = Atom.make((get) => {
     if (Option.isNone(state)) return false;
     const connection = state.value;
     const settledOffline =
-      connection.phase === "offline" ||
-      connection.phase === "blocked" ||
-      (connection.phase === "backoff" && connection.attempt > 2);
+      connection.phase === "blocked" || (connection.phase === "backoff" && connection.attempt > 2);
     if (!settledOffline) return false;
   }
   return true;

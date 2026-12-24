@@ -40,8 +40,8 @@ import { render } from "../../../test/render";
 import { backgroundWorkNowItems } from "./ThreadActivityBanners";
 import { ThreadNow } from "./ThreadNow";
 
-it("offers to open a subagent running in a linked environment", async () => {
-  const remoteItemId = TurnItemId.make("subagent-item-1");
+it("offers to open a running subagent", async () => {
+  const subagentItemId = TurnItemId.make("subagent-item-1");
   await using screen = await render(
     <ThreadNow
       attention={null}
@@ -52,15 +52,15 @@ it("offers to open a subagent running in a linked environment", async () => {
           threadId: ThreadId.make("parent"),
           tasks: [
             {
-              taskId: "remote-task",
-              itemId: remoteItemId,
+              taskId: "subagent-task",
+              itemId: subagentItemId,
               kind: "subagent",
               description: "Implement Anzen",
             },
           ],
           turnItems: [
             {
-              id: remoteItemId,
+              id: subagentItemId,
               threadId: ThreadId.make("parent"),
               runId: null,
               nodeId: null,
@@ -77,14 +77,9 @@ it("offers to open a subagent running in a linked environment", async () => {
               type: "subagent",
               subagentId: NodeId.make("subagent-1"),
               origin: "app_owned",
-              driver: ProviderDriverKind.make("remote"),
-              providerInstanceId: ProviderInstanceId.make("remote"),
-              childThreadId: null,
-              remoteChild: {
-                environmentId: EnvironmentId.make("boat"),
-                threadId: ThreadId.make("remote-child"),
-                label: "Boat",
-              },
+              driver: ProviderDriverKind.make("codex"),
+              providerInstanceId: ProviderInstanceId.make("codex"),
+              childThreadId: ThreadId.make("child"),
               prompt: "",
               result: null,
             },

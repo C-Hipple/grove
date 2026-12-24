@@ -197,7 +197,7 @@ describe("searchThreadList", () => {
   });
 });
 
-it("filters out subagents, remote delegates, side chats, workflow steps, archived, and departed threads", () => {
+it("filters out subagents, side chats, workflow steps, and archived threads", () => {
   const listedLineage = {
     rootThreadId: ThreadId.make("root"),
     parentThreadId: null,
@@ -229,28 +229,6 @@ it("filters out subagents, remote delegates, side chats, workflow steps, archive
       id: "workflow",
       archivedAt: null,
       lineage: { ...listedLineage, workflowStep: true },
-    },
-    {
-      id: "remote-delegate",
-      archivedAt: null,
-      lineage: listedLineage,
-      delegatedFrom: {
-        environmentId: envB,
-        threadId: ThreadId.make("parent"),
-        title: "Parent",
-      },
-    },
-    {
-      id: "departed",
-      archivedAt: null,
-      lineage: listedLineage,
-      handoff: {
-        handoffId: "h-1",
-        state: "departed" as const,
-        environmentId: envB,
-        label: "Other",
-        threadId: ThreadId.make("continued"),
-      },
     },
   ];
   expect(filterSearchableThreads(threads).map((thread) => thread.id)).toEqual(["ok"]);

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { EnvironmentId, ThreadId, type ThreadPullRequestLink } from "@t3tools/contracts";
 import { COMPOSER_CONTEXT_CLIPBOARD_MIME } from "@t3tools/shared/composerContextClipboard";
@@ -68,6 +68,13 @@ describe("writePngToClipboard", () => {
 });
 
 describe("resolveActiveReferenceCopyTarget", () => {
+  beforeEach(() => {
+    vi.stubGlobal("window", { location: new URL("http://localhost:3773/") });
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   const envId = EnvironmentId.make("env-1");
   const threadRef = { environmentId: envId, threadId: ThreadId.make("thread-1") };
   const thread = {
@@ -110,7 +117,7 @@ describe("resolveActiveReferenceCopyTarget", () => {
       }),
     ).toMatchObject({
       kind: "thread",
-      value: "https://app.t3.codes/threads/env-1/thread-1",
+      value: "http://localhost:3773/threads/env-1/thread-1",
       paletteTitle: "Copy thread",
       successTitle: "Thread copied",
     });
@@ -267,7 +274,7 @@ describe("resolveActiveReferenceCopyTarget", () => {
     });
   });
 
-  it("copies side chat and linked thread references when open in the right panel", () => {
+  it("copies a side chat reference when open in the right panel", () => {
     expect(
       resolveActiveReferenceCopyTarget({
         activeSurface: {
@@ -281,28 +288,8 @@ describe("resolveActiveReferenceCopyTarget", () => {
       }),
     ).toMatchObject({
       kind: "thread",
-      value: "https://app.t3.codes/threads/env-1/side-1",
+      value: "http://localhost:3773/threads/env-1/side-1",
       description: "Side investigation",
-      successTitle: "Thread copied",
-    });
-
-    expect(
-      resolveActiveReferenceCopyTarget({
-        activeSurface: {
-          id: "linked-thread:env-1:env-2:remote-1",
-          kind: "linked-thread",
-          viaEnvironmentId: envId,
-          environmentId: EnvironmentId.make("env-2"),
-          threadId: ThreadId.make("remote-1"),
-          label: "Remote box",
-          title: "Remote thread",
-        },
-        thread,
-      }),
-    ).toMatchObject({
-      kind: "thread",
-      value: "https://app.t3.codes/threads/env-2/remote-1",
-      description: "Remote thread",
       successTitle: "Thread copied",
     });
   });
@@ -315,7 +302,7 @@ describe("resolveActiveReferenceCopyTarget", () => {
       }),
     ).toMatchObject({
       kind: "thread",
-      value: "https://app.t3.codes/threads/env-1/thread-1",
+      value: "http://localhost:3773/threads/env-1/thread-1",
     });
 
     expect(

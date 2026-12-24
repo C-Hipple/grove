@@ -1,7 +1,6 @@
 import type * as DateTime from "effect/DateTime";
 import * as Equal from "effect/Equal";
 import { msg } from "gt-react";
-import { delegatedChildIsWorking } from "@t3tools/client-runtime/state/models";
 import { useAtomValue } from "@effect/atom-react";
 import type {
   EnvironmentProject,
@@ -26,7 +25,6 @@ import type { ScopedProjectRef, ScopedThreadRef, ThreadIssueLink } from "@t3tool
 import type {
   EnvironmentId,
   OrchestrationV2ProjectedTurnItem,
-  OrchestrationV2RemoteTaskChild,
   OrchestrationV2ThreadShell,
   NodeId,
   ThreadId,
@@ -167,11 +165,6 @@ export function useAllEnvironmentShellsBootstrapped(): boolean {
 
 export function useAllEnvironmentProjectSnapshotsReady(): boolean {
   return useAtomValue(allEnvironmentProjectSnapshotsReadyAtom);
-}
-
-/** Tasks linked environments run for a listed thread, by thread key; lists show them under it. */
-export function useDelegatedUnderParent(): ReadonlySet<string> {
-  return useAtomValue(environmentThreadShells.delegatedUnderParentAtom);
 }
 
 export function useProject(ref: ScopedProjectRef | null): EnvironmentProject | null {
@@ -509,10 +502,6 @@ export function readVisibleThreadShells(): ReadonlyArray<EnvironmentThreadShell>
   return appAtomRegistry.get(environmentThreadShells.visibleThreadShellsAtom);
 }
 
-export function readDelegatedUnderParent(): ReadonlySet<string> {
-  return appAtomRegistry.get(environmentThreadShells.delegatedUnderParentAtom);
-}
-
 function shellParentThreadId(
   thread: Pick<OrchestrationV2ThreadShell, "forkedFrom" | "lineage">,
 ): ThreadId | null {
@@ -612,57 +601,8 @@ export function useThreadHasSubagents(ref: ScopedThreadRef | null): boolean {
   );
 }
 
-const EMPTY_NODE_ID_SET: ReadonlySet<NodeId> = new Set();
-const EMPTY_NODE_ID_SET_ATOM = Atom.make(EMPTY_NODE_ID_SET);
-
-const reopenedRemoteTasksAtomFamily = Atom.family((key: string) => {
-  const ref = parseThreadKey(key);
-  let previous: ReadonlySet<NodeId> = EMPTY_NODE_ID_SET;
-  return Atom.make((get) => {
-    const reopened = new Set<NodeId>();
-    const seen = new Set<string>();
-    const tasks = get(environmentThreadDetails.quietThreadAtom(ref))?.projection.subagents ?? [];
-    // Follow-ups share a child thread, so only its newest task shows the live work.
-    for (const task of tasks.toReversed()) {
-      const child = task.remoteChild;
-      if (child === undefined || seen.has(threadKey(child))) continue;
-      seen.add(threadKey(child));
-      const shell = get(environmentThreadShells.quietThreadShellAtom(child));
-      if (
-        task.completedAt !== null &&
-        shell?.connectionPhase === "connected" &&
-        delegatedChildIsWorking(shell.source)
-      ) {
-        reopened.add(task.id);
-      }
-    }
-    const next = reopened.size === 0 ? EMPTY_NODE_ID_SET : reopened;
-    if (previous.size === next.size) {
-      let same = true;
-      for (const id of next) {
-        if (!previous.has(id)) {
-          same = false;
-          break;
-        }
-      }
-      if (same) return previous;
-    }
-    previous = next;
-    return next;
-  }).pipe(Atom.withLabel(`web-reopened-remote-tasks:${key}`));
-});
-
-/** Remote tasks that finished but whose thread on a connected environment is at work again. */
-export function useReopenedRemoteTasks(ref: ScopedThreadRef | null): ReadonlySet<NodeId> {
-  return useAtomValue(
-    ref === null ? EMPTY_NODE_ID_SET_ATOM : reopenedRemoteTasksAtomFamily(threadKey(ref)),
-  );
-}
-
 interface SubagentChild {
   readonly threadId: ThreadId;
-  /** Set when the task ran on a linked environment, which holds its thread. */
-  readonly environmentId?: EnvironmentId;
   readonly title: string | null | undefined;
 }
 
@@ -688,34 +628,25 @@ export function readResponseSubagents(
 
   const byTask = new Map<NodeId, SubagentChild>();
   const local = new Map<ThreadId, SubagentChild>();
-  const remember = (
-    taskId: NodeId,
-    childThreadId: ThreadId | null,
-    remote: OrchestrationV2RemoteTaskChild | undefined,
-    title: string | null,
-  ) => {
+  const remember = (taskId: NodeId, childThreadId: ThreadId | null, title: string | null) => {
     if (childThreadId !== null) {
       const child = { threadId: childThreadId, title };
       byTask.set(taskId, child);
       local.set(childThreadId, child);
-    } else if (remote) {
-      // A task sent to a linked environment has no thread here; its thread lives there.
-      const { threadId, environmentId } = remote;
-      byTask.set(taskId, { threadId, environmentId, title: title ?? remote.title });
     }
   };
   for (const { item } of items) {
     if (item.type === "subagent") {
-      remember(item.subagentId, item.childThreadId, item.remoteChild, null);
+      remember(item.subagentId, item.childThreadId, null);
     }
   }
   for (const subagent of projection.subagents) {
-    remember(subagent.id, subagent.childThreadId, subagent.remoteChild, subagent.title);
+    remember(subagent.id, subagent.childThreadId, subagent.title);
   }
 
-  const found = new Map<string, SubagentChild>();
+  const found = new Map<ThreadId, SubagentChild>();
   const add = (child: SubagentChild | undefined) => {
-    if (child) found.set(`${child.environmentId ?? ""}:${child.threadId}`, child);
+    if (child) found.set(child.threadId, child);
   };
   for (; index >= 0 && isInput(index); index -= 1) {
     const item = items[index]!.item;
@@ -742,7 +673,7 @@ export function readResponseSubagents(
       appAtomRegistry
         .get(
           environmentThreadShells.quietThreadShellAtom({
-            environmentId: child.environmentId ?? ref.environmentId,
+            environmentId: ref.environmentId,
             threadId: child.threadId,
           }),
         )

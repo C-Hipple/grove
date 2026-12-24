@@ -189,8 +189,6 @@ const T3_CLI_COMMANDS: ReadonlyArray<string> = [
   "t3 workflow store list",
   "t3 workflow store set",
   "t3 workflow store delete",
-  "t3 up",
-  "t3 status",
   "t3 service",
   "t3 service install",
   "t3 service restart",
@@ -213,16 +211,6 @@ const T3_CLI_COMMANDS: ReadonlyArray<string> = [
   "t3 policy templates",
   "t3 policy settings",
   "t3 triage",
-  "t3 connect",
-  "t3 connect link",
-  "t3 connect login",
-  "t3 connect logout",
-  "t3 connect publish",
-  "t3 connect request",
-  "t3 connect request status",
-  "t3 connect request cancel",
-  "t3 connect status",
-  "t3 connect unlink",
 ];
 
 export type FeedbackInput = typeof FeedbackInput.Type;

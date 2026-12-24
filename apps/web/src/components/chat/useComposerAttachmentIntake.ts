@@ -118,10 +118,7 @@ export function useComposerAttachmentIntake(input: {
     pendingInsertion?: ComposerAttachmentInsertion,
     focus?: boolean,
   ) => boolean;
-  /** `replacesUpload` asks for a path only where the backend is known to share this disk. */
-  readonly createLocalFileFallbackPathResolver?: () =>
-    | ((file: File, replacesUpload: boolean) => string | null)
-    | null;
+  readonly createLocalFileFallbackPathResolver?: () => ((file: File) => string | null) | null;
   readonly insertLocalFileFallbackPaths?: (
     entries: ReadonlyArray<LocalFilePathFallbackEntry>,
     options: {
@@ -212,10 +209,7 @@ export function useComposerAttachmentIntake(input: {
     const reattachMarkers = composerFilesRef.current.filter(composerFileNeedsReattach);
     const replacedReattachMarkerIds = new Set<string>();
     const localPathFallbacks: LocalFilePathFallbackEntry[] = [];
-    let resolveFallbackPath:
-      | ((file: File, replacesUpload: boolean) => string | null)
-      | null
-      | undefined;
+    let resolveFallbackPath: ((file: File) => string | null) | null | undefined;
     const acceptedImages: File[] = [];
     const acceptedFiles: ComposerFileAttachment[] = [];
     let error: string | null = null;
@@ -287,7 +281,7 @@ export function useComposerAttachmentIntake(input: {
         if (resolveFallbackPath === undefined) {
           resolveFallbackPath = createLocalFileFallbackPathResolver?.() ?? null;
         }
-        localFallbackPath = resolveFallbackPath?.(file, unstageableError === null) ?? null;
+        localFallbackPath = resolveFallbackPath?.(file) ?? null;
       }
       if (localFallbackPath !== null && fallbackError !== null) {
         localPathFallbacks.push({

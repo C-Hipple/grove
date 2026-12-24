@@ -75,11 +75,10 @@ function makeProject(title: string): Project {
 }
 
 describe("CommandPalette open intents", () => {
-  it("opens a searched project's latest listed thread, not a newer subagent, delegated task, or parked thread", async () => {
+  it("opens a searched project's latest listed thread, not a newer subagent or parked thread", async () => {
     const environmentId = EnvironmentId.make("local");
     const projectId = ProjectId.make("acme");
     const parentId = ThreadId.make("parent");
-    const delegatedId = ThreadId.make("delegated");
     setup({
       projects: [
         {
@@ -110,17 +109,6 @@ describe("CommandPalette open intents", () => {
             rootThreadId: parentId,
             parentThreadId: parentId,
             relationshipToParent: "subagent",
-          },
-        }),
-        makeThreadFixture({
-          id: delegatedId,
-          environmentId,
-          projectId,
-          latestUserMessageAt: "2026-03-04T00:00:00.000Z",
-          delegatedFrom: {
-            environmentId,
-            threadId: parentId,
-            title: "Parent",
           },
         }),
         makeThreadFixture({
