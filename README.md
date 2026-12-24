@@ -22,6 +22,21 @@ It works with Claude Code, Codex, OpenCode, Grok Build, Antigravity, Kiro, Pi, M
 - **Fast.** Performance is a core requirement. We measure it and treat dropped frames as bugs.
 - **Open.** Source code is MIT licensed.
 
+## Why "Grove"?
+
+In Utah there is a forest called Pando. It looks like some 47,000 aspens, but it is a single organism: every trunk rises from one shared root system.
+
+A Git repository with many worktrees grows the same way. Each worktree stands on its own, with its own branch and its own light, while underneath they all draw on one history. Put an agent in each and you have a grove: one is fixing a bug, one is trying an idea that may not survive the winter, one is quietly writing tests in the shade.
+
+The rest of the name follows from there:
+
+- **Trees grow side by side.** Agents work at the same time without tangling each other's branches.
+- **Not every sapling makes it.** Plant freely, keep what thrives, and clear the rest. The roots don't mind.
+- **A grove is small enough to walk.** A forest is where you get lost. A grove is where you know every tree, and where you can see what each agent is up to.
+- **It grows where it is planted.** Grove lives on your computer and doesn't send its seeds to the cloud.
+
+The agents do the growing. You are the one who tends it.
+
 ## Brand palette
 
 | Name           | Hex       |
