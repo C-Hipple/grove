@@ -14609,14 +14609,13 @@
   "e1fcc4b74faaae02": "Supprimer le raccourci…",
   "efa55bbb1d3aa45e": "Vérifier les modifications",
   "3e02b74615e20d82": "Configuration manuelle",
-  "50c2ef424aeaed45": [
+  "fad86ec2c3b74901": [
     "Désactivez la capture dans Grove pour l’arrêter. Supprimez le raccourci de ",
     {
       "i": 1,
       "v": "v"
     },
-    " ",
-    "pour libérer les touches."
+    " pour libérer les touches."
   ],
   "4bf700ad94c0c486": "J’ai ajouté le raccourci",
   "cfbbe439fd61d6dd": "Compte ChatGPT à connecter",

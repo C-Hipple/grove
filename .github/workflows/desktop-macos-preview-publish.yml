@@ -19,9 +19,10 @@ on:
     workflows: [Desktop macOS Preview]
     types: [completed]
   # The way out: closing the PR deletes its download, and removing the label
-  # before it is consumed cancels the preview. pull_request_target gives this a
-  # write token for fork PRs; it never checks out PR code.
-  pull_request_target:
+  # before it is consumed cancels the preview. GitHub blocks
+  # pull_request_target on public repositories by default, so fork PRs, whose
+  # pull_request token is read-only, are not cleaned up here.
+  pull_request:
     types: [closed, unlabeled]
 
 permissions:
@@ -286,7 +287,7 @@ jobs:
       ref: ${{ github.sha }}
       release_channel: preview
       label: macOS arm64 preview
-      runner: blacksmith-12vcpu-macos-26
+      runner: macos-26
       platform: mac
       target: dmg
       arch: arm64
@@ -303,7 +304,7 @@ jobs:
     name: Publish anonymous download
     needs: [resolve, build]
     if: needs.resolve.outputs.eligible == 'true' && needs.build.result == 'success'
-    runs-on: blacksmith-8vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     # Its own group, so a publish never cancels a newer commit's signing job
     # (they would share the build group) and is never cancelled mid-upload.
@@ -477,7 +478,8 @@ jobs:
     # the build consumed it withdraws the request and drops any older
     # download too.
     if: >-
-      github.event_name == 'pull_request_target' &&
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
       (github.event.action == 'closed' ||
       (github.event.action == 'unlabeled' && github.event.label.name == 'preview:mac'))
     # Runs on every PR close and usually finds nothing. Keep it cheap.
