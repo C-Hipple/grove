@@ -19,7 +19,7 @@ export interface ConnectionDiagnosisHop {
 }
 
 export interface ConnectionDiagnosis {
-  /** Names the part that failed, e.g. "T3 Code on Ubuntu did not answer". */
+  /** Names the part that failed, e.g. "Grove on Ubuntu did not answer". */
   readonly headline: string;
   readonly retryAttempt: number | null;
   readonly hops: ReadonlyArray<ConnectionDiagnosisHop>;
@@ -58,13 +58,13 @@ function headline(
 ): string {
   switch (located.cause) {
     case "outdated":
-      return resolve(msg`${{ host }} runs an older T3 Code`);
+      return resolve(msg`${{ host }} runs an older Grove`);
     case "session_expired":
       return resolve(msg`This app's session on ${{ host }} expired`);
     case "session_revoked":
       return resolve(msg`This app's access to ${{ host }} was revoked`);
     case "missing_credential":
-      return resolve(msg`T3 Code on ${{ host }} did not receive this app's sign-in`);
+      return resolve(msg`Grove on ${{ host }} did not receive this app's sign-in`);
     case null:
       break;
   }
@@ -75,9 +75,9 @@ function headline(
     case "permission":
       return resolve(msg`This app does not have permission to access ${{ host }}`);
     case "authentication":
-      return resolve(msg`T3 Code on ${{ host }} did not accept this app`);
+      return resolve(msg`Grove on ${{ host }} did not accept this app`);
     default:
-      return resolve(msg`T3 Code on ${{ host }} did not answer`);
+      return resolve(msg`Grove on ${{ host }} did not answer`);
   }
 }
 
@@ -89,11 +89,11 @@ function steps(
 ): string[] {
   const signInAgain = [
     resolve(msg("Run `t3 pair` on this computer and open the link it prints.")),
-    resolve(msg("In the desktop app, restart T3 Code instead.")),
+    resolve(msg("In the desktop app, restart Grove instead.")),
   ];
   switch (located.cause) {
     case "outdated":
-      return [resolve(msg`Update T3 Code on ${{ host }}.`)];
+      return [resolve(msg`Update Grove on ${{ host }}.`)];
     case "session_expired":
     case "session_revoked":
     case "missing_credential":
@@ -102,13 +102,13 @@ function steps(
       break;
   }
   if (located.hop === "device") {
-    return [resolve(msg("Reload or restart T3 Code."))];
+    return [resolve(msg("Reload or restart Grove."))];
   }
   if (failure.reason === "permission" || failure.reason === "authentication") {
     return signInAgain;
   }
   return [
-    resolve(msg`Make sure T3 Code is running on ${{ host }}.`),
+    resolve(msg`Make sure Grove is running on ${{ host }}.`),
     resolve(msg("Retry. If it keeps failing, copy the diagnostics.")),
   ];
 }
@@ -120,7 +120,7 @@ function hopLabel(hop: ConnectionHop, host: string, resolve: M): string {
     case "device":
       return resolve(msg("This app"));
     case "server":
-      return resolve(msg`T3 Code on ${{ host }}`);
+      return resolve(msg`Grove on ${{ host }}`);
   }
 }
 

@@ -944,7 +944,7 @@ function FindProjectsSection({
           </span>
           <span className="block text-xs text-muted-foreground">
             <T>
-              T3 Code can read your <Var>{importSourcesLabel}</Var> session history to find the
+              Grove can read your <Var>{importSourcesLabel}</Var> session history to find the
               folders you worked in, and their git remotes.
             </T>
           </span>
@@ -1479,7 +1479,7 @@ function useProjectImport({
       })),
     ),
   );
-  // Projects already in T3 Code stay in the list, but reopening the page does not import their
+  // Projects already in Grove stay in the list, but reopening the page does not import their
   // history again unless the user picks them. The scan can be 30 s old, so the live list decides.
   const projects = useProjects();
   const isNewProject = isNewOnboardingProject(projects);

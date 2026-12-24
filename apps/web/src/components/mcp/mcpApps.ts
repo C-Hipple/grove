@@ -2,7 +2,7 @@ import hermesLogo from "./logos/hermes.png";
 import openClawLogo from "./logos/openclaw.png";
 import { msg } from "gt-react";
 
-/** An app on this computer that can use T3 Code's MCP server. */
+/** An app on this computer that can use Grove's MCP server. */
 export interface McpApp {
   readonly id: string;
   readonly name: string;

@@ -21,10 +21,10 @@
   "ece7c59acc26a52f": "Resolving deltas",
   "72ff7998c0bc5796": "Checking out files",
   "f999afca00c8768e": "Stalled",
-  "1c0b60942485e277": [["organization"], " manages T3 Code updates."],
-  "3790963245580be2": [
+  "3aa9645e8c25e14d": [["organization"], " manages Grove updates."],
+  "63e97588edae057a": [
     ["organization"],
-    " manages T3 Code updates. Only stable releases can be installed."
+    " manages Grove updates. Only stable releases can be installed."
   ],
   "78f24f0bffc911e5": [["organization"], " limits threads to Supervised."],
   "3d01047596ba4f86": [["organization"], " limits threads to Auto-accept edits."],
@@ -41,12 +41,12 @@
     ["organization"],
     "'s policy does not allow project worktree layout commands."
   ],
-  "b13dfb8a465528df": [
+  "d18846ba5b42f247": [
     "Prepare context while the agent works with ",
     ["providers"],
     ". For ",
     ["openCode"],
-    ", changes apply the next time T3 Code starts the server. In Codex tests, pauses fell from 7–8 seconds to about 20 ms. Codex requires remote compaction v2 and applies changes on the next turn."
+    ", changes apply the next time Grove starts the server. In Codex tests, pauses fell from 7–8 seconds to about 20 ms. Codex requires remote compaction v2 and applies changes on the next turn."
   ],
   "5d32a2f2dc3fa825": "Use default",
   "9166fb07e13f1ba7": "When you return",
@@ -55,7 +55,7 @@
   "173fdc5b4643db9d": "Not installed on this machine.",
   "844111bf06abda7b": "Needs Keychain access to read its cookies.",
   "5200d1e06ba2b6af": "No encryption key in your Keychain. Sign in to that browser once, then retry.",
-  "5ca851d41763ed6e": "Give T3 Code Full Disk Access in System Settings → Privacy & Security, then retry.",
+  "e712d12e22caa8de": "Give Grove Full Disk Access in System Settings → Privacy & Security, then retry.",
   "0014fd338f658c7e": "Quit the browser first so its cookie database can be read.",
   "a9c9b92f663fa340": "Importing from this browser isn't possible on this platform.",
   "d8429a8868b599d8": "The system keyring could not be accessed. Make sure your desktop keyring is running and unlocked, then retry.",
@@ -200,12 +200,6 @@
   "efae3b7c2acd13c8": "Preview cancelled.",
   "3e707505cd7d6d4c": "Streaming file previews are unavailable in this runtime.",
   "9438f05ee269d191": "Declined",
-  "127f416f5b8ac336": "macOS can include local agents and their tools in T3 Code’s memory total.",
-  "0720c6a62e83b5b4": [
-    "Local agents and their tools use about ",
-    ["usage"],
-    ". macOS can include this in T3 Code’s memory total."
-  ],
   "cd1f04ec5213bc69": ["closed this as ", ["reason"]],
   "37e7b53aa3d58048": "closed this",
   "1dde5015333c008e": "reopened this",
@@ -2598,27 +2592,26 @@
     ["host"],
     "."
   ],
-  "c74f5d4944999841": [
-    "This client requires a newer server. Update T3 Code on ",
+  "dfef79ab6bc3b04d": [
+    "This client requires a newer server. Update Grove on ",
     ["host"],
     " to connect."
   ],
-  "48914c27b7c236c1": [["host"], " runs an older T3 Code"],
+  "fb62b2b913bf0f0e": [["host"], " runs an older Grove"],
   "48bb1e77bb81ff10": ["This app's session on ", ["host"], " expired"],
   "99a05f1b935ca891": ["This app's access to ", ["host"], " was revoked"],
-  "9419643074424455": ["T3 Code on ", ["host"], " did not receive this app's sign-in"],
+  "56650972b4ec7ca6": ["Grove on ", ["host"], " did not receive this app's sign-in"],
   "0ab523e4b5d150cf": "This app could not prepare the connection",
   "234781867132ce21": ["This app does not have permission to access ", ["host"]],
-  "370bbed96ecfe503": ["T3 Code on ", ["host"], " did not accept this app"],
-  "0bdc021cb93821d7": ["T3 Code on ", ["host"], " did not answer"],
+  "b8bb0ff1e15361f9": ["Grove on ", ["host"], " did not accept this app"],
+  "33f2a06d673a1eb5": ["Grove on ", ["host"], " did not answer"],
   "27d79f107c62201c": "Run `t3 pair` on this computer and open the link it prints.",
-  "ef58eecce1871260": "In the desktop app, restart T3 Code instead.",
-  "2cdb53a074eaf3e2": ["Update T3 Code on ", ["host"], "."],
-  "de7e136878dbddd0": "Reload or restart T3 Code.",
-  "af6e26f55b8534f4": ["Make sure T3 Code is running on ", ["host"], "."],
+  "992cf66bffaa469d": "In the desktop app, restart Grove instead.",
+  "9f2e196264c48866": ["Update Grove on ", ["host"], "."],
+  "5b28293e5ce9b783": "Reload or restart Grove.",
+  "faee86848023a154": ["Make sure Grove is running on ", ["host"], "."],
   "908211dc25baaa25": "Retry. If it keeps failing, copy the diagnostics.",
   "d794ec1b0592d85a": "This device",
-  "77cf0dd437e97fc8": ["T3 Code on ", ["host"]],
   "19525502f7f9d83d": "Cause",
   "142615b813f083e3": "HTTP status",
   "5097e97ca9105f0b": "Attempts",
@@ -2628,12 +2621,12 @@
   "7ce5c72d71db3d27": "Error",
   "66185fb44d236449": "Trace ID",
   "1b71a62f4551088c": ["Connection credential ", ["connectionId"], " is unavailable."],
-  "825c649c2b2b55bb": [
-    "This address now runs a different T3 Code install (",
+  "e6514a2aa0cc05db": [
+    "This address now runs a different Grove install (",
     ["actual"],
     ", not ",
     ["expected"],
-    "). Restart T3 Code."
+    "). Restart Grove."
   ],
   "6a7eefcdebd51956": "The environment credential is invalid.",
   "0a923bdf389555ac": "The environment credential does not grant the required access.",
@@ -2655,9 +2648,9 @@
     ],
     ")."
   ],
-  "c8b5aa11f271a13f": ["T3 Code on ", ["host"], " was too busy to answer."],
-  "b621c5f18bf15dbe": ["Update T3 Code on ", ["host"], " manually; it cannot update itself."],
-  "eb5348123c451d7e": [["host"], " did not come back on a compatible T3 Code version."],
+  "e324cd2bf42a7d95": ["Grove on ", ["host"], " was too busy to answer."],
+  "e1f1b1f7efaeff62": ["Update Grove on ", ["host"], " manually; it cannot update itself."],
+  "9200bfc5fb5cc3a3": [["host"], " did not come back on a compatible Grove version."],
   "967e098b5f1cd486": "Available",
   "e5178e2feb17b236": "Connecting...",
   "ad23f0f364e5ddc1": ["Failed to connect. Reconnecting... Reason: ", ["error"]],
@@ -2877,12 +2870,11 @@
   "94e485621988ab44": ["Path: ", ["path"]],
   "ff56417bdb195448": ["Environment: ", ["environment"]],
   "d4c2ae84e841347e": ["This removes ", ["count"], " grouped project entries."],
-  "883dcb0264d65bf1": "Those threads and any archived threads are deleted from T3 Code. Provider sessions are kept.",
-  "f8991a490732b907": "Any archived threads are deleted from T3 Code. Provider sessions are kept.",
+  "4e3cbc17bf07f6c6": "Those threads and any archived threads are deleted from Grove. Provider sessions are kept.",
+  "f58eb6481bcc4850": "Any archived threads are deleted from Grove. Provider sessions are kept.",
   "bebcd316dae945d9": "This removes only the project entries, not the files on disk.",
   "35dbd4fa0d95b57e": "Other entries in this grouped project are unaffected.",
   "0e54bead1984a4c7": "This action cannot be undone.",
-  "fc2ffe5f298d89fa": "This environment session is no longer valid (invalid_credential). Refresh the page or quit and reopen T3 Code.",
   "d08ccb18ce9f350f": "The environment HTTP connection is not ready.",
   "a73d2c3ed489108b": ["Environment ", ["environmentId"], " is blocked."],
   "c1600e511e771dce": ["Environment ", ["environmentId"], " is not connected."],
@@ -2941,7 +2933,7 @@
     "."
   ],
   "bea831d808c58a30": "Server update failed:",
-  "806f44c2bf6a1aa6": "T3 Code tools",
+  "34f83badcac7b82c": "Grove tools",
   "4794fd5ae2302a97": [["count"], " always allowed"],
   "7d58eea9b7b3617b": "Could not synchronize environment data.",
   "a70213a92747bc79": [["count"], " working"],
@@ -3105,7 +3097,7 @@
   "86fd5e56fce46f08": "Configured hook",
   "983f531acc51c3c2": "Why am I being asked this?",
   "2f74dfe54d8347e3": "Full access skips approvals, but an ask rule in the agent's own settings matches this action, so it still asks. Remove or narrow that rule to stop these prompts.",
-  "ec72bcb7a2beb08b": "Full access skips approvals, but the agent still stops for a few safety checks of its own that no setting can skip, such as a delete whose path it can't verify. T3 Code can't turn these off, so check the request and approve it if it's what you expect.",
+  "8cf9402e4b8f5797": "Full access skips approvals, but the agent still stops for a few safety checks of its own that no setting can skip, such as a delete whose path it can't verify. Grove can't turn these off, so check the request and approve it if it's what you expect.",
   "1c7d050a23500052": [
     [
       "count",
@@ -5078,15 +5070,15 @@
   "b6696b946a92478c": [["name"], " (setup, on settle)"],
   "28876a1af0f91aaf": [["name"], " (setup)"],
   "88cabe9d3d76aa3c": [["name"], " (on settle)"],
-  "1d532ae8b2574e59": [
+  "33f6dfcc9130183a": [
     "This prompt is longer than ",
     ["maxLength"],
-    " characters, so T3 Code did not open it."
+    " characters, so Grove did not open it."
   ],
-  "6c259b0d84925fb1": "This prompt had only hidden characters, so it may be malicious. T3 Code did not open it.",
-  "5ce2e1997e265e92": "This link names a pull request T3 Code cannot read.",
+  "393bb89bb74fab3f": "This prompt had only hidden characters, so it may be malicious. Grove did not open it.",
+  "32be79095c1b3790": "This link names a pull request Grove cannot read.",
   "7e2a2a42f64ae9aa": "This link has no prompt.",
-  "a1c2c8fb58478ef7": "This link names a repository T3 Code cannot read.",
+  "6f04bd00ec86892e": "This link names a repository Grove cannot read.",
   "f6dd82054d2c8b75": [
     "After you stop, ",
     ["environment"],
@@ -5428,7 +5420,7 @@
   "6d29eb163aa86dc7": ["Expires in ", ["duration"]],
   "33097b99f6ffff3b": "The file is unavailable on this computer.",
   "5e082ee6394012c0": "Unable to drag file",
-  "e053282fe38fdc95": "Version mismatch. Try syncing the client and server to the same T3 Code version.",
+  "89f13f5d0b46d633": "Version mismatch. Try syncing the client and server to the same Grove version.",
   "5a9071da109c45cb": "That theme file is not valid JSON.",
   "891e0ec4c7b45484": "VS Code theme",
   "a7bcc4ed3e4e3383": "That VS Code theme has no \"editor.background\" color, so there is nothing to build a palette from.",
@@ -5744,7 +5736,7 @@
   "a3bf0c85c10be78d": "Side chats cannot start side chats.",
   "809d0e3585ae77f9": "Subagent threads cannot start side chats.",
   "2bf8fbd744403f7e": "Side chats are not ready yet. Try again in a moment.",
-  "d8eefaa63f4e7c6d": "Update this environment's T3 Code server to use side chats.",
+  "e753e1591f0dd7c0": "Update this environment's Grove server to use side chats.",
   "7ce4baaec52762dd": "Return to the main window to start a side chat.",
   "04c97ae61f290b83": "Side chats start after the first message.",
   "48b6684ebd5e0190": "Available once the thread's worktree is set up.",
@@ -5811,7 +5803,7 @@
   "7ad1ff3a368cfe88": "New thread in...",
   "571ffaa4bc0b1432": "New thread without a project",
   "9a9813c9ac981d18": "Triage an issue",
-  "e11e974339bb75ad": "An agent investigates a T3 Code problem and helps file an issue",
+  "bd5bf4a053b5e9b7": "An agent investigates a Grove problem and helps file an issue",
   "f6386ab1adfc0f0a": "Find in current thread",
   "0a11016604287688": "Find on page in browser",
   "1e4799a24780496c": "Copy prompt link",
@@ -5827,7 +5819,7 @@
   "5e80a98bcdfca4b7": "Open WSL folder",
   "62b66356b58cb841": "Open pull requests",
   "6e63446be265174c": "Open issues",
-  "c239ef746faef305": "Use T3 Code in another app (MCP)",
+  "5f8cd231a57e370a": "Use Grove in another app (MCP)",
   "c4a57796810f295b": "Open workflows",
   "cb786d50180baabf": "Open usage",
   "43bf8f748f083289": "Focus Next Workspace Area",
@@ -6093,7 +6085,7 @@
   "2c7dd1701c1e4878": "The provider recorded file content without a diff.",
   "7af7238975f15a8f": "Loading code...",
   "0b9f7b7a24d4faf3": ["Machine, ", ["label"]],
-  "6d1ddb14a32cd331": "T3 Code environment",
+  "8d9e889a8033d97d": "Grove environment",
   "6f06b922ea9c03e7": "Machine not in this app",
   "ad68fc61081a248e": "Cloud VM",
   "4d1054ac404cc03d": "Linux/WSL",
@@ -6427,9 +6419,9 @@
   "809d74fd98dd8b0f": "Check out feature branch & continue",
   "cfb1a85746fe42a4": "Starring…",
   "567b7f461cf778d0": "Thanks for the star!",
-  "db949852ac5b4c41": "It really helps T3 Code grow.",
+  "c213f73b6a78f9bd": "It really helps Grove grow.",
   "3c5be802ccc64b05": "Open GitHub",
-  "dd3a8796f47ecdb8": "Enjoying T3 Code?",
+  "0a9df6091ddf5258": "Enjoying Grove?",
   "99020a2649fd8ba8": "Give us a star on GitHub to let us know!",
   "0bd1b8f50cb4b363": "Star on GitHub",
   "a9c009ddc444e832": "Dismiss",
@@ -6752,7 +6744,7 @@
   "d71dae2d1974f886": ["Press ", ["shortcut"], " again to quit"],
   "95edd468c7119d8f": "Could not reopen view",
   "158a785cabe10dda": "Workspace panel",
-  "bd64f274f3a7c225": "Browser previews are only available in the T3 Code desktop app.",
+  "51771290180d1faa": "Browser previews are only available in the Grove desktop app.",
   "0391227db64b87f9": "Terminal surfaces are only available from a project thread.",
   "102c7f0fb471514a": "Files are only available when a project is open.",
   "f50dec606ae09c8d": "Diff is only available for server threads in Git repositories.",
@@ -6868,8 +6860,8 @@
   "a44c52a5872e5f6a": "Failed to copy update command to the clipboard.",
   "d301890d58e8e79d": "Clipboard API is unavailable while copying relaunch command.",
   "2bf4d5fc40e2f0fa": "Failed to copy relaunch command to the clipboard.",
-  "5212684812814585": [
-    "Update the T3 Code desktop apps on ",
+  "8e82a4769b2fe868": [
+    "Update the Grove desktop apps on ",
     ["servers"],
     "? They will close and relaunch on those machines."
   ],
@@ -6891,8 +6883,8 @@
     "` using the same subcommand and options. This does not update an installed t3 command."
   ],
   "bb3c0629dd10fa7b": "Could not copy update command",
-  "1b9a7ec8537ef018": [
-    "Update the T3 Code desktop app that runs the ",
+  "3428f869010c1ed3": [
+    "Update the Grove desktop app that runs the ",
     ["serverLabel"],
     "? It will close and relaunch on that machine."
   ],
@@ -7576,9 +7568,9 @@
   "d8b012879dd4aea8": ["Image attachment, ", ["name"], ", ", ["size"]],
   "c8cd74c7315ff2e9": ["Unavailable context, ", ["label"]],
   "37f1cbba3275d771": "This install is using the correct architecture.",
-  "0a9ab095e055f9f1": "This Mac has Apple Silicon, but T3 Code is still running the Intel build under Rosetta. Download the available update to switch to the native Apple Silicon build.",
-  "f7fa423b8e364a86": "This Mac has Apple Silicon, but T3 Code is still running the Intel build under Rosetta. Restart to install the downloaded Apple Silicon build.",
-  "8f474b265b1c1c18": "This Mac has Apple Silicon, but T3 Code is still running the Intel build under Rosetta. The next app update will replace it with the native Apple Silicon build.",
+  "b1e3a34814a60d6b": "This Mac has Apple Silicon, but Grove is still running the Intel build under Rosetta. Download the available update to switch to the native Apple Silicon build.",
+  "acbe12be8426eea0": "This Mac has Apple Silicon, but Grove is still running the Intel build under Rosetta. Restart to install the downloaded Apple Silicon build.",
+  "f5038e92fb7c7f9a": "This Mac has Apple Silicon, but Grove is still running the Intel build under Rosetta. The next app update will replace it with the native Apple Silicon build.",
   "58403ab5a809153d": ["Update ", ["version"], " did not apply. Click to retry."],
   "5bfbd8914c1139f8": ["Download failed for ", ["version"], ". Click to retry."],
   "2e6c772c4d4be938": "Update available ready to download",
@@ -7599,12 +7591,12 @@
   "da7dbb06eb0521bc": "Up to date",
   "1d45e88138b4a837": "Update ready to download",
   "f44a122983fb1952": "Update ready to install",
-  "3ac5c5f3a546423a": [
+  "bd672fedd4d11db2": [
     "Install update ",
     ["version"],
-    " and restart T3 Code?\n\nAny running tasks will be interrupted. Make sure you're ready before continuing."
+    " and restart Grove?\n\nAny running tasks will be interrupted. Make sure you're ready before continuing."
   ],
-  "3675d866837f3ca0": "Install update and restart T3 Code?\n\nAny running tasks will be interrupted. Make sure you're ready before continuing.",
+  "a0c39321b7f6e897": "Install update and restart Grove?\n\nAny running tasks will be interrupted. Make sure you're ready before continuing.",
   "592fa6b64e637926": "Automatic updates are not available in this build.",
   "21f3082feec7a4a3": "Updates unavailable",
   "785d723afe13e35d": "Check for updates",
@@ -7874,7 +7866,7 @@
   "d13cfe60eca8e859": ["Created ", ["name"], " without a first commit"],
   "9415847bb6dca558": [["error"], " The project is in ", ["path"], "."],
   "6d9a543832f6486a": [["error"], " It will appear in the sidebar once this client catches up."],
-  "d2c9a067a5175e4c": "T3 Code could not add the project.",
+  "53a637670e3320d7": "Grove could not add the project.",
   "fb68ae7ea4686b5e": "Connect the selected environment and try again.",
   "12c17fc60b42a941": ["Connect ", ["environment"], " and try again."],
   "03a98c96b3759e56": [["title"], " on the current environment"],
@@ -7912,7 +7904,7 @@
     ["command"],
     " in a terminal on that machine instead."
   ],
-  "540d71acaee1e158": "T3 Code could not open a new thread.",
+  "3214d8963c79e109": "Grove could not open a new thread.",
   "6e01e12de3f3f856": "This machine cannot start threads without a project.",
   "2154e532c4f5d9e7": "Starting triage…",
   "73a5d7d37a9886ae": "Thread actions unavailable",
@@ -8143,7 +8135,7 @@
     " to change its settings."
   ],
   "886648d451e3a22e": "Preview is desktop-only",
-  "5941315e5a7107f4": "Open T3 Code in the desktop app to use the in-app preview.",
+  "f710eba330aee95f": "Open Grove in the desktop app to use the in-app preview.",
   "ea57f4b5a0a6b25f": [
     [
       "mode",
@@ -8268,8 +8260,8 @@
   ],
   "c54cc9c75db9dc58": "Only approve a sign-in you just started.",
   "e9f4b93c4ec30453": "Sign-in code",
-  "1157ed62099c1971": [
-    "Get one from Use T3 Code in another app (MCP), Settings → Environment, or",
+  "c143ad6b21ed8bf0": [
+    "Get one from Use Grove in another app (MCP), Settings → Environment, or",
     " ",
     {
       "t": "code",
@@ -8867,16 +8859,16 @@
     },
     " app"
   ],
+  "53e7712df9128c05": ["Turn off ", ["server"], " for agents in Grove"],
   "247271111f0b1553": ["Sign in to ", ["server"]],
   "44217ed844aab32e": ["Don't ask to sign in to ", ["server"], " again"],
   "7833bb766b06f6d4": "Don't ask again",
-  "6a8ce5846e51d3bd": ["Turn off ", ["server"], " for agents in T3 Code"],
   "34866ffe6c166212": "Turn off",
   "f43fa890850a3e27": "Turned off",
-  "2354a8fa6832f30f": ["Turn ", ["server"], " back on for agents in T3 Code"],
   "6e033e6754f40bdd": "Turn on",
+  "e3b1397ac54b1bd8": "Servers from your agents' own configs. Adding one copies it to Grove without changing their files.",
   "03266c0790a8be16": ["Signed in to ", ["server"]],
-  "f52e87345a345e4a": [["server"], " needs a sign-in in T3 Code"],
+  "8a594c8bd0fe0228": [["server"], " needs a sign-in in Grove"],
   "40444c5493b45927": "The agent needs this sign-in to use the server. You'll finish it in your browser.",
   "8aecbd38f1facf71": "Approve access in your browser. It then opens a page that may not load: copy that page's address and paste it here.",
   "2281dc87b05d4a4c": "Starting the sign-in…",
@@ -9165,13 +9157,13 @@
   "0a390286be34ef82": "Saving",
   "aa48b4d278b7fae5": "Editing in the composer",
   "49414ffb9aed57ab": "Remove from queue",
-  "de5c52c3f47ff209": "Sent by T3 Code",
+  "fd9c5f9316ccda4c": "Sent by Grove",
   "ded43a280aed9f20": "Open thread",
   "7635dd64bbbe10ec": "Open automation",
   "6f0e108a57a89d78": "Pull requests unavailable",
-  "41a63028636d3638": "Update this environment's T3 Code server to browse pull requests.",
+  "8233c1040b3dc3d8": "Update this environment's Grove server to browse pull requests.",
   "9d4dd7d1d3c2c1bf": "Issues unavailable",
-  "c9036646186708d6": "Update this environment's T3 Code server to browse issues.",
+  "1c1558ac61c6e0e8": "Update this environment's Grove server to browse issues.",
   "d11234c744676a1e": ["Show ", ["label"]],
   "fe7cbb7c366db384": "The full key will appear in your draft and chat history if you send it.",
   "993dcd04611f9571": "Save securely",
@@ -9847,7 +9839,7 @@
   "75cdbffdefbbae3a": "Ultrafast mode on",
   "79c3a186139f8c86": "Fast mode on",
   "a772b49a38a3db40": "What went wrong?",
-  "0cb5a221e9e13a4e": "The agent reads T3 Code's logs and source here, and asks before it applies a fix or posts anything.",
+  "484c05e9923ce959": "The agent reads Grove's logs and source here, and asks before it applies a fix or posts anything.",
   "b29e1856c4aab31f": "This machine",
   "275a97b4af3c6482": "Copy command, for a terminal",
   "e7588632064e0364": "Copied",
@@ -10320,7 +10312,7 @@
   "31cc4741c77c0b87": "Could not reconnect environment",
   "652f4d960cad23e0": "Failed to reconnect.",
   "bc57fdef2cf44507": [["environment"], " server"],
-  "b83f5703f97a76a1": "server",
+  "7506c90612317009": "server",
   "a6528cf818473317": [["environment"], " is reconnecting"],
   "03f60bfa49fac05f": [["environment"], " is offline"],
   "231ebd12f91c2ba1": "Retry now",
@@ -11331,7 +11323,7 @@
   "4c55f95d7bf70897": "Could not read settings",
   "a88b5d1676f9a308": "Still connecting",
   "a57764994115b134": "Your saved settings could not be loaded.",
-  "ea18b97c64846a15": "T3 Code could not confirm this workspace.",
+  "7cb9deaa24b79670": "Grove could not confirm this workspace.",
   "cc423ba542c74378": "Reload",
   "148cf2b3cf1dc68a": "Clipboard API is unavailable while copying the sign-in code.",
   "462408c0af7ee994": "Failed to copy the sign-in code to the clipboard.",
@@ -11540,8 +11532,8 @@
   "41c978af6006ea19": "More agents in the ACP Registry",
   "2e2db5059c528f47": "Browse",
   "53d6f3510e1d2505": "Bring in your projects",
-  "01c6bbc1f4d6794d": [
-    "T3 Code can read your ",
+  "d093b199aba2b6a5": [
+    "Grove can read your ",
     {
       "i": 1,
       "v": "v"
@@ -11664,7 +11656,7 @@
   ],
   "ea8745cfdf25286d": "Clear cookies",
   "2f7b5572591cd41e": "Clear cache",
-  "08f60905277199d4": "Preview is only available in the T3 Code desktop app.",
+  "f9fe7d37f4f355b3": "Preview is only available in the Grove desktop app.",
   "4c3c081c81a78125": "Pair this client again with preview access to control browser previews.",
   "62b5ae473fdf126c": ["Remove ", ["url"], " from history"],
   "88520f583bd9918c": "Hide details",
@@ -11733,7 +11725,7 @@
   "b0a1af4e89b4e8f3": "Could not capture the picked element",
   "41ac21fdaa637d6d": "The annotation was kept without the screenshot.",
   "9549a160004549ab": "Page didn't load. Pick is unavailable until the page renders",
-  "770d6036de8dbcb7": "This tab is open in the T3 Code desktop app.",
+  "5b89cbc1b8c37ad9": "This tab is open in the Grove desktop app.",
   "f106196e1bc1a00a": "Unable to pop out preview",
   "0e3e43dd1a4b9723": "Floating browser preview",
   "8e68e7854bab1b9f": "Close popped-out preview",
@@ -11760,24 +11752,6 @@
   "02256f26e92f2669": "Certificate hostname mismatch",
   "2e5bc6ed57b6d15a": "Certificate is expired or not yet valid",
   "b876ee71d05a685c": "Too many redirects",
-  "69ece49dd9a80d0f": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [
-          "T3 Code removed ",
-          ["count"],
-          " hidden character. Read the prompt before you send it."
-        ],
-        "other": [
-          "T3 Code removed ",
-          ["count"],
-          " hidden characters. Read the prompt before you send it."
-        ]
-      }
-    ]
-  ],
   "f3498c9e655a4498": [
     "The link asked for ",
     ["provider"],
@@ -11791,7 +11765,7 @@
     " does not offer here, so its default model is used."
   ],
   "4b20f4873b1cf837": "None of your machines can start a thread without a project right now.",
-  "fb8af8e37b486a3b": "This machine cannot clone from a link. Update T3 Code on it, or clone the repository from the command palette.",
+  "46ac414a7ca9ca4a": "This machine cannot clone from a link. Update Grove on it, or clone the repository from the command palette.",
   "d15324f768b3e25e": "The clone started, but its project did not appear.",
   "59be9c259fa76f57": ["Cloning ", ["repository"]],
   "1fe57bd1a1dcff23": "Open this link again when the clone finishes.",
@@ -11809,6 +11783,24 @@
   "27642c7640321f3b": "Could not open the linked prompt",
   "261991dd979b4b5a": "Could not copy the prompt link",
   "c677c4eeee78cf78": "This prompt had hidden characters, it may be malicious",
+  "01553cff5ca7cacf": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          "Grove removed ",
+          ["count"],
+          " hidden character. Read the prompt before you send it."
+        ],
+        "other": [
+          "Grove removed ",
+          ["count"],
+          " hidden characters. Read the prompt before you send it."
+        ]
+      }
+    ]
+  ],
   "19abc2b1ac4dbf6e": "Prompt added from a link",
   "eaf174bab9eb655f": "Read it before you send.",
   "41fe38af8bdc565f": "Linked prompt ready",
@@ -13502,7 +13494,7 @@
   "a29603c0eaad2794": "Search pull requests, or label:bug",
   "15ee8bc75c1646fe": "Select a pull request first",
   "73b5306b70c02abc": "Loading pull requests…",
-  "7b70b87449bbc2ac": "Update your T3 Code servers to browse pull requests.",
+  "6c3b71094fc1d65a": "Update your Grove servers to browse pull requests.",
   "afacf4f25b6a2a2a": [["error"], " Showing the last pull requests loaded."],
   "0dbb6316a2cd3f42": "Updating pull requests",
   "46980a32845968e2": "Loading more",
@@ -14256,8 +14248,8 @@
   "cd5e05a529847cb4": "Could not open System Settings. Try Allow again.",
   "47fc369e9a4a7dd4": "Full Disk Access",
   "a7d90441942c4c42": ["Read ", ["browser"], "'s cookies for this import."],
-  "77251d338cdf52b3": "Access is still required. Quit and reopen T3 Code if you just allowed it, then retry the import.",
-  "21e392c4f60f319d": "If access doesn't update after you allow it, quit and reopen T3 Code, then retry the import.",
+  "415b1f5ee6567ade": "Access is still required. Quit and reopen Grove if you just allowed it, then retry the import.",
+  "12fb09f15c566c4b": "If access doesn't update after you allow it, quit and reopen Grove, then retry the import.",
   "e4955b221bd7c8ed": "You've reached the profile limit. Choose an existing profile to import into.",
   "85ad4f28189b521f": "From",
   "d61bde17529b8cf1": "Into",
@@ -14334,21 +14326,21 @@
     " is open, so its cookies can’t be read yet. Quit it, then continue."
   ],
   "33e46d95a6e43975": "I’ve quit it",
-  "9623c035979e93f8": [
-    "Let T3 Code read ",
+  "019adc785cf78f1c": [
+    "Let Grove read ",
     {
       "i": 1,
       "v": "v"
     },
     "’s cookies"
   ],
-  "a3129436abe86cbd": [
+  "701f21c5dada1dbe": [
     "To import cookies from ",
     {
       "i": 1,
       "v": "v"
     },
-    ", T3 Code needs Full Disk Access. Turn it on in System Settings, then come back to finish the import. You can revoke it again once the import is done."
+    ", Grove needs Full Disk Access. Turn it on in System Settings, then come back to finish the import. You can revoke it again once the import is done."
   ],
   "defcbc970d66a405": [
     "Import from ",
@@ -14399,7 +14391,7 @@
   "23c1cb8450787fa4": "Preparing changes…",
   "e5303c69b96c06dc": "Review changes",
   "c2ab637b0bf64772": "Connecting to your desktop…",
-  "a0b6b4d806b5ec1a": "Restart T3 Code to finish connecting your shortcut.",
+  "757891f895d442c3": "Restart Grove to finish connecting your shortcut.",
   "85474a0da7454f91": "Use your desktop's shortcut settings file. A custom --config or NIRI_CONFIG can change its location.",
   "b62fb1454a000d47": "Use your desktop's shortcut settings file. On Omarchy, use your own bindings file, not its defaults.",
   "1fea9b88e86bfcea": ["Backup: ", ["path"]],
@@ -14413,10 +14405,10 @@
   "256a718904049152": "Shortcut",
   "8e69f303e7e62311": "Press your shortcut. Esc cancels.",
   "8ab8ef3dc5c9ccbe": "Only these changes will be saved. We'll keep a backup.",
-  "95e47bf4ef6fd9ca": "Allow T3 Code to read your desktop settings. You'll review any changes here before saving.",
+  "13e5894967c08218": "Allow Grove to read your desktop settings. You'll review any changes here before saving.",
   "0f3ce8b38a3b806f": "Troubleshooting",
   "b472a7b2482b54bf": "Settings file",
-  "09015c1f17899798": "T3 Code also reads any files included by this file.",
+  "0fe9291705da1e89": "Grove also reads any files included by this file.",
   "527020f2ae8b43af": [
     "Linked to ",
     {
@@ -14429,8 +14421,8 @@
   "e1fcc4b74faaae02": "Remove shortcut…",
   "efa55bbb1d3aa45e": "Review changes",
   "3e02b74615e20d82": "Manual setup",
-  "5d5c589966c37d41": [
-    "Turn capture off in T3 Code to stop it. Remove the shortcut from ",
+  "50c2ef424aeaed45": [
+    "Turn capture off in Grove to stop it. Remove the shortcut from ",
     {
       "i": 1,
       "v": "v"
@@ -14446,7 +14438,7 @@
   "647aa17e2ff223b1": "Remove connection",
   "182883a609f139c2": "Continue with ChatGPT",
   "6b9b6ebc5d641bc1": "Your ChatGPT plan is connected",
-  "8eadb8b01f860f30": "Eligible usage in T3 Code uses your ChatGPT plan. Manage your shared usage and any credit settings in ChatGPT.",
+  "800fe079d2aa4c56": "Eligible usage in Grove uses your ChatGPT plan. Manage your shared usage and any credit settings in ChatGPT.",
   "9fab133b45263f32": [
     {
       "i": 1,
@@ -14461,12 +14453,12 @@
   "e2965944edd98775": "Could not install t3",
   "53d25c6a8148e181": "Could not remove t3",
   "c5e4d388ae5d901d": "Could not add t3 to PATH",
-  "c194e14b8355cfd1": [
+  "23297c4ba2d9d849": [
     "Another t3 at ",
     ["path"],
-    " runs first in a new terminal. Remove it to use T3 Code's."
+    " runs first in a new terminal. Remove it to use Grove's."
   ],
-  "fa6555b0b7d0ae5c": ["Run T3 Code's CLI as `t3` from any terminal in WSL (", ["distro"], ")."],
+  "cd821803597c97dc": ["Run Grove's CLI as `t3` from any terminal in WSL (", ["distro"], ")."],
   "985671631c3dd1db": [
     "Installed in WSL (",
     ["distro"],
@@ -14481,7 +14473,7 @@
     ["path"],
     ", which is not on your PATH yet. Add its folder to your PATH to run `t3`."
   ],
-  "003d296d65c98d09": "Run T3 Code's CLI as `t3` from any terminal.",
+  "2758852ede1d738e": "Run Grove's CLI as `t3` from any terminal.",
   "497204e7b2dfae2d": ["Installed at ", ["path"], ". Open a new terminal to use it."],
   "08a21c563e58a6e1": [
     "Installed at ",
@@ -14590,10 +14582,10 @@
   "73e395d4cb08ad28": "Installing Codex.",
   "2d911c334e9f2a0d": "Checking Codex.",
   "cbbe7293960a5d6f": ["Using your installed Codex · v", ["version"], "."],
-  "8ab39dcbb580141d": ["Managed by T3 Code · v", ["version"], "."],
+  "d7905f990638f1f4": ["Managed by Grove · v", ["version"], "."],
   "ce84e0c74d921247": "Using your installed Codex.",
-  "971ac9e4c3a1fbad": "Managed by T3 Code.",
-  "76b43259ce12e1d7": "T3 Code downloads and manages Codex for you.",
+  "5edbe07686963673": "Managed by Grove.",
+  "6e6bccdcf639b4ea": "Grove downloads and manages Codex for you.",
   "66f98835467ce801": "Finishing sign-in...",
   "222f13f4adfb81ed": ["Continue as ", ["email"], " on OpenAI."],
   "ba40572040ee5f0f": "Finish signing in in your browser.",
@@ -14614,7 +14606,7 @@
   "06356117a40f80ea": "Reconnect account",
   "564d9e9e3de4ea8d": "Could not read Codex setup status. Reconnect and try again.",
   "9a12ec418f919ea5": "Binary path",
-  "1e1898a41b16669f": "Selected by T3 Code.",
+  "342d26e67886e986": "Selected by Grove.",
   "5154ad8f04662671": "Codex binary path",
   "3dade534f028d632": "Could not read runtime path",
   "9fe8ab688d5a67b8": "CODEX_HOME path",
@@ -14636,7 +14628,7 @@
     },
     "."
   ],
-  "631ca7968ee42f73": "If sign-in doesn't return to T3 Code, paste the URL from the final localhost page.",
+  "ce60dd0eea32c88c": "If sign-in doesn't return to Grove, paste the URL from the final localhost page.",
   "90f46dbf8782cfde": "Connect",
   "2c2103f711ffceb5": "Try sign-in in your browser",
   "f2400365e53495c3": "Other ways to connect",
@@ -14697,7 +14689,7 @@
   "4b3ae2362abf9fda": "WSL backend",
   "40054beb65cb31c5": "(default)",
   "d239ed7c6e542da6": "WSL only",
-  "b9afdfa7a2a0bdc8": "Run only the WSL backend. T3 Code restarts when this changes.",
+  "46572cb09458184b": "Run only the WSL backend. Grove restarts when this changes.",
   "ba3bf51fa2a6ae22": "Run WSL only",
   "49811d498a77ce28": "Primary environment",
   "7174ec78d27b54d4": "More actions for this machine",
@@ -14714,12 +14706,12 @@
   "25514bc3306419ab": "Start the WSL backend",
   "05274816cd0b8669": "Run only the WSL backend?",
   "c3e67c8230a47a12": "Re-enable the Windows backend?",
-  "3cc29418bc44d000": "T3 Code will restart on the Windows backend. Threads and projects opened against WSL stay safe inside the distro and become available again when you re-enable WSL.",
-  "fe18ba9e7509e759": "The WSL backend will stop. Threads and projects opened against WSL stay safe inside the distro, but they'll be unavailable in T3 Code until you re-enable WSL.",
-  "fbf7274fe7a1fbfe": "T3 Code will restart the WSL backend on the new distro. Sessions still running on the current distro will be interrupted.",
+  "f7c542f557c6ca1d": "Grove will restart on the Windows backend. Threads and projects opened against WSL stay safe inside the distro and become available again when you re-enable WSL.",
+  "539f6133d1e48b4b": "The WSL backend will stop. Threads and projects opened against WSL stay safe inside the distro, but they'll be unavailable in Grove until you re-enable WSL.",
+  "5be42f273c419a7b": "Grove will restart the WSL backend on the new distro. Sessions still running on the current distro will be interrupted.",
   "bf5ef5a44a36a059": "Run the WSL backend alongside the Windows one, or stop the Windows backend and use only WSL? You can change this later from Settings.",
-  "0255a98cce960cf6": "T3 Code will restart and start only the WSL backend. Your Windows-side projects won't be accessible until you turn this off again.",
-  "1014abcc6eb046f1": "T3 Code will restart and bring the Windows backend back up alongside WSL.",
+  "23f994f72c81a2c7": "Grove will restart and start only the WSL backend. Your Windows-side projects won't be accessible until you turn this off again.",
+  "cb7f61e825e12fd8": "Grove will restart and bring the Windows backend back up alongside WSL.",
   "033c5775e5fb5b00": "Use only WSL",
   "c920939b5c6dd8af": "Run both backends",
   "81c78109f4ae0e38": "Switch to Windows",
@@ -14728,6 +14720,7 @@
   "20c4328b8a2ecc7e": "No environment selected",
   "732f68fd72e6c3ad": "Connect an environment to view its settings and access.",
   "e07af20313f28479": "This app",
+  "5df2bc1e8fd69d08": ["Grove on ", ["host"]],
   "493685e264877b13": "Showing access for",
   "5b2287f7b10cfa2f": "Offline",
   "03f150efa96ec728": "Switch to Windows",
@@ -14770,13 +14763,9 @@
   "60edca873aeab5aa": "These databases still hold space freed by history cleanup. Run the command on each machine to reclaim it. It restarts the background service. Quit the desktop app first if it hosts the environment.",
   "63e94f9165c2d8be": [["amount"], " on ", ["environment"]],
   "5e566004b35a229c": ["Reclaiming ", ["amount"], " on ", ["environment"]],
-  "b1212aaa86cd9e37": ["T3 Code there restarts and is back in about ", ["minutes"], " min."],
+  "b4a0bbf18588b735": ["Grove there restarts and is back in about ", ["minutes"], " min."],
   "891e6a0042a5823d": ["Could not reclaim space on ", ["environment"]],
-  "ef19ce3a31623053": [
-    "Restarts T3 Code there. It will be offline for about ",
-    ["minutes"],
-    " min."
-  ],
+  "671b208c38b7737c": ["Restarts Grove there. It will be offline for about ", ["minutes"], " min."],
   "127d03b4d22e1c7e": ["The last attempt failed: ", ["reason"]],
   "2b083cdcf213ce2f": "Reclaim",
   "32441d85d8403ba4": "Copy command",
@@ -14793,8 +14782,8 @@
     },
     "?"
   ],
-  "40864ced7f2450e1": [
-    "T3 Code on ",
+  "3ed429f5cced98c6": [
+    "Grove on ",
     {
       "i": 1,
       "v": "v"
@@ -15080,9 +15069,9 @@
   "82af8a0e0d14fc69": "Custom search URL",
   "31d7676b713825e4": "Use %s where the search terms go.",
   "a34a786b38317a5a": "Enter an http or https URL containing %s. Searches use DuckDuckGo until then.",
-  "990d57f287b68a18": "Clicking a pull request link opens it in T3 Code. Turn off to open pull request links like any other link, on your git host.",
-  "7db68e9926f245ec": "Reset open pull requests in T3 Code to default",
-  "90aa1603550454ad": "Open pull requests in T3 Code",
+  "d22672fee737933b": "Clicking a pull request link opens it in Grove. Turn off to open pull request links like any other link, on your git host.",
+  "34f60f9cc7e703e9": "Reset open pull requests in Grove to default",
+  "cfd8e1703c141f58": "Open pull requests in Grove",
   "62017ef7b25bf4cd": "Device settings not saved on all environments",
   "1fa14cc049b3d8bc": ["Could not update ", ["environments"], "."],
   "b54d5742ca89d371": "Update",
@@ -15309,7 +15298,7 @@
   "0d1271defa812dae": "Open keybindings.json",
   "ba861fd9cbf4595e": "Connect an environment to change keybindings.",
   "d2579ef5c9a5da83": "This connection can view keybindings but cannot change them.",
-  "64b7e0256ef5677d": "T3 Code does not recognize this condition yet. It can still be saved, but it may not match unless the runtime provides it.",
+  "9e01536957a0452a": "Grove does not recognize this condition yet. It can still be saved, but it may not match unless the runtime provides it.",
   "be1f3ea0fa490562": "The most recent matching binding wins when both conditions can apply.",
   "bc73d7a0c9ccc021": "Fix the expression above to continue editing visually.",
   "7189314b73d9fe61": "Unassigned",
@@ -15321,8 +15310,8 @@
   "67b629d0f2dcabdb": "When I ask",
   "7649181bd2173f19": "Automatic",
   "a0027242afc82925": "Agents send no feedback to the T3 team.",
-  "a5660eb857f3a3e2": "When you ask, agents show you a short report about T3 Code and send it to the T3 team if you approve.",
-  "f3bab99c3035d8e4": "Agents also report T3 Code problems they hit on their own, such as a T3 tool that failed.",
+  "4b2d70b8ceb642bb": "When you ask, agents show you a short report about Grove and send it to the T3 team if you approve.",
+  "bfb06ea13c70b17b": "Agents also report Grove problems they hit on their own, such as a T3 tool that failed.",
   "9d32746c0e493ffb": "Beta",
   "305873990baf4738": "Group sidebar threads into project folders. Pinned threads stay on top, and Snoozed and Settled stay below the folders.",
   "36cb362e5532a52c": "Turn off boring sidebar",
@@ -15344,42 +15333,24 @@
   "bb45f1f3e73b1a88": "Mixed",
   "ab8c13ed56c1c28b": "Suggest next prompt",
   "bfe8496c33b2169d": "Background compaction",
-  "4674823505f89562": "Agents reach HTTP MCP servers through T3 Code, which signs them in and keeps the sign-in out of the agent's config. Servers signed in elsewhere sign in again here. Open threads switch over when their agent restarts.",
+  "ac81ad28d70cbd09": "Agents reach HTTP MCP servers through Grove, which signs them in and keeps the sign-in out of the agent's config. Servers signed in elsewhere sign in again here. Open threads switch over when their agent restarts.",
   "889c35cc22f62748": "MCP gateway",
   "a9a30551ce8c448f": "Simlock device hosts",
   "852caba091be79ab": "On a Mac, clone new worktrees from a checkout cached in the T3 home folder instead of writing every file. Uses Git’s normal checkout when it can’t. Turning it off deletes the cache.",
   "eaa192350a5a77de": "Fast worktree checkout",
   "c883c4e2a030429c": "The selected machines use different agent feedback modes.",
   "81db114dcfa23e26": "Agent feedback",
-  "ce6a3933a976ac7e": [
-    "Let the Device panel lease simulators and emulators from your own",
-    " ",
-    {
-      "t": "a",
-      "i": 1,
-      "c": "Simlock"
-    },
-    " ",
-    "pool, added in",
-    " ",
-    {
-      "t": "Link",
-      "i": 2,
-      "c": "Devices"
-    },
-    ". An alpha that may change or break. T3 Code never installs Simlock."
-  ],
   "80bbda74ee500b82": "Machine",
   "46d479d1b152442f": ["Saved ", ["server"]],
   "d4a54e392cc7b9aa": ["Added ", ["server"]],
   "f59c4eab59b5c8dd": "Add an MCP server",
   "d3262164682ff1f5": ["Edit ", ["server"]],
-  "66436082d2f0231b": ["Add ", ["server"], " to T3 Code"],
-  "8c7e8e15a62e2dea": "How T3 Code reaches it",
+  "51136801977fd29b": ["Add ", ["server"], " to Grove"],
+  "8747403419af21f5": "How Grove reaches it",
   "b9c4c7d3dfe7987e": "Client registration",
   "e97d4e7821636f8b": "Saved. Type to replace it.",
   "29dd981bf838aad1": "Only if the client has one",
-  "a09e9567c6f08d66": ["T3 Code doesn't keep these settings: ", ["settings"], "."],
+  "01f51c7cf7b27f49": ["Grove doesn't keep these settings: ", ["settings"], "."],
   "be21b2f58d2e4c60": "Header name",
   "1894118c5ac15892": "Variable name",
   "3bcdb4aa83c99ebf": "Value",
@@ -15387,7 +15358,7 @@
   "9d81377ebcc1ad8c": ["Value of ", ["name"]],
   "305dbd9eab931373": "Remove header",
   "a8f1086a51ee475d": "Remove variable",
-  "6c0859dc1af3b156": "Every agent gets it from T3 Code. The agent's own config stays as it is.",
+  "91c0227c9587bc43": "Every agent gets it from Grove. The agent's own config stays as it is.",
   "c6441dec648218e1": "Every agent in this environment gets it.",
   "dc634d8a4725cea7": "URL",
   "4b38d6d240fa28ea": "Arguments, one per line",
@@ -15407,15 +15378,15 @@
   "8bc4b2121710b2ea": "Client registration",
   "5f35cdb6701a255d": "Automatic",
   "503855211a14e0ae": "Manual",
-  "f119b08bc6441449": "Use a client you registered with the server, for servers such as Google's that don't let T3 Code register one.",
-  "86e96d05466345ab": "T3 Code registers a client itself when the server signs in with OAuth and allows it.",
+  "f180e382ca75e512": "Use a client you registered with the server, for servers such as Google's that don't let Grove register one.",
+  "1ff80b7189ca67d4": "Grove registers a client itself when the server signs in with OAuth and allows it.",
   "43c1f0f9ff920a00": "Client ID",
   "c684ff9c409fc8c0": "Client secret",
   "2645be659a9140fb": "Issuer, if not the server's own",
   "7cdd2d273988c65d": "Token endpoint, if not on the issuer's address",
   "ef9d2fa913e924e7": "This MCP server no longer exists.",
   "27b44316eab62b46": "Add server",
-  "47ad995f980033f7": "T3 Code already has a server with this name.",
+  "e5bb0ecc740dd678": "Grove already has a server with this name.",
   "d5ae1220fef464ca": "Use lowercase letters, digits, - and _, starting with a letter.",
   "b8f689eb90bde889": "Enter the command that starts the server.",
   "5997d8db800cf069": "Enter the server's URL.",
@@ -15448,21 +15419,6 @@
   "0be6b2546df12f66": "Stop",
   "7dbd7e8943e8931f": "Opening microphone…",
   "efa31f38b611e912": "Could not play this recording. Try recording again.",
-  "3f2d35c74165d3fb": [
-    "We do not recommend managing multiple ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " accounts in T3 Code.",
-    " ",
-    {
-      "t": "a",
-      "i": 2,
-      "c": "More info"
-    }
-  ],
-  "b98758fde5f1896b": "System alerts when a thread finishes, fails, or needs input or approval. Applies to this device while T3 Code is open.",
   "8f3543ce0f2efc8f": "Notifications need a supported browser over HTTPS, or the desktop app. Sound only is still available.",
   "ef17f1556922239b": "Notifications are unavailable in this browser. Sound only is still available.",
   "9ee6f063bf6f5ed6": "Allow notifications in your browser or system settings, then choose this option again. Sound only is still available.",
@@ -15914,7 +15870,7 @@
   "49c842ce00271970": "Path to the Kiro CLI binary.",
   "8c50f508a32ef536": "Path to the Muse Code binary on this environment. Sign in with muse login on that host.",
   "55c5e772a15a272b": "Path to the OpenCode binary.",
-  "a52641d13d0ce376": "Leave blank to let T3 Code spawn the server when needed.",
+  "a5dfe926d0852137": "Leave blank to let Grove spawn the server when needed.",
   "85ed7d87f9d82e97": "Stored separately on the host.",
   "05100e67460b0231": "Path to the Pi coding agent binary.",
   "0cd1d572e8d4d0de": "Additional CLI arguments passed to pi --mode rpc on session start.",
@@ -15962,8 +15918,7 @@
   "e466d65f3252de93": ["Could not update ", ["provider"]],
   "f3d22b20bb1626fd": "The provider update command could not be started.",
   "bf8dc75bfb03ff52": "Could not update provider instance",
-  "1e152e52e1854268": "This environment does not support this setting. Update T3 Code on it.",
-  "16cd2351d95d9dbc": "This setting no longer exists in the T3 Code version this environment runs.",
+  "9296902779e15daa": "This environment does not support this setting. Update Grove on it.",
   "169deb753849aaea": ["Remove the ", ["provider"], " provider instance?"],
   "c7cbf68c5346e288": "Could not delete provider instance",
   "e2b388715f77b641": "Provider deleted, but managed files remain",
@@ -16032,7 +15987,7 @@
   "b539d9ac22f1d10e": "Retry setup status",
   "47707c446d5d4f6b": "Skip for now",
   "add9fe899cdbb545": "Connect to this environment to rename it.",
-  "b628f596e7e9e45d": "Update T3 Code on this environment to rename it.",
+  "10354f3c9e0ed83e": "Update Grove on this environment to rename it.",
   "d9b307729a2ddeaf": "Machine name",
   "7a5b4572ef7aeae7": "Rename environment",
   "5316e9d9a5da0eb9": [["value"], "s"],
@@ -16328,7 +16283,7 @@
   "4f24fa4f183c947d": "Invalid interval",
   "20ff7cde5d7004c3": "Enter an interval of at least one minute.",
   "5e234c337a1af33b": "Once is not available here",
-  "5c0fceefa6b12b2c": "This environment runs an older T3 Code. Update it to schedule a one-time task, or pick another schedule.",
+  "d5c34e432c0193b5": "This environment runs an older Grove. Update it to schedule a one-time task, or pick another schedule.",
   "99799e968e7056d2": "Checkout path is required",
   "cab08d42617e77cc": "Enter the path of the checkout to run in.",
   "e9cb2528597b7ea5": "Could not save scheduled task",
@@ -16410,7 +16365,7 @@
   "a2caf8e617dec086": "No requests yet.",
   "97528ac911519be9": "The URL appears after you save.",
   "6402ef271989506f": "Rotate",
-  "c399880b2d1f2dcb": "Programs on this computer can post to this URL while T3 Code is running.",
+  "d6dc03fa8c0703cf": "Programs on this computer can post to this URL while Grove is running.",
   "e5ba045957d50f0e": "No threads found.",
   "3099b310230e538b": "Deleting the thread also deletes this task.",
   "f225597751185044": "Run a prompt automatically on an interval, at a fixed time, once at a set date, or when a webhook is called.",
@@ -16470,8 +16425,8 @@
   "64f4418aeb64d5dc": "Add a 1Password account, then pick it as the source of a provider variable.",
   "89f807b5e63060fe": "Toggle account visibility",
   "c65abbd37077ac5b": ["Unsupported provider (", ["kind"], ")"],
-  "4894cdf29cd39a41": [
-    "Update T3 Code on ",
+  "04cd68a761943f8c": [
+    "Update Grove on ",
     {
       "i": 1,
       "v": "v"
@@ -16804,8 +16759,8 @@
   ],
   "797e1de9bb2deae5": "See your agents and import projects.",
   "4caaafb5bd6e5556": "Legal",
-  "ec3688bb63f3013c": "The official T3 Code policy. This build sends no product usage data.",
-  "54519fa37a8ba2b2": "Notices for dependencies, assets, and optional tools used by T3 Code.",
+  "767708f7a4bbc5d4": "The official Grove policy. This build sends no product usage data.",
+  "dd9c082367cb1a52": "Notices for dependencies, assets, and optional tools used by Grove.",
   "e39a57514be028e9": "Review",
   "7c0512387c3a42ea": "Stable",
   "3476687eaa175b32": "Nightly",
@@ -17167,7 +17122,7 @@
   "7c4ba57761477cff": "Couldn't allow app text capture",
   "f39eb68f8fe1edc6": "Could not check this shortcut.",
   "33de3826e1268c6a": "Press your shortcut. Esc cancels.",
-  "fe5dae7423558ddf": ["T3 Code already uses this for \"", ["command"], "\"."],
+  "ffc8dca1b8969080": ["Grove already uses this for \"", ["command"], "\"."],
   "eb34ce091b425e55": "Checking shortcut…",
   "8babdbdd84de9c84": "Ready to save.",
   "3f6cbae9912730a2": "Try a shortcut such as Ctrl+Shift+2.",
@@ -17206,7 +17161,7 @@
   "2d192f49e02b8859": "Access",
   "17c269657b2c23a1": "Shortcut",
   "1815b62081d354ef": "Install the extension",
-  "61012ca3fada17ac": "The T3 Code GNOME extension lets you capture other windows and bring them into your draft. Sign out once after installing.",
+  "f2672d6477d6f13e": "The Grove GNOME extension lets you capture other windows and bring them into your draft. Sign out once after installing.",
   "08a52827eb121ee5": "Extension installed",
   "82803d4b15897dd5": "Save your work, then sign out and back in. Your setup will be waiting here.",
   "7fa9827113b721e0": "Update the extension",
@@ -17214,13 +17169,13 @@
   "c0b46f14d6e28750": "Allow GNOME extensions",
   "18d968335ebca0e2": "Open GNOME Extensions and turn on extensions, then check again.",
   "9f3f07294dea7d56": "Enable the extension",
-  "d68983a388835743": "Enable T3 Code SnapShots to start capturing windows.",
+  "677b1faf9716a9f7": "Enable Grove SnapShots to start capturing windows.",
   "a89203266254bb69": "Capture is ready",
   "f9e09253d998c3a3": "Next, choose your shortcut.",
   "76a265aaea458a65": "Automatic capture isn't available",
   "a34017c7bb90d72b": "Use Take snapshot from the command palette to choose a window.",
   "9368ba432b822921": "Couldn't set up the extension",
-  "b699ae86604091ff": "Check T3 Code SnapShots in GNOME Extensions, then try again.",
+  "a355dd23f80a46d9": "Check Grove SnapShots in GNOME Extensions, then try again.",
   "b330a212b79494e3": "Let's try that again",
   "b2ade4e31e35e148": "Couldn't check snapshots. Try again to continue.",
   "40ad1b4baf743921": "Check capture access",
@@ -17229,7 +17184,7 @@
   "0cc7fef8947a1735": "Try reinstalling the capture helper, then check again.",
   "09b4a36d585552d2": "Update the capture helper",
   "b360e6afc4560223": "Allow snapshots",
-  "be40edef8eae1849": "T3 Code's capture helper lets you capture other apps and return to your draft. It's included with T3 Code.",
+  "0c2e36b4949f12c7": "Grove's capture helper lets you capture other apps and return to your draft. It's included with Grove.",
   "1c17416799e52ded": "Choose a window each time",
   "83c414f0c86928ae": "Your desktop doesn't support automatic capture. You'll choose the window to capture instead.",
   "f23678ed61f02362": "Your desktop may ask for permission when you first capture.",
@@ -17260,7 +17215,7 @@
   "065d4e8c98bf7fd1": "Reinstall helper",
   "96f626130ea0ccc5": "Capture needs attention. Go back to check access.",
   "435b1ca4e061c17d": "Couldn't finish this step. Try again or check Advanced for help.",
-  "cb2d986e3d65b30a": "Included with T3 Code. No download needed.",
+  "f339a2d7282bc4a8": "Included with Grove. No download needed.",
   "e67452f247cc5272": "Disable extension",
   "199401965e68b97b": "Remove capture helper",
   "1da20f6040c60f86": [
@@ -18065,7 +18020,7 @@
   "2d5c2ae988aab0e2": "That theme file is invalid.",
   "e0dba26c06830eb7": "Choose files",
   "7a0519cb192a9918": "Reading…",
-  "d9faaa2e9a656592": "Drop T3 Code or VS Code .json files",
+  "1d4bb7ab995926a7": "Drop Grove or VS Code .json files",
   "d9b33fc9ec6e71e5": "Add a theme",
   "bd980445dcea2bc1": "or import a file",
   "00980f2deaad3a4c": "Theme JSON",
@@ -18207,8 +18162,10 @@
   "7f29049c25857579": ["Signed out of ", ["server"]],
   "50c4ca8304c74866": ["Couldn't remove ", ["server"]],
   "e63d54d19bfab6c5": ["Removed ", ["server"]],
+  "1e12518a0018abaa": ["Remove ", ["server"], " from Grove"],
   "3945df5ce3096fc9": ["Sign out of ", ["server"]],
   "ca1bdac0c5379462": ["Check ", ["server"], " again"],
+  "d6d118dc0a1ef5e7": ["Turn ", ["server"], " back on for agents in Grove"],
   "68175de4e6df4d1d": ["Remove ", ["server"], "?"],
   "88159ef0732ea254": [
     [
@@ -18222,18 +18179,16 @@
   ],
   "7acaee18e3a7470e": [["provider"], " needs a sign-in"],
   "30a9a76e5bc07697": ["Failed to start in ", ["provider"]],
-  "961326a902d7b9df": ["Remove ", ["server"], " from T3 Code"],
-  "84f36e855a325b37": "Agents in T3 Code will stop loading this server. The original config stays in place. You can turn it back on under Found in your agents.",
   "ed16b7112186fcee": "Found in your agents",
   "ac0e43322ffe0fa7": "Show servers from",
-  "79a8700babd53540": "Already in T3 Code.",
-  "4d1ac47e59ac5c68": "Uses SSE, which T3 Code doesn't support.",
+  "fdf9a513ac67efea": "Already in Grove.",
+  "3c48b0789226cb33": "Uses SSE, which Grove doesn't support.",
   "62f675cebd956a18": "Turned off",
-  "e2ee6e4a9f2bcaaa": "Turned off in settings. T3 Code still holds its sign-in.",
+  "95730d90c80fbc58": "Turned off in settings. Grove still holds its sign-in.",
   "0462bb0803bc46c8": "Local",
-  "cc1a9b02fe13c9a9": "Runs on this machine. T3 Code still holds its sign-in.",
+  "d4128fefc76f1427": "Runs on this machine. Grove still holds its sign-in.",
   "4fb23f60717d69d3": "Plain HTTP",
-  "507dc2d8e54de112": "Plain HTTP to another machine; T3 Code won't send it a sign-in. T3 Code still holds its sign-in.",
+  "bd8f08eaf1923c3f": "Plain HTTP to another machine; Grove won't send it a sign-in. Grove still holds its sign-in.",
   "eb18941d08cbd941": "Unreachable",
   "56f2dbd498ad43c7": "Couldn't reach it to check for a sign-in.",
   "6e26e63dc5feafca": "Uses headers",
@@ -18243,7 +18198,7 @@
   "9eac33b5dfe37339": "Needs no sign-in. Every agent gets it.",
   "c81395b5770debd2": "Needs no sign-in. Every agent in this project gets it.",
   "df44fd2648fe2216": "Runs on this machine; agents start it themselves.",
-  "9707bea3eb79cb1a": "Plain HTTP to another machine; T3 Code won't send it a sign-in.",
+  "f3612a643571b122": "Plain HTTP to another machine; Grove won't send it a sign-in.",
   "87f474254f5564fe": "Turned off in settings.",
   "d7bf7c4fdd617190": "Checking your MCP servers…",
   "0b5843cf39b250c2": "Couldn't check your MCP servers",
@@ -18259,10 +18214,10 @@
   "1513719fec2eab1c": "Signed in",
   "09699211838572a5": "Needs sign-in",
   "4cfc9c05b5b568d7": "Other servers",
+  "dc0a2a3aea68a3e8": "Agents in Grove will stop loading this server. The original config stays in place. You can turn it back on under Found in your agents.",
+  "ed5d1cc69f15569a": "Grove signs out unless another configuration uses this sign-in.",
+  "4197f44c8273ef16": "Agents stop getting it from Grove.",
   "ce3e67b64d87bb9c": "Signing out…",
-  "1982fcdabf3508e7": "T3 Code signs out unless another configuration uses this sign-in.",
-  "e1c877654d08f0ac": "Agents stop getting it from T3 Code.",
-  "871c4d2ef9412bb1": "Servers from your agents' own configs. Adding one copies it to T3 Code without changing their files.",
   "7d15dc75ec276b91": "Reading your agents' configs…",
   "14f96c8b70800339": "Couldn't read your agents' configs",
   "afa0931235ed3081": "No MCP servers found",
@@ -18270,9 +18225,9 @@
   "3a47c1420ef44a91": "All agents",
   "e9f4c03a60bb16e0": "From",
   "1c5d25b5c3efcf91": "SSE transport",
-  "21e94917129d1ec8": "Added",
+  "14f4cc4b9f5acdf4": "Added",
   "3b7f35692d960ae2": "Unsupported",
-  "954a6cf2ca4a8afd": "Add",
+  "19676072a62eb28e": "Add",
   "885c3f0f158e54e3": "System monospace",
   "fcb3d30a4941a9ff": "Reset interface font to default",
   "cd06083d34011f56": "Everything outside code blocks and the terminal.",
@@ -18309,7 +18264,7 @@
   "f33eefd0ed491c5f": ["This app downloaded ", ["downloaded"], ", not ", ["version"], " or newer."],
   "203b0c7de6b8a59b": ["Switch to ", ["label"], "?"],
   "b12bea69716ccd10": "This app's updates are off here, so reinstall it yourself to switch.",
-  "b5e89aa812a44aa8": "If T3 Code does not reopen after it restarts, open it again.",
+  "b4bec0ca3275c4ad": "If Grove does not reopen after it restarts, open it again.",
   "af1ffbe630449b72": ["Switch to ", ["label"]],
   "3f2a49a89d19f97d": [
     "Switch to ",
@@ -18491,6 +18446,21 @@
   "111dbc8f88feacff": "No languages match.",
   "003aa9115365f752": "Sort by",
   "736406a96ddadcd8": "Downloaded only",
+  "16edea66ff5ffa5f": [
+    "We do not recommend managing multiple ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " accounts in Grove.",
+    " ",
+    {
+      "t": "a",
+      "i": 2,
+      "c": "More info"
+    }
+  ],
+  "8dc048a6d7e033f0": "System alerts when a thread finishes, fails, or needs input or approval. Applies to this device while Grove is open.",
   "0b5ab0399461fdbd": "Use existing",
   "790951b4fc82052f": "Test model",
   "a3eda37e8d337ebb": "Say a sentence. Cleanup is skipped, so you see exactly what the model heard.",
@@ -18563,7 +18533,7 @@
   "d0e96f3fe761fab8": "Custom API endpoint",
   "8666717172688da8": "Checking provider status",
   "e855a298a345f695": "Waiting for the server to report installation and authentication details.",
-  "c0e943a50a58a9bf": "This provider is installed but disabled for new sessions in T3 Code.",
+  "3e3587178f533b46": "This provider is installed but disabled for new sessions in Grove.",
   "0e32cc7d63961210": "Not found",
   "f07b905ec4f8c3cb": "CLI not detected on PATH.",
   "08edaeb8f59af541": ["Not authenticated · ", ["method"]],
@@ -18614,6 +18584,7 @@
   "12036a935185b94f": "Connect an environment to save this setting.",
   "a13bf104e9658b64": "Connect the selected checkouts, or update their environments, to reset this override.",
   "ccbf9b85953438d9": "Connect the environments to reset these overrides.",
+  "056503d7a827a1ee": "This setting no longer exists in the Grove version this environment runs.",
   "bb07d11abf370eed": "Background policy details",
   "0a8e9faa011e7f80": ["Reset ", ["title"], " to default"],
   "c0b6755ebd063022": "Reset override to default",
@@ -18895,7 +18866,7 @@
   "5d79960ab601b701": "Choose shortcut",
   "2fbd421139ce3c29": "Go back",
   "c4828c33d09ed09c": "Go forward",
-  "18600b36873c0a35": "T3 Code home",
+  "fc886c16769e3860": "Grove home",
   "aba2fe3ecdb4e1ed": [
     [
       "count",
@@ -18913,7 +18884,7 @@
   "559c03ba240f117f": "This computer's server is not connected yet",
   "4f9941ad8ed5c541": "Try again when it connects.",
   "9a31dcf7a4717ebd": ["Could not add \"", ["name"], "\""],
-  "b77bc7ec08065beb": "T3 Code could not read the folder's path.",
+  "bd3c8bd1a1085e2a": "Grove could not read the folder's path.",
   "975137f883225ea8": "Only folders can be added as projects",
   "b1334089f58d4000": "Drop files on a thread to attach them.",
   "ba96aa0a018ba351": "Drop folders to add projects",
@@ -18933,12 +18904,18 @@
   "20de429f218cecde": [["name"], " is overloaded"],
   "cc68f10e6c5a1150": "Agents keep waiting while the system frees up memory, so they may stop responding. Stopping the largest agent helps the rest.",
   "86bfd4007360f1b2": "Agents fail once the disk is full. Remove worktrees you no longer need.",
-  "54088d2b7b56b87b": [
+  "22d232ce3d8dd607": [
     ["free"],
-    " left where T3 Code keeps its data and worktrees. Agents fail once it is full. Remove worktrees you no longer need."
+    " left where Grove keeps its data and worktrees. Agents fail once it is full. Remove worktrees you no longer need."
   ],
   "a2ef71d438eccb33": "Some tasks are waiting for a free CPU.",
   "17fa2f20e4ca5c3f": "Some tasks are waiting for disk reads or writes.",
+  "f30deca09fe16258": "macOS can include local agents and their tools in Grove’s memory total.",
+  "6a6805f62a825ba9": [
+    "Local agents and their tools use about ",
+    ["usage"],
+    ". macOS can include this in Grove’s memory total."
+  ],
   "3bcac46e6636e88c": [
     [
       "count",
@@ -19115,6 +19092,7 @@
   "f2b9f0ec0a0cdd88": "Could not start update download",
   "090e7070ddac5217": "Checking for updates…",
   "8c7ca771b5379228": "Could not update everything",
+  "43abe4c977c6e0c4": ["Update Grove to ", ["version"], " manually on this machine."],
   "59872434619c8cae": [["tooltip"], ": ", ["detail"]],
   "27800417c1db21cd": "Update release notes",
   "9dd53d8800e2c835": "Intel build on Apple Silicon",
@@ -19231,7 +19209,7 @@
   "3d9a2f6b9c114039": "Providers",
   "f4baf8deafbb227d": "Skipped",
   "f938bb483eb3d189": "restarts last",
-  "c7a96a282279387e": "update T3 Code on that machine",
+  "f539e7329d8b59de": "update Grove on that machine",
   "4a537961b4c9ed6d": "not connected",
   "b65827a0bb2842d9": "needs a manual update",
   "034c3b83bc55849a": ["on the ", ["channel"], " channel"],
@@ -19498,8 +19476,8 @@
   "ef55990f7990c126": [["machine"], ": ", ["failure"]],
   "a7be9c004ebea0fa": ["Not back after ", ["minutes"], " minutes"],
   "2d7f09fb99b5c4a9": "Update did not apply",
-  "03deefc7f37055c1": [
-    "T3 Code is still on ",
+  "69b25d6663651ff7": [
+    "Grove is still on ",
     ["current"],
     ". Install ",
     ["version"],
@@ -19531,13 +19509,13 @@
   "e7bc1ae8c3cc7ad1": [["step"], ", step ", ["number"], ", ", ["summary"]],
   "714f828e9d55616b": [["step"], ", step ", ["number"]],
   "8d802467f2a7f93b": "Show agent usage?",
-  "7722abfa18e471c0": "T3 Code reads these from each agent, system-wide. Pick which agents to allow.",
+  "0b76d2060100a55e": "Grove reads these from each agent, system-wide. Pick which agents to allow.",
   "d0eb90f0a42166b7": "Don't allow",
   "c23c1f8ee3808edb": "Allow",
   "bdce0ad68690fdc1": "Reads its session history, and its sign-in to match limits to your account and ask Anthropic for your reset credits.",
   "693a46777fff9c2c": "Reads its usage database, and its Go key to ask OpenCode for your Go limits.",
   "642b2fc0473884a4": "Reads its conversation history, and its sign-in to ask Google for your limits.",
-  "c28218a21b0c1bc4": "Asks Grok Build for your account's usage, using the API key you gave T3 Code.",
+  "0fd0b2d74793423d": "Asks Grok Build for your account's usage, using the API key you gave Grove.",
   "dd05e52097323d6a": "Reads its session history.",
   "7c9ec5cf59c9dbda": "Ahead of pace: spending faster than the window elapses",
   "5c8b7faca2aff2b3": "On pace with the window",
@@ -19608,8 +19586,8 @@
       "v": "v"
     }
   ],
+  "3f03d9cbb217bba5": "Grove cannot show limits for ChatGPT connections. View your usage in ChatGPT, or use a Codex CLI subscription login to see limits here.",
   "8bd6f07136317c8f": "No provider on the selected environments reports subscription limits.",
-  "2bebb2c9c65ced7b": "T3 Code cannot show limits for ChatGPT connections. View your usage in ChatGPT, or use a Codex CLI subscription login to see limits here.",
   "d57eef71f53204b9": "Cost",
   "794c799ae95f95cd": "Unpriced",
   "f22f04439026c7a9": "Tokens",
@@ -20240,7 +20218,7 @@
   "16f1a3f1b6ae2035": "This thread is no longer there.",
   "4963c6955bddfb92": "Loading the thread…",
   "11dd359b78813cb2": "Workflows breadcrumb",
-  "6dee991a67aeabcf": "Environment",
+  "5abb82a67c4b84e0": "Environment",
   "1cc2901cea59419c": "How to show workflows",
   "5a91caa9e89d9378": "Definitions",
   "97c2f81dfd3f97c7": "Workflows are off",
@@ -20437,6 +20415,7 @@
   "3db2fe8775c0c11c": "The environment session was revoked.",
   "dfed99393c514126": "This environment session has expired. Refresh the page or pair this device again.",
   "e86e515f1ecc08b7": "This environment session was revoked. Pair this device again to restore access.",
+  "e5b92b01fbe8d99b": "This environment session is no longer valid (invalid_credential). Refresh the page or quit and reopen Grove.",
   "34bb5bc6948a02bf": [
     "Could not load ",
     [
@@ -20590,7 +20569,7 @@
   "a7ed9f047a895afc": "Skip code blocks when reading",
   "c4bc14284dfb850e": "Preview",
   "327315889483ee44": "Play a short sample using the selected speech provider.",
-  "184c28e16922152d": "This is T3 Code. Your agent’s response is ready to read aloud.",
+  "ff841a03cccdd344": "This is Grove. Your agent’s response is ready to read aloud.",
   "95be9183d2878d55": "Stop preview",
   "92d17671e6a4dff8": "Play preview",
   "3b7e02db063aee0c": [
@@ -20770,6 +20749,24 @@
   "66825eec862c9c1c": "Turn on only what you want to try. You can turn any of them off here later.",
   "454bb336dd9f898e": "Go back",
   "0cba1f5dd57f69fe": "I understand",
+  "1d7cb7f552fc5bdb": [
+    "Let the Device panel lease simulators and emulators from your own",
+    " ",
+    {
+      "t": "a",
+      "i": 1,
+      "c": "Simlock"
+    },
+    " ",
+    "pool, added in",
+    " ",
+    {
+      "t": "Link",
+      "i": 2,
+      "c": "Devices"
+    },
+    ". An alpha that may change or break. Grove never installs Simlock."
+  ],
   "7fb7ec3e37bcad13": "Couldn't save. Try again.",
   "a1cf50ddc345b7f3": "Search archived threads",
   "7396d44bd1e6a2d7": "Clear search",
@@ -20778,7 +20775,6 @@
   "50423d47fe8e463f": "This copy can’t install updates. Run the AppImage directly or install the .deb on Ubuntu or Debian.",
   "c38ec1ad5100c82e": "Manual update required",
   "bfd4ecb7c3b3287e": "Open downloads",
-  "f463760dbdf1e4fa": ["Update T3 Code to ", ["version"], " manually on this machine."],
   "280f5129804c69ed": [["label"], " (optional)"],
   "025dcc42eb22e58a": "Open threads at your last message",
   "3b2d9ef9d4799c03": "Opening threads",

@@ -1387,7 +1387,7 @@ function WebhookEndpointField({
         </Button>
       </div>
       <p className="text-xs text-muted-foreground">
-        <T>Programs on this computer can post to this URL while T3 Code is running.</T>
+        <T>Programs on this computer can post to this URL while Grove is running.</T>
       </p>
     </div>
   );
@@ -1815,7 +1815,7 @@ function ScheduledTaskEditorForm({
     if (schedule.type === "once" && !offersOnce) {
       reportFailure(
         gt`Once is not available here`,
-        gt`This environment runs an older T3 Code. Update it to schedule a one-time task, or pick another schedule.`,
+        gt`This environment runs an older Grove. Update it to schedule a one-time task, or pick another schedule.`,
       );
       return;
     }

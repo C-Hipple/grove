@@ -30,7 +30,7 @@ describe("presentConnectionDiagnosis", () => {
     const state = backoff(
       new ConnectionTransientError({ reason: "network", detail: "No answer.", hop: "server" }),
     );
-    expect(diagnose(state)?.headline).toBe("T3 Code on Ubuntu did not answer");
+    expect(diagnose(state)?.headline).toBe("Grove on Ubuntu did not answer");
     expect(results(state)).toEqual(["device:ok", "server:failed"]);
     expect(diagnose(state)?.retryAttempt).toBe(3);
     expect(
@@ -75,11 +75,11 @@ describe("presentConnectionDiagnosis", () => {
     expect(revoked?.facts).toContainEqual(["Cause", "session_revoked"]);
 
     const missing = refused({ reason: "missing_credential" });
-    expect(missing?.headline).toBe("T3 Code on Ubuntu did not receive this app's sign-in");
+    expect(missing?.headline).toBe("Grove on Ubuntu did not receive this app's sign-in");
     expect(missing?.steps.join(" ")).toContain("t3 pair");
 
     expect(refused({ reason: "invalid_credential" })?.headline).toBe(
-      "T3 Code on Ubuntu did not accept this app",
+      "Grove on Ubuntu did not accept this app",
     );
 
     expect(

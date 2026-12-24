@@ -627,7 +627,7 @@ function UserTimelineRow({
   const userMessage = resolveUserMessagePresentation(row.message);
   const author =
     userMessage.attribution === "t3code"
-      ? "T3 Code"
+      ? "Grove"
       : gt({ context: "author of the user's own message" })`You`;
   // Messages from other agents fold to one line so the user's own messages stay easy to find.
   const folded = userMessage.attribution === "agent";
@@ -1069,7 +1069,7 @@ function UserTimelineRow({
           className="me-1 text-2xs text-muted-foreground/70"
           data-user-message-attribution="t3code"
         >
-          <T>Sent by T3 Code</T>
+          <T>Sent by Grove</T>
         </p>
       ) : null}
       {(row.message.inputIntent === "steer" ||

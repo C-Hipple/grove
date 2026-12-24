@@ -2643,7 +2643,7 @@ export function AboutSettingsPanel() {
       <SettingsSection id="legal" title={gt`Legal`}>
         <SettingsRow
           {...setting("privacy-policy")}
-          description={gt`The official T3 Code policy. This build sends no product usage data.`}
+          description={gt`The official Grove policy. This build sends no product usage data.`}
           control={
             <Button
               render={<a href={PRIVACY_POLICY_URL} target="_blank" rel="noreferrer noopener" />}
@@ -2656,7 +2656,7 @@ export function AboutSettingsPanel() {
         />
         <SettingsRow
           {...setting("open-source-licenses")}
-          description={gt`Notices for dependencies, assets, and optional tools used by T3 Code.`}
+          description={gt`Notices for dependencies, assets, and optional tools used by Grove.`}
           control={
             <Button
               render={<Link to="/settings/open-source-licenses" />}

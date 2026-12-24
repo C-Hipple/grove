@@ -1,6 +1,7 @@
 {
-  "eb8939d7f18bd058": "Échec du démarrage de T3 Code",
+  "4a4b168186dba0d5": "Échec du démarrage de Grove",
   "eb7a98801da6a8d7": "Ce home T3 n’est pas disponible",
+  "39159d78de84ab25": "Saisissez l’URL racine d’un serveur de développement Grove actif sur cet appareil, votre réseau local ou votre tailnet.",
   "a296e790f9a214aa": ["Passer à ", ["requestedApp"], " ?"],
   "0ce4afa127b42905": [
     "Le changement fermera ",
@@ -17,7 +18,6 @@
     ["requestedApp"],
     " vous-même pour continuer."
   ],
-  "64e0499bb84f2dbc": "Saisissez l’URL racine d’un serveur de développement T3 Code actif sur cet appareil, votre réseau local ou votre tailnet.",
   "be9c862bf6362cf6": "Saisissez le chemin complet du dossier de compilation contenant index.html.",
   "2fcf62b16083c240": "Impossible d’enregistrer le choix de l’interface",
   "e65bbe9fcd576a10": "OK",
@@ -32,31 +32,31 @@
   "c94fd55a1205c79a": ["Téléchargement de ", ["version"], " (", ["percent"], " %)."],
   "542df728e6d87def": "Consultez la page des versions pour trouver une mise à jour.",
   "c53bda742e62e95f": "Ouvrir les versions",
-  "d9798df2bfdb7606": "La politique gérée de votre organisation a empêché T3 Code de démarrer. Envoyez les détails ci-dessous à votre administrateur informatique.",
-  "1b72f23fba113a64": "Cette version de T3 Code ne prend pas en charge l’historique des migrations de la base de données. Utilisez la version qui a écrit en dernier dans la base ou installez une mise à jour compatible.",
-  "c92718b6fe31d19d": "T3 Code n’a pas pu démarrer",
+  "507500af956a4096": "La politique gérée de votre organisation a empêché Grove de démarrer. Envoyez les détails ci-dessous à votre administrateur informatique.",
   "2a1bb6d6e945a5e9": "Copier les détails",
   "36376190a4b2e0fa": "Quitter",
   "8ac85f6f6b935f15": "Le serveur n’a écrit aucune sortie.",
+  "c9668cb22e35bf4b": "Cette version de Grove ne prend pas en charge l’historique des migrations de la base de données. Utilisez la version qui a écrit en dernier dans la base ou installez une mise à jour compatible.",
   "4b99117c06a10209": ["Version ", ["version"], ". Journaux : ", ["logDir"]],
-  "c7854618856ecd2f": [
+  "dce611017e177861": [
     "Version ",
     ["version"],
-    ". T3 Code réessaie en arrière-plan. Journaux : ",
+    ". Grove réessaie en arrière-plan. Journaux : ",
     ["logDir"]
   ],
+  "f6290cb0efdb24a7": "Grove n’a pas pu démarrer",
   "4f12f349194f1c68": "Le backend WSL est toujours indisponible",
-  "1f0546c43b56fda7": "T3 Code utilisera le backend Windows pour ce lancement et réessaiera WSL au prochain démarrage de l’app.",
+  "0ab69a21b77f0aaf": "Grove utilisera le backend Windows pour ce lancement et réessaiera WSL au prochain démarrage de l’app.",
   "1d2cdba7f33a334f": "Le backend WSL n’a pas pu démarrer",
-  "19c7c339f6ddf76d": "Retour au backend Windows pour que T3 Code puisse s’ouvrir. Réactivez le backend WSL depuis Paramètres > Environnement une fois la distribution WSL réparée.",
-  "616835cbced0c721": "Un autre serveur T3 Code, comme le service en arrière-plan, utilise ce répertoire de données, ou un ancien service en arrière-plan est configuré pour lui. Arrêtez ce serveur. S’il s’agit d’un ancien service en arrière-plan, exécutez `t3 service uninstall` puis, si besoin, réinstallez avec `t3 service install` depuis une CLI à jour. Utilisez `npx t3@latest` si `t3` est absent ou obsolète, et passez `--base-dir` avec le home T3 du service à chaque commande. Rouvrez ensuite T3 Code. Vous pouvez aussi définir un T3CODE_HOME distinct pour cette app.",
-  "e40daab82b910e33": [
-    "Un autre serveur T3 Code, comme le service en arrière-plan, utilise ce répertoire de données, ou un ancien service en arrière-plan est configuré pour lui. Arrêtez ce serveur. S’il s’agit d’un ancien service en arrière-plan, exécutez `t3 service uninstall` puis, si besoin, réinstallez avec `t3 service install` depuis une CLI à jour. Utilisez `npx t3@latest` si `t3` est absent ou obsolète, et passez `",
+  "03b9bc959ec98394": "Retour au backend Windows pour que Grove puisse s’ouvrir. Réactivez le backend WSL depuis Paramètres > Environnement une fois la distribution WSL réparée.",
+  "24f722858fa1f666": "Un autre serveur Grove, comme le service en arrière-plan, utilise ce répertoire de données, ou un ancien service en arrière-plan est configuré pour lui. Arrêtez ce serveur. S’il s’agit d’un ancien service en arrière-plan, exécutez `t3 service uninstall` puis, si besoin, réinstallez avec `t3 service install` depuis une CLI à jour. Utilisez `npx t3@latest` si `t3` est absent ou obsolète, et passez `--base-dir` avec le home T3 du service à chaque commande. Rouvrez ensuite Grove. Vous pouvez aussi définir un T3CODE_HOME distinct pour cette app.",
+  "c941c03f5f122ac8": [
+    "Un autre serveur Grove, comme le service en arrière-plan, utilise ce répertoire de données, ou un ancien service en arrière-plan est configuré pour lui. Arrêtez ce serveur. S’il s’agit d’un ancien service en arrière-plan, exécutez `t3 service uninstall` puis, si besoin, réinstallez avec `t3 service install` depuis une CLI à jour. Utilisez `npx t3@latest` si `t3` est absent ou obsolète, et passez `",
     ["flag"],
-    "` à chaque commande. Rouvrez ensuite T3 Code. Vous pouvez aussi définir un T3CODE_HOME distinct pour cette app."
+    "` à chaque commande. Rouvrez ensuite Grove. Vous pouvez aussi définir un T3CODE_HOME distinct pour cette app."
   ],
-  "7fc0bf7ff06db7c0": [
-    "Le service en arrière-plan de T3 Code utilise ce home T3 (PID ",
+  "5004ff8f2a0d8fe6": [
+    "Le service en arrière-plan de Grove utilise ce home T3 (PID ",
     ["pid"],
     ", port ",
     ["port"],
@@ -64,32 +64,32 @@
     ["version"],
     "). Arrêtez-le avec `",
     ["command"],
-    "`, puis rouvrez T3 Code. Vous pouvez aussi définir un T3CODE_HOME distinct pour cette app."
+    "`, puis rouvrez Grove. Vous pouvez aussi définir un T3CODE_HOME distinct pour cette app."
   ],
-  "106ec272db8d72cb": [
-    "Le service en arrière-plan de T3 Code utilise ce home T3 (PID ",
+  "524a265c2b76a1c3": [
+    "Le service en arrière-plan de Grove utilise ce home T3 (PID ",
     ["pid"],
     ", port ",
     ["port"],
     "). Arrêtez-le avec `",
     ["command"],
-    "`, puis rouvrez T3 Code. Vous pouvez aussi définir un T3CODE_HOME distinct pour cette app."
+    "`, puis rouvrez Grove. Vous pouvez aussi définir un T3CODE_HOME distinct pour cette app."
   ],
-  "e9fcfbf8cf929cb5": [
-    "Un autre serveur T3 Code (par exemple `t3 serve`) utilise ce home T3 (PID ",
+  "ce52fb90a690dda4": [
+    "Un autre serveur Grove (par exemple `t3 serve`) utilise ce home T3 (PID ",
     ["pid"],
     ", port ",
     ["port"],
     ", version ",
     ["version"],
-    "). Arrêtez ce serveur et rouvrez T3 Code. Vous pouvez aussi définir un T3CODE_HOME distinct pour cette app."
+    "). Arrêtez ce serveur et rouvrez Grove. Vous pouvez aussi définir un T3CODE_HOME distinct pour cette app."
   ],
-  "d5d322d20e9186f9": [
-    "Un autre serveur T3 Code (par exemple `t3 serve`) utilise ce home T3 (PID ",
+  "6942808d7814f6b2": [
+    "Un autre serveur Grove (par exemple `t3 serve`) utilise ce home T3 (PID ",
     ["pid"],
     ", port ",
     ["port"],
-    "). Arrêtez ce serveur et rouvrez T3 Code. Vous pouvez aussi définir un T3CODE_HOME distinct pour cette app."
+    "). Arrêtez ce serveur et rouvrez Grove. Vous pouvez aussi définir un T3CODE_HOME distinct pour cette app."
   ],
   "8d0e24a49eef1cd1": "Vérifiez le serveur de développement et réessayez.",
   "84da4a267b180590": "Compilez l’application web dans ce dossier. La fenêtre se recharge dès que index.html apparaît.",
@@ -100,17 +100,17 @@
   "bec9cd92b8557fb9": "Configurer l’accessibilité",
   "b4083a48aa3b4572": "Configurer l’accès complet au disque",
   "399c67c8d01fcfa7": "Fermer l’assistant d’autorisations",
-  "66f4021184b218f3": "↑ Faites glisser T3 Code dans la liste ci-dessus",
-  "0ba0dfc92fae4ea6": "Faites glisser T3 Code vers Réglages Système, ou cliquez pour l’afficher dans le Finder",
+  "dd40470be5a45c33": "↑ Faites glisser Grove dans la liste ci-dessus",
+  "6d54546764de8069": "Faites glisser Grove vers Réglages Système, ou cliquez pour l’afficher dans le Finder",
   "8930286b4c6e67d8": "Aucune autorité de confiance n’a émis ce certificat.",
   "fafa28a9a0c86ad8": "Ce certificat ne correspond pas à cette adresse.",
   "534feb3050ddeb82": "Ce certificat a expiré ou n’est pas encore valide.",
   "b5c3a0e2519a5be0": [["origin"], " veut utiliser votre caméra et votre micro"],
   "b1ae3d5ae4066f18": [["origin"], " veut utiliser votre micro"],
   "fae6dfa023d0a4a4": [["origin"], " veut utiliser votre caméra"],
-  "30a8ef3bc97aaaae": "macOS a empêché T3 Code d’utiliser votre caméra et votre micro",
-  "124158efd50f261b": "macOS a empêché T3 Code d’utiliser votre micro",
-  "f000bce73720651f": "macOS a empêché T3 Code d’utiliser votre caméra",
+  "7c3c0cccab04c9b1": "macOS a empêché Grove d’utiliser votre caméra et votre micro",
+  "49221491652751c2": "macOS a empêché Grove d’utiliser votre micro",
+  "7806ae20b5f992b2": "macOS a empêché Grove d’utiliser votre caméra",
   "c345d00924a92be1": "Ouvrir",
   "744985ab3a0d1e4e": "Annuler",
   "7fbe6d61df6b59b8": ["Ouvrir ce lien ", ["protocol"], " ?"],
@@ -123,7 +123,7 @@
   "b6885e2f5a4dda1a": ["Empreinte : ", ["fingerprint"]],
   "adb80c5e0028772a": "Faites-lui confiance uniquement si vous savez que ce certificat appartient au site. Effacer les cookies de ce profil de navigateur l’oublie.",
   "08b5d738539b7463": ["Impossible de faire confiance au certificat de ", ["host"]],
-  "ee00a5e4bf95c9bf": "T3 Code n’a pas pu enregistrer cette approbation, la page reste donc bloquée. Vérifiez que le disque n’est pas plein et que son dossier de données est accessible en écriture, puis réessayez.",
+  "6d0782fe4f66d6dc": "Grove n’a pas pu enregistrer cette approbation, la page reste donc bloquée. Vérifiez que le disque n’est pas plein et que son dossier de données est accessible en écriture, puis réessayez.",
   "68efd8afc5acda41": "Autoriser",
   "b99b41c2bbd45a69": "Bloquer",
   "50f30c68d9047924": [["origin"], " souhaite connaître votre position"],
@@ -131,7 +131,7 @@
     ["origin"],
     " veut voir le texte et les images copiés dans le presse-papiers"
   ],
-  "3e5d36d1fd7f2bf4": "Autorisez T3 Code dans Réglages Système › Confidentialité et sécurité, puis redémarrez T3 Code.",
+  "ff2b9865cd231ed1": "Autorisez Grove dans Réglages Système › Confidentialité et sécurité, puis redémarrez Grove.",
   "3dc72d36f773ee32": "Quitter",
   "21da1557b49dac2b": "Rester",
   "91e43e48467582a4": "Quitter cette page ?",
@@ -144,20 +144,19 @@
   "936b24e87270b744": "Nightly",
   "e0b83984bb26f730": "Stable",
   "401d077e95c45668": "Vous êtes à jour !",
-  "8fad8b3d58041567": ["T3 Code ", ["version"], " est actuellement la version la plus récente."],
+  "9ad1ff9790263b2d": ["Grove ", ["version"], " est actuellement la version la plus récente."],
   "bc180ba81f137d59": "Mise à jour disponible",
-  "a26766a65f6111e3": "Une nouvelle version de T3 Code est disponible.",
-  "e63b9fa18a099b0c": ["T3 Code ", ["version"], " est disponible."],
-  "ea99dc48faea2f7d": ["Vous utilisez T3 Code ", ["version"], "."],
+  "1a4e6cf1d30d0ab0": "Une nouvelle version de Grove est disponible.",
+  "9bc25e64ad6cd85f": ["Vous utilisez Grove ", ["version"], "."],
   "716c7a6c7bba40ad": "Télécharger",
   "e821adbeb7085e2f": "Plus tard",
   "6b1b0f96f8c91702": "Téléchargement de la mise à jour",
-  "c9d7dc5db1cde9e3": "Une nouvelle version de T3 Code est déjà en cours de téléchargement.",
-  "5145d26d268fab9c": ["T3 Code ", ["version"], " est déjà en cours de téléchargement."],
+  "1647ae5a91060b21": "Une nouvelle version de Grove est déjà en cours de téléchargement.",
+  "badedb870b535a78": ["Grove ", ["version"], " est déjà en cours de téléchargement."],
   "e53efea34895f488": "Mise à jour prête",
-  "5565c71b971fc3dd": "Une nouvelle version de T3 Code est prête à être installée.",
-  "302750b9666e25e9": ["T3 Code ", ["version"], " est prêt à être installé."],
-  "20e91b9d22c2f46f": "T3 Code va redémarrer pour l’installer. Les tâches en cours seront interrompues.",
+  "37105f6180892bc9": "Une nouvelle version de Grove est prête à être installée.",
+  "78b6010541db6e31": ["Grove ", ["version"], " est prêt à être installé."],
+  "79ba05e5dadaed34": "Grove va redémarrer pour l’installer. Les tâches en cours seront interrompues.",
   "2a756fa33474e953": "Redémarrer",
   "ff98238d55935e08": "Échec de la recherche de mises à jour",
   "fd5639b545281ae6": "Impossible de rechercher des mises à jour.",
@@ -218,7 +217,7 @@
   "212f81a832f97856": "Tout ramener au premier plan",
   "b6cdad5a66a21f36": "Aide",
   "cfbdf75fdb0c8102": "Interface personnalisée",
-  "a2177e063575e325": "T3 Code chargera cette interface au démarrage. Revenez à l’originale via Affichage.",
+  "ccaadb812ec73387": "Grove chargera cette interface au démarrage. Revenez à l’originale via Affichage.",
   "8186594f19285dea": "URL du serveur de développement ou dossier de compilation",
   "d0e24bc088b596e9": "Parcourir…",
   "823f1de841139edb": "N’utilisez que du code de confiance.",
@@ -238,6 +237,7 @@
   "a99041bf11de0677": "Configuration du bureau",
   "4188ef53a7b02ef1": "Images",
   "c38ec1ad5100c82e": "Mise à jour manuelle requise",
+  "b45de3fb406ebf23": ["Grove ", ["version"], " est disponible."],
   "50423d47fe8e463f": "Cette copie ne peut pas installer les mises à jour. Lancez directement l’AppImage ou installez le paquet .deb sous Ubuntu ou Debian.",
   "9836bb67559ddebc": "Voir les téléchargements"
 }

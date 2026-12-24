@@ -188,6 +188,12 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
     -apple-system, BlinkMacSystemFont, "Inter Variable", "Segoe UI", system-ui, sans-serif;
   --font-mono:
     ui-monospace, "SF Mono", "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
+  --color-grove-canopy: #08221b;
+  --color-grove-forest: #0c4e3a;
+  --color-grove-mint: #10b981;
+  --color-grove-jade: #34d399;
+  --color-grove-sapling: #a7f3d0;
+  --color-grove-slate: #0f1715;
 }
 
 @theme inline {
