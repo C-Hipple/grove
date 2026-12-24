@@ -11,12 +11,9 @@ Install the `t3` CLI first ([Command line](./install.md#command-line)), then run
 | Open it in a browser                    | `t3 pair`                                                 |
 | Install and start (or repair)           | `t3 service install`                                      |
 | Check status and log path               | `t3 service status`                                       |
-| Update to a newer release               | `t3 update`                                               |
 | Restart                                 | `t3 service restart`                                      |
 | Stop and remove from startup            | `t3 service uninstall`                                    |
 | Remove service, launcher, and downloads | `t3 uninstall` (keeps `~/.t3/userdata` and `service.env`) |
-
-- `t3 update` asks before restarting (pass `--yes` in scripts). Pin a version with `t3 update 0.0.42`, switch tracks with `--channel nightly`, or downgrade with `--allow-downgrade`.
 
 ## Open it in a browser
 

@@ -19562,7 +19562,7 @@
     " les prenne en charge."
   ],
   "95e8a42009e3e264": "Cette app ne peut pas basculer : son serveur n’est pas connecté, sa base de données ne peut donc pas être vérifiée.",
-  "87bfe43f232120be": ["lancez `", ["command"], "` sur cette machine"],
+  "ba4bdd52a2d165b9": "son service en arrière-plan ne peut pas passer à une version antérieure",
   "57b3e781016d3dff": "exécute un build preview",
   "c046472a4d7893f5": "changez le canal de mise à jour sur cette machine",
   "a939bb5278f574b8": "changez l’app Mac sur ce Mac",

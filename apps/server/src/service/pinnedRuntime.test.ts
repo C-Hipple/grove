@@ -23,8 +23,11 @@ import {
   pinnedRuntimePaths,
   PinnedRuntimeInstallError,
   pointServicePathAtRuntime,
+  posixLauncherScript,
   type PinnedRuntimeProgress,
   prunePinnedRuntimes,
+  recordPinnedRuntimeLauncher,
+  resolveLauncherPath,
 } from "./pinnedRuntime.ts";
 import { SERVICE_LAUNCHER_CONTEXT_ENV, SERVICE_LAUNCHER_PROTOCOL } from "./serviceProtocol.ts";
 
@@ -651,6 +654,49 @@ it.layer(NodeServices.layer)("prunePinnedRuntimes", (it) => {
     }),
   );
 
+  it.effect.each([
+    { name: "no launcher records", recorded: undefined },
+    { name: "whole launcher records", recorded: "/opt/t3\n" },
+    // An interrupted append cut this record short.
+    { name: "an unterminated launcher record", recorded: "/opt/t" },
+    // Another process's append is cut short after this one reads the records.
+    { name: "a record cut short after the read", recorded: "/opt/t3\n", cut: "/opt/t" },
+  ])("keeps the runtime a recorded launcher off PATH points at with $name", ({ recorded, cut }) =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const { baseDir, versionsDir } = yield* setup(["1.0.0", "2.0.0"]);
+      const launchersFile = path.join(baseDir, "runtime", "launchers");
+      if (recorded !== undefined) yield* fs.writeFileString(launchersFile, recorded);
+      // A launcher in the T3 home itself, which neither PATH nor the default bin dir reaches.
+      const launcher = path.join(baseDir, "t3");
+      yield* fs.writeFileString(launcher, posixLauncherScript(path.join(versionsDir, "2.0.0/t3")));
+
+      yield* recordPinnedRuntimeLauncher({ baseDir, launcher }).pipe(
+        Effect.provideService(FileSystem.FileSystem, {
+          ...fs,
+          readFileString: (file, encoding) =>
+            fs
+              .readFileString(file, encoding)
+              .pipe(
+                Effect.tap(() =>
+                  cut === undefined || file !== launchersFile
+                    ? Effect.void
+                    : fs.writeFileString(file, cut, { flag: "a" }),
+                ),
+              ),
+        }),
+      );
+      const removed = yield* prunePinnedRuntimes({ baseDir, keep: [] }).pipe(
+        Effect.provideService(ProcessRunner.ProcessRunner, lsofRunner("p42\nftxt\nn/bin/sh\n")),
+        Effect.provideService(HostProcess.Platform, "darwin"),
+        Effect.provideService(HostProcess.Environment, { PATH: "" }),
+        Effect.provideService(HostProcess.HomeDirectory, baseDir),
+      );
+      assert.deepEqual(removed, ["1.0.0"]);
+    }),
+  );
+
   it.effect("keeps a recorded Windows shim target reached through a junction", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
@@ -768,5 +814,41 @@ it.layer(NodeServices.layer)("pointServicePathAtRuntime", (it) => {
         assert.equal(service.PATH, "/home/user/.t3/runtime/versions/1.1.0:/usr/bin:/bin");
         assert.equal(foreground.PATH, installedPath);
       }),
+  );
+});
+
+it.layer(NodeServices.layer)("resolveLauncherPath", (it) => {
+  it.effect("finds the launcher a bare command name resolved to on PATH", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const delimiter = (yield* HostProcess.Platform) === "win32" ? ";" : ":";
+      const root = yield* fs.makeTempDirectoryScoped({ prefix: "t3-launcher-" });
+      const launcher = path.join(root, "bin/t3");
+      yield* fs.makeDirectory(path.dirname(launcher), { recursive: true });
+      yield* fs.writeFileString(launcher, "", { mode: 0o755 });
+
+      const bare = yield* resolveLauncherPath.pipe(
+        Effect.provideService(HostProcess.InvokedAs, "t3"),
+        Effect.provideService(HostProcess.Environment, {
+          PATH: [path.join(root, "missing"), path.join(root, "bin")].join(delimiter),
+        }),
+        Effect.provideService(HostProcess.WorkingDirectory, root),
+      );
+      const relative = yield* resolveLauncherPath.pipe(
+        Effect.provideService(HostProcess.InvokedAs, "./bin/t3"),
+        Effect.provideService(HostProcess.Environment, { PATH: "" }),
+        Effect.provideService(HostProcess.WorkingDirectory, root),
+      );
+      const absent = yield* resolveLauncherPath.pipe(
+        Effect.provideService(HostProcess.InvokedAs, "t3"),
+        Effect.provideService(HostProcess.Environment, { PATH: path.join(root, "missing") }),
+        Effect.provideService(HostProcess.WorkingDirectory, root),
+      );
+
+      assert.equal(bare, launcher);
+      assert.equal(relative, launcher);
+      assert.equal(absent, undefined);
+    }),
   );
 });

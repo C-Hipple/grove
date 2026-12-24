@@ -19512,7 +19512,7 @@
     " as tenha."
   ],
   "95e8a42009e3e264": "Este app não pode mudar: o servidor dele não está conectado, então o banco de dados não pode ser verificado.",
-  "87bfe43f232120be": ["execute `", ["command"], "` lá"],
+  "ba4bdd52a2d165b9": "o serviço em segundo plano não pode mudar para uma versão mais antiga",
   "57b3e781016d3dff": "roda uma build de pré-visualização",
   "c046472a4d7893f5": "mude o canal de atualização nessa máquina",
   "a939bb5278f574b8": "mude o app para Mac naquele Mac",

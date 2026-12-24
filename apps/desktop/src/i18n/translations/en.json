@@ -44,9 +44,9 @@
   "1f0546c43b56fda7": "T3 Code will use the Windows backend for this launch and retry WSL the next time the app starts.",
   "1d2cdba7f33a334f": "WSL backend couldn't start",
   "19c7c339f6ddf76d": "Falling back to the Windows backend so T3 Code can open. Re-enable the WSL backend from Settings > Environment once the WSL distro is fixed.",
-  "f0740730be8261b3": "Another T3 Code server, such as the background service, is using this data directory, or an older background service is set up for it. Stop that server or try `t3 update`. If the older launcher cannot update, run `t3 service uninstall` and optionally reinstall with `t3 service install` from a current CLI. Use `npx t3@latest` if `t3` is missing or outdated, and pass `--base-dir` with the service's T3 home to each command. Then reopen T3 Code. You can also set a separate T3CODE_HOME for this app.",
-  "de1061dd4b83358f": [
-    "Another T3 Code server, such as the background service, is using this data directory, or an older background service is set up for it. Stop that server or try `t3 update`. If the older launcher cannot update, run `t3 service uninstall` and optionally reinstall with `t3 service install` from a current CLI. Use `npx t3@latest` if `t3` is missing or outdated, and pass `",
+  "616835cbced0c721": "Another T3 Code server, such as the background service, is using this data directory, or an older background service is set up for it. Stop that server. For an older background service, run `t3 service uninstall` and optionally reinstall with `t3 service install` from a current CLI. Use `npx t3@latest` if `t3` is missing or outdated, and pass `--base-dir` with the service's T3 home to each command. Then reopen T3 Code. You can also set a separate T3CODE_HOME for this app.",
+  "e40daab82b910e33": [
+    "Another T3 Code server, such as the background service, is using this data directory, or an older background service is set up for it. Stop that server. For an older background service, run `t3 service uninstall` and optionally reinstall with `t3 service install` from a current CLI. Use `npx t3@latest` if `t3` is missing or outdated, and pass `",
     ["flag"],
     "` to each command. Then reopen T3 Code. You can also set a separate T3CODE_HOME for this app."
   ],

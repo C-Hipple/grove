@@ -36,7 +36,6 @@ import type { threadCommand } from "./cli/thread.ts";
 import type { traceCommand } from "./cli/trace.ts";
 import type { triageCommand } from "./cli/triage.ts";
 import type { uninstallCommand } from "./cli/uninstall.ts";
-import type { updateCommand } from "./cli/update.ts";
 import type { workflowCommand } from "./cli/workflow.ts";
 import { extendConnectionAttemptTimeout, keepOutboundFetchOnHttp1 } from "./outboundHttp.ts";
 
@@ -100,7 +99,6 @@ type LoadedCliSubcommand =
   | typeof feedbackCommand
   | typeof workflowCommand
   | typeof serviceCommand
-  | typeof updateCommand
   | typeof installCommand
   | typeof uninstallCommand
   | typeof serviceLauncherCommand
@@ -207,12 +205,6 @@ function makeSubcommandEntries(): ReadonlyArray<CliSubcommand | LazySubcommandDe
       name: "service",
       description: "Manage the T3 Code background service.",
       load: () => import("./cli/service.ts").then((m) => m.serviceCommand),
-    },
-    {
-      name: "update",
-      description:
-        "Download a newer t3 and switch this machine to it, including the background service when one is installed.",
-      load: () => import("./cli/update.ts").then((m) => m.updateCommand),
     },
     {
       name: "install",

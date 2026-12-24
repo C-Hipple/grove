@@ -19279,7 +19279,7 @@
     " has them."
   ],
   "95e8a42009e3e264": "This app cannot switch: its server is not connected, so its database cannot be checked.",
-  "87bfe43f232120be": ["run `", ["command"], "` there"],
+  "ba4bdd52a2d165b9": "its background service cannot move to an older version",
   "57b3e781016d3dff": "runs a preview build",
   "c046472a4d7893f5": "change the update track on that machine",
   "a939bb5278f574b8": "switch the Mac app on that Mac",

@@ -31,7 +31,7 @@ It works with Claude Code, Codex, OpenCode, Grok Build, Antigravity, Kiro, Pi, M
 
 ## Install
 
-The installers below install the official T3 Code, not this fork. To run this fork, build it from source with the [development runbook](./docs/operations/00_development.md#first-checkout), and don't run `t3 update` on it: updates come from the official releases.
+The installers below install the official T3 Code, not this fork. To run this fork, build it from source with the [development runbook](./docs/operations/00_development.md#first-checkout). To update it, pull its changes and build again.
 
 ### Desktop app
 

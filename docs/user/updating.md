@@ -18,7 +18,7 @@ Click the **Update** button at the bottom of the sidebar to update outdated prov
 
 In the desktop app, change **Settings → About → Update track**.
 
-- Moving a background service to an older Stable release requires running `t3 update --channel stable --allow-downgrade`.
+- A background service cannot move to an older release, so it is skipped when Stable is behind the Nightly it runs.
 - A switch is blocked if your database has schema changes the target track doesn't support yet.
 
 ## Continue threads after restarts
@@ -34,7 +34,7 @@ In the desktop app, change **Settings → About → Update track**.
 | Situation                           | Action                                                                                              |
 | ----------------------------------- | --------------------------------------------------------------------------------------------------- |
 | Background service / desktop server | Click **Update to …** beside **Version** in **Settings → Environment** (the app relaunches itself). |
-| Installed `t3` CLI                  | Run `t3 update <version>` (then `t3 service restart` if you declined the restart prompt).           |
+| Built from source                   | Pull the changes, build again, and restart the server.                                              |
 | `npx` server                        | Stop the server and relaunch with `npx t3@<version>` and your usual flags.                          |
 | Package manager (Nix, AUR)          | Update via your package manager.                                                                    |
 

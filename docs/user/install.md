@@ -2,7 +2,7 @@
 
 T3 Code runs coding agents on your computer and lets you control them from the desktop app or your browser.
 
-> **This is a local-only fork.** The installers, packages and `t3 update` on this page fetch the official T3 Code, which still includes the cloud, phone and remote features this fork removes. To run the fork itself, [build it from source](../operations/00_development.md#first-checkout).
+> **This is a local-only fork.** The installers and packages on this page fetch the official T3 Code, which still includes the cloud, phone and remote features this fork removes. To run the fork itself, [build it from source](../operations/00_development.md#first-checkout).
 
 ## Requirements
 
@@ -29,7 +29,6 @@ Set `T3CODE_CHANNEL=nightly` for nightly builds or `T3CODE_VERSION=<ver>` to pin
 | Start server and open web app | `t3` (or `t3 ./my-project`)                                             |
 | Start server without browser  | `t3 serve`                                                              |
 | Run in the background         | `t3 service install` ([Background service](./background-service.md))    |
-| Update                        | `t3 update`                                                             |
 | Reclaim database space        | `t3 doctor` ([Details](./background-service.md#reclaim-database-space)) |
 | Uninstall                     | `t3 uninstall`                                                          |
 
