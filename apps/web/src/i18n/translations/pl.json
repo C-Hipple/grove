@@ -15931,14 +15931,13 @@
   "e1fcc4b74faaae02": "Usuń skrót…",
   "efa55bbb1d3aa45e": "Przejrzyj zmiany",
   "3e02b74615e20d82": "Konfiguracja ręczna",
-  "50c2ef424aeaed45": [
+  "fad86ec2c3b74901": [
     "Wyłącz przechwytywanie w Grove, aby to zatrzymać. Usuń skrót z ",
     {
       "i": 1,
       "v": "v"
     },
-    " ",
-    "aby zwolnić klawisze."
+    " aby zwolnić klawisze."
   ],
   "4bf700ad94c0c486": "Dodałem skrót",
   "cfbbe439fd61d6dd": "Konto ChatGPT do połączenia",
