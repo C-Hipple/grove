@@ -1,6 +1,6 @@
 {
   "4a4b168186dba0d5": "Grove 启动失败",
-  "eb7a98801da6a8d7": "此 T3 主目录不可用",
+  "2bfee75133a8c794": "此 Grove 主目录不可用",
   "39159d78de84ab25": "请输入正在此设备、局域网或 Tailscale 网络上运行的 Grove 开发服务器的根 URL。",
   "a296e790f9a214aa": ["切换到 ", ["requestedApp"], "？"],
   "0ce4afa127b42905": [
@@ -46,8 +46,8 @@
     ["baseDir"],
     "，或此目录已配置旧版 T3 Code 后台服务。请停止该服务器或移除该服务，然后重新打开 Grove。你也可以为此应用设置单独的 T3CODE_HOME。"
   ],
-  "f0134d9c0b5c8278": [
-    "官方 T3 Code 后台服务正在使用此 T3 主目录（PID ",
+  "690480d73635f054": [
+    "官方 T3 Code 后台服务正在使用此 Grove 主目录（PID ",
     ["pid"],
     "，端口 ",
     ["port"],
@@ -55,15 +55,15 @@
     ["version"],
     "）。请停止该服务，然后重新打开 Grove。你也可以为此应用设置单独的 T3CODE_HOME。"
   ],
-  "b50bd6e2f60c4d81": [
-    "官方 T3 Code 后台服务正在使用此 T3 主目录（PID ",
+  "804a32735c26a8ce": [
+    "官方 T3 Code 后台服务正在使用此 Grove 主目录（PID ",
     ["pid"],
     "，端口 ",
     ["port"],
     "）。请停止该服务，然后重新打开 Grove。你也可以为此应用设置单独的 T3CODE_HOME。"
   ],
-  "ce52fb90a690dda4": [
-    "另一个 Grove 服务器（例如 `t3 serve`）正在使用此 T3 主目录（PID ",
+  "85737af0613c3a51": [
+    "另一个 Grove 服务器（例如 `grove serve`）正在使用此 Grove 主目录（PID ",
     ["pid"],
     "，端口 ",
     ["port"],
@@ -71,8 +71,8 @@
     ["version"],
     "）。请停止该服务器，然后重新打开 Grove。你也可以为此应用设置单独的 T3CODE_HOME。"
   ],
-  "6942808d7814f6b2": [
-    "另一个 Grove 服务器（例如 `t3 serve`）正在使用此 T3 主目录（PID ",
+  "fc47aa7121af7468": [
+    "另一个 Grove 服务器（例如 `grove serve`）正在使用此 Grove 主目录（PID ",
     ["pid"],
     "，端口 ",
     ["port"],

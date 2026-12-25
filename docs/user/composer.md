@@ -51,7 +51,7 @@ Slash commands (such as `/compact` or `/context`) wait for the current turn to f
 
 ## Custom models and defaults
 
-- **Remembered defaults**: T3 Code remembers your last provider, model, and options for new threads. A project's configured model overrides this. Leaving reasoning level or service tier unset uses the provider's default.
+- **Remembered defaults**: Grove remembers your last provider, model, and options for new threads. A project's configured model overrides this. Leaving reasoning level or service tier unset uses the provider's default.
 - **Custom models**: Add unlisted models in **Settings → Providers → Models** (not supported for Antigravity, which uses its account catalog).
 - **Rename a built-in model everywhere**: Add an entry in the server's `userdata/settings.json`:
 
@@ -123,7 +123,7 @@ through your selected environment and use API billing. They share the API keys s
 voice, then use the preview to try it. For OpenRouter, you can choose **Sign in with OpenRouter**
 instead of pasting a key: OpenRouter creates a key for your environment after you approve it. If
 your environment isn't reachable over HTTPS or on this computer, OpenRouter shows a code to paste
-back into T3 Code instead.
+back into Grove instead.
 
 **Local model** reads replies on your selected environment, so the text never leaves it.
 Download a model once from the same settings page, where you can search models and filter them by
@@ -190,7 +190,7 @@ Attached context—files, terminal excerpts, diff/file review comments, preview 
 
 Select any file chip in a draft or sent message to preview it (syntax-highlighted code/JSON, rendered/raw Markdown/HTML/CSV/TSV, audio playback, and ZIP folder browsing). Select **Load anyway** when an attachment exceeds the preview download limit.
 
-When a preview asks for a file password, enter it and select **Unlock**. T3 Code uses the password on your device. It can unlock supported PDF, ZIP, Office, and OpenDocument files. Ebooks protected by DRM need a compatible reader.
+When a preview asks for a file password, enter it and select **Unlock**. Grove uses the password on your device. It can unlock supported PDF, ZIP, Office, and OpenDocument files. Ebooks protected by DRM need a compatible reader.
 
 ## Images and videos in messages
 
@@ -206,4 +206,4 @@ Following an agent's file link to a file outside the workspace opens it read-onl
 
 ## HTML and PDF files in the file viewer
 
-HTML and PDF files open rendered (HTML previews are sandboxed from your T3 Code session; line-specific HTML links open source view).
+HTML and PDF files open rendered (HTML previews are sandboxed from your Grove session; line-specific HTML links open source view).

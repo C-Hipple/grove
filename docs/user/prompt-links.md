@@ -1,6 +1,6 @@
 # Prompt links
 
-A prompt link opens T3 Code with a prefilled draft—useful for bookmarks, scripts and launchers on your computer.
+A prompt link opens Grove with a prefilled draft—useful for bookmarks, scripts and launchers on your computer.
 
 Links **never** auto-send or change your permission mode, branch, or worktree. They only open a draft for you to review and send.
 
@@ -34,10 +34,10 @@ Replace `3773` with your port if you changed it. For the desktop app, start the 
 - **`pr`**: Opens the thread linked to that PR, or prepares a new worktree draft on the PR branch after you confirm checkout.
 - **Thread prompt link** (`http://localhost:3773/<environment>/<thread>?prompt=…`): Prefills that thread's composer (asks before overwriting an existing draft).
 
-`repo` and `pr` URLs work on any source control host T3 Code supports, such as GitLab or Bitbucket Cloud. Links to other hosts are refused, and a repository off GitHub is always shown with its host.
+`repo` and `pr` URLs work on any source control host Grove supports, such as GitLab or Bitbucket Cloud. Links to other hosts are refused, and a repository off GitHub is always shown with its host.
 
-T3 Code strips invisible characters (such as zero-width and hidden tag characters) and warns you if a prompt contained them.
+Grove strips invisible characters (such as zero-width and hidden tag characters) and warns you if a prompt contained them.
 
 ## Link to a thread
 
-**Copy thread** copies a link that opens the thread in T3 Code on this computer and pastes into any composer as a thread chip.
+**Copy thread** copies a link that opens the thread in Grove on this computer and pastes into any composer as a thread chip.

@@ -841,7 +841,7 @@ describe("CodexAdapter session lifecycle & initialize", () => {
       assert.instanceOf(failure.cause, ProviderSetupError);
       assert.equal(
         failure.cause.message,
-        "Codex 0.144.3 does not work with this T3 Code release. Update Codex to >=0.159.0, then retry.",
+        "Codex 0.144.3 does not work with this Grove release. Update Codex to >=0.159.0, then retry.",
       );
     }).pipe(Effect.scoped, Effect.provide(layerAdapterTest)),
   );
@@ -2574,7 +2574,7 @@ describe("CodexAdapter compaction, hooks, audio, effort & thread resume", () => 
                 const mk = (id: string) => ({
                   type: itemType,
                   id,
-                  ...(itemType === "webSearch" ? { query: "T3 Code", action: null } : {}),
+                  ...(itemType === "webSearch" ? { query: "Grove", action: null } : {}),
                 });
                 yield* controller.emitItem({
                   phase: "started",
@@ -4662,7 +4662,7 @@ describe("CodexAdapter retries, failure classification, reasoning & media", () =
                     id: `image-${index}`,
                     status: "completed",
                     result: secretBytes,
-                    revisedPrompt: "A tree shaped like T3",
+                    revisedPrompt: "A tree shaped like Grove",
                     transparentBackground: true,
                     ...image,
                   },

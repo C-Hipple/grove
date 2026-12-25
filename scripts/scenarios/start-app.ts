@@ -197,7 +197,7 @@ const startApp = Effect.fn("startApp")(function* (input: {
 const command = Command.make(
   "start-app",
   {
-    home: Argument.String("t3-home").pipe(Argument.withDescription("T3 home to recreate.")),
+    home: Argument.String("t3-home").pipe(Argument.withDescription("Grove home to recreate.")),
     ports: Argument.String("port").pipe(
       Argument.withDescription("<host> <web-port>"),
       Argument.variadic(),

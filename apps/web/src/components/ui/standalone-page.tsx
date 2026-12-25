@@ -23,13 +23,11 @@ export function StandalonePageHeader({
   return (
     <>
       <div className="flex items-baseline justify-between gap-3 text-muted-foreground">
-        {/* oxlint-disable-next-line t3code/no-untranslated-copy -- product name */}
         <span className="flex items-center gap-1.5" role="img" aria-label="Grove">
           <T3Wordmark
             className="size-4 shrink-0 text-grove-mint dark:text-grove-jade"
             aria-hidden
           />
-          {/* oxlint-disable-next-line t3code/no-untranslated-copy -- product wordmark */}
           <span className="text-lg font-semibold tracking-tight text-foreground">Grove</span>
         </span>
         {context ? <span className="text-sm">{context}</span> : null}

@@ -265,7 +265,7 @@ export const resolveServerConfig = Effect.fn("config.resolveServerConfig")(funct
         baseDir,
       ]);
       return yield* new CliError.UserError({
-        cause: `A T3 Code server is already running for ${baseDir} (pid ${runtime.value.pid}, ${runtime.value.origin}). To open it, run \`${pairCommand}\` and open the pairing URL it prints. To start another server, stop this one first or use a different --base-dir.`,
+        cause: `A Grove server is already running for ${baseDir} (pid ${runtime.value.pid}, ${runtime.value.origin}). To open it, run \`${pairCommand}\` and open the pairing URL it prints. To start another server, stop this one first or use a different --base-dir.`,
       });
     }
   }
@@ -324,7 +324,7 @@ export const resolveServerConfig = Effect.fn("config.resolveServerConfig")(funct
   const loopbackHost = loopbackBindAddress(chosenHost);
   if (loopbackHost === undefined) {
     return yield* new CliError.UserError({
-      cause: `T3 Code only listens on this machine, so it cannot use the host "${chosenHost}". Use 127.0.0.1 or ::1, or remove --host and T3CODE_HOST.`,
+      cause: `Grove only listens on this machine, so it cannot use the host "${chosenHost}". Use 127.0.0.1 or ::1, or remove --host and T3CODE_HOST.`,
     });
   }
   const host =

@@ -46,7 +46,7 @@ it.layer(NodeServices.layer)("groveUpdate", (it) => {
       const versionDir = path.join(home, "runtime/versions/1.2.3");
       const paths = {
         versionDir,
-        entryPath: path.join(versionDir, "t3"),
+        entryPath: path.join(versionDir, "grove"),
         sentinelPath: path.join(versionDir, ".install-complete"),
       };
       const link = GroveUpdate.linkCommand(paths).pipe(
@@ -56,7 +56,7 @@ it.layer(NodeServices.layer)("groveUpdate", (it) => {
       yield* fs.symlink("/checkout/t3", command);
 
       assert.equal((yield* link).status, "linked");
-      assert.equal(yield* fs.readLink(command), path.join(home, "runtime/current/t3"));
+      assert.equal(yield* fs.readLink(command), path.join(home, "runtime/current/grove"));
 
       yield* fs.remove(command);
       yield* fs.writeFileString(command, "mine");

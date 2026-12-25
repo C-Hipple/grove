@@ -1,6 +1,6 @@
 {
   "4a4b168186dba0d5": "Grove failed to start",
-  "eb7a98801da6a8d7": "This T3 home is unavailable",
+  "2bfee75133a8c794": "This Grove home is unavailable",
   "39159d78de84ab25": "Enter the root URL of a running Grove development server on this device, your LAN or your tailnet.",
   "a296e790f9a214aa": ["Switch to ", ["requestedApp"], "?"],
   "0ce4afa127b42905": [
@@ -50,8 +50,8 @@
     ["baseDir"],
     ", or an older T3 Code background service is set up for it. Stop that server, or remove that service, then reopen Grove. You can also set a separate T3CODE_HOME for this app."
   ],
-  "f0134d9c0b5c8278": [
-    "An official T3 Code background service is using this T3 home (PID ",
+  "690480d73635f054": [
+    "An official T3 Code background service is using this Grove home (PID ",
     ["pid"],
     ", port ",
     ["port"],
@@ -59,15 +59,15 @@
     ["version"],
     "). Stop that service and reopen Grove. You can also set a separate T3CODE_HOME for this app."
   ],
-  "b50bd6e2f60c4d81": [
-    "An official T3 Code background service is using this T3 home (PID ",
+  "804a32735c26a8ce": [
+    "An official T3 Code background service is using this Grove home (PID ",
     ["pid"],
     ", port ",
     ["port"],
     "). Stop that service and reopen Grove. You can also set a separate T3CODE_HOME for this app."
   ],
-  "ce52fb90a690dda4": [
-    "Another Grove server (for example `t3 serve`) is using this T3 home (PID ",
+  "85737af0613c3a51": [
+    "Another Grove server (for example `grove serve`) is using this Grove home (PID ",
     ["pid"],
     ", port ",
     ["port"],
@@ -75,8 +75,8 @@
     ["version"],
     "). Stop that server and reopen Grove. You can also set a separate T3CODE_HOME for this app."
   ],
-  "6942808d7814f6b2": [
-    "Another Grove server (for example `t3 serve`) is using this T3 home (PID ",
+  "fc47aa7121af7468": [
+    "Another Grove server (for example `grove serve`) is using this Grove home (PID ",
     ["pid"],
     ", port ",
     ["port"],

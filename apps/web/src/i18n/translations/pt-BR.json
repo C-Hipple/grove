@@ -1264,6 +1264,46 @@
       }
     ]
   ],
+  "cf1d01ed3dfa53fd": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Escreveu ", ["count"], " relatório de feedback do Grove"],
+        "other": ["Escreveu ", ["count"], " relatórios de feedback do Grove"]
+      }
+    ]
+  ],
+  "0c985508062865bf": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tentou escrever ", ["count"], " relatório de feedback do Grove"],
+        "other": ["Tentou escrever ", ["count"], " relatórios de feedback do Grove"]
+      }
+    ]
+  ],
+  "9ef5a925ff01ce4f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Pesquisou ferramentas do Grove ", ["count"], " vez"],
+        "other": ["Pesquisou ferramentas do Grove ", ["count"], " vezes"]
+      }
+    ]
+  ],
+  "c2abf7946075fdb6": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tentou pesquisar ferramentas do Grove ", ["count"], " vez"],
+        "other": ["Tentou pesquisar ferramentas do Grove ", ["count"], " vezes"]
+      }
+    ]
+  ],
   "8c1d2bab52241228": [
     [
       "count",
@@ -2624,7 +2664,7 @@
   "234781867132ce21": ["Este app não tem permissão para acessar ", ["host"]],
   "b8bb0ff1e15361f9": ["O Grove em ", ["host"], " não aceitou este app"],
   "33f2a06d673a1eb5": ["O Grove em ", ["host"], " não respondeu"],
-  "27d79f107c62201c": "Execute `t3 pair` neste computador e abra o link exibido.",
+  "a0d0184de7c27762": "Execute `grove pair` neste computador e abra o link exibido.",
   "992cf66bffaa469d": "No app para desktop, reinicie o Grove.",
   "9f2e196264c48866": ["Atualize o Grove em ", ["host"], "."],
   "5b28293e5ce9b783": "Recarregue ou reinicie o Grove.",
@@ -2932,20 +2972,20 @@
   "d08ccb18ce9f350f": "A conexão HTTP do ambiente não está pronta.",
   "a73d2c3ed489108b": ["O ambiente ", ["environmentId"], " está bloqueado."],
   "c1600e511e771dce": ["O ambiente ", ["environmentId"], " não está conectado."],
-  "90164b8a5bf68c9f": [
-    "Não foi possível confirmar que o servidor voltou em t3@",
+  "7847619b28a169ae": [
+    "Não foi possível confirmar que o servidor voltou em Grove ",
     ["version"],
     ". Reconecte para verificar o resultado da atualização."
   ],
-  "0c081aa150cccda2": [
-    "A atualização t3@",
+  "6944949f2d5e3a02": [
+    "A atualização Grove ",
     ["version"],
     " terminou antes de o servidor aceitar a reinicialização."
   ],
   "a21dc78925a16ea3": "O app para desktop voltou sem instalar a atualização preparada.",
-  "a39fc2719a7760d6": ["A atualização t3@", ["version"], " foi aplicada."],
-  "94a4108f41bb9fa7": ["A atualização t3@", ["version"], " foi revertida."],
-  "b0e78051d0f50f7d": ["A atualização t3@", ["version"], " falhou."],
+  "1df7d87b7d465aac": ["A atualização Grove ", ["version"], " foi aplicada."],
+  "d80799e0cf49b003": ["A atualização Grove ", ["version"], " foi revertida."],
+  "4123b31d6c3f6e3e": ["A atualização Grove ", ["version"], " falhou."],
   "271334d88b8554f9": "Falha ao atualizar o servidor.",
   "65a0c52354e19a48": [
     "Esta build ",
@@ -3899,87 +3939,87 @@
       }
     ]
   ],
-  "f07ed192005ff2e7": [
+  "9046c2d919b64bdd": [
     [
       "status",
       "select",
       {
-        "completed": "Criou threads do T3",
-        "declined": "Recusou-se a criar threads do T3",
-        "failed": "Falha ao criar threads do T3",
-        "inProgress": "Criando threads do T3",
-        "other": "Criando threads do T3",
-        "stopped": "Parou de criar threads do T3"
+        "completed": "Criou threads do Grove",
+        "declined": "Recusou-se a criar threads do Grove",
+        "failed": "Falha ao criar threads do Grove",
+        "inProgress": "Criando threads do Grove",
+        "other": "Criando threads do Grove",
+        "stopped": "Parou de criar threads do Grove"
       }
     ]
   ],
-  "8cba2374c6af2325": [
+  "f9d88e9f8fbfbc61": [
     [
       "status",
       "select",
       {
-        "completed": "Iniciou uma thread do T3",
-        "declined": "Recusou-se a iniciar uma thread do T3",
-        "failed": "Falha ao iniciar uma thread do T3",
-        "inProgress": "Iniciando uma thread do T3",
-        "other": "Iniciando uma thread do T3",
-        "stopped": "Parou de iniciar uma thread do T3"
+        "completed": "Iniciou uma thread do Grove",
+        "declined": "Recusou-se a iniciar uma thread do Grove",
+        "failed": "Falha ao iniciar uma thread do Grove",
+        "inProgress": "Iniciando uma thread do Grove",
+        "other": "Iniciando uma thread do Grove",
+        "stopped": "Parou de iniciar uma thread do Grove"
       }
     ]
   ],
-  "7143e444132a8d5a": [
+  "e55f691b17f30e5b": [
     [
       "status",
       "select",
       {
-        "completed": "Listou threads do T3",
-        "declined": "Recusou-se a listar threads do T3",
-        "failed": "Falha ao listar threads do T3",
-        "inProgress": "Listando threads do T3",
-        "other": "Listando threads do T3",
-        "stopped": "Parou de listar threads do T3"
+        "completed": "Listou threads do Grove",
+        "declined": "Recusou-se a listar threads do Grove",
+        "failed": "Falha ao listar threads do Grove",
+        "inProgress": "Listando threads do Grove",
+        "other": "Listando threads do Grove",
+        "stopped": "Parou de listar threads do Grove"
       }
     ]
   ],
-  "9361a5a94ab1a281": [
+  "31b6209ebb37b49a": [
     [
       "status",
       "select",
       {
-        "completed": "Leu uma thread do T3",
-        "declined": "Recusou-se a ler uma thread do T3",
-        "failed": "Falha ao ler uma thread do T3",
-        "inProgress": "Lendo uma thread do T3",
-        "other": "Lendo uma thread do T3",
-        "stopped": "Parou de ler uma thread do T3"
+        "completed": "Leu uma thread do Grove",
+        "declined": "Recusou-se a ler uma thread do Grove",
+        "failed": "Falha ao ler uma thread do Grove",
+        "inProgress": "Lendo uma thread do Grove",
+        "other": "Lendo uma thread do Grove",
+        "stopped": "Parou de ler uma thread do Grove"
       }
     ]
   ],
-  "6a0a61799496d235": [
+  "11ab14fec9cf1da2": [
     [
       "status",
       "select",
       {
-        "completed": "Enviou para uma thread do T3",
-        "declined": "Recusou-se a enviar para uma thread do T3",
-        "failed": "Falha ao enviar para uma thread do T3",
-        "inProgress": "Enviando para uma thread do T3",
-        "other": "Enviando para uma thread do T3",
-        "stopped": "Parou de enviar para uma thread do T3"
+        "completed": "Enviou para uma thread do Grove",
+        "declined": "Recusou-se a enviar para uma thread do Grove",
+        "failed": "Falha ao enviar para uma thread do Grove",
+        "inProgress": "Enviando para uma thread do Grove",
+        "other": "Enviando para uma thread do Grove",
+        "stopped": "Parou de enviar para uma thread do Grove"
       }
     ]
   ],
-  "3632732db1ce1416": [
+  "ad0c342c303a31be": [
     [
       "status",
       "select",
       {
-        "completed": "Aguardou uma thread do T3",
-        "declined": "Recusou-se a aguardar uma thread do T3",
-        "failed": "Falha ao aguardar uma thread do T3",
-        "inProgress": "Aguardando uma thread do T3",
-        "other": "Aguardando uma thread do T3",
-        "stopped": "Parou de aguardar uma thread do T3"
+        "completed": "Aguardou uma thread do Grove",
+        "declined": "Recusou-se a aguardar uma thread do Grove",
+        "failed": "Falha ao aguardar uma thread do Grove",
+        "inProgress": "Aguardando uma thread do Grove",
+        "other": "Aguardando uma thread do Grove",
+        "stopped": "Parou de aguardar uma thread do Grove"
       }
     ]
   ],
@@ -4011,17 +4051,17 @@
       }
     ]
   ],
-  "0f51af35ebc9e0b0": [
+  "09d3467cb13c0ebb": [
     [
       "status",
       "select",
       {
-        "completed": "Pediu a interrupção de uma thread do T3",
-        "declined": "Recusou-se a interromper uma thread do T3",
-        "failed": "Falha ao interromper uma thread do T3",
-        "inProgress": "Interrompendo uma thread do T3",
-        "other": "Interrompendo uma thread do T3",
-        "stopped": "Parou de interromper uma thread do T3"
+        "completed": "Pediu a interrupção de uma thread do Grove",
+        "declined": "Recusou-se a interromper uma thread do Grove",
+        "failed": "Falha ao interromper uma thread do Grove",
+        "inProgress": "Interrompendo uma thread do Grove",
+        "other": "Interrompendo uma thread do Grove",
+        "stopped": "Parou de interromper uma thread do Grove"
       }
     ]
   ],
@@ -4669,17 +4709,17 @@
       }
     ]
   ],
-  "8b317df13b514c87": [
+  "0350307772d40a4c": [
     [
       "status",
       "select",
       {
-        "completed": "Atualizou os metadados da thread do T3",
-        "declined": "Recusou-se a atualizar os metadados da thread do T3",
-        "failed": "Falha ao atualizar os metadados da thread do T3",
-        "inProgress": "Atualizando os metadados da thread do T3",
-        "other": "Atualizando os metadados da thread do T3",
-        "stopped": "Parou de atualizar os metadados da thread do T3"
+        "completed": "Atualizou os metadados da thread do Grove",
+        "declined": "Recusou-se a atualizar os metadados da thread do Grove",
+        "failed": "Falha ao atualizar os metadados da thread do Grove",
+        "inProgress": "Atualizando os metadados da thread do Grove",
+        "other": "Atualizando os metadados da thread do Grove",
+        "stopped": "Parou de atualizar os metadados da thread do Grove"
       }
     ]
   ],
@@ -5047,6 +5087,34 @@
       }
     ]
   ],
+  "c357d37e7e50d03e": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Escreveu feedback do Grove",
+        "declined": "Recusou-se a escrever feedback do Grove",
+        "failed": "Falha ao escrever feedback do Grove",
+        "inProgress": "Escrevendo feedback do Grove",
+        "other": "Escrevendo feedback do Grove",
+        "stopped": "Parou de escrever feedback do Grove"
+      }
+    ]
+  ],
+  "ea8a8d288e9611f1": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Pesquisou ferramentas do Grove",
+        "declined": "Recusou-se a pesquisar ferramentas do Grove",
+        "failed": "Falha ao pesquisar ferramentas do Grove",
+        "inProgress": "Pesquisando ferramentas do Grove",
+        "other": "Pesquisando ferramentas do Grove",
+        "stopped": "Parou de pesquisar ferramentas do Grove"
+      }
+    ]
+  ],
   "946012c2d263ccd3": "Pensando",
   "e9425ec49c42b470": "Raciocínio",
   "547f96861c267f10": "Leu o arquivo",
@@ -5060,7 +5128,6 @@
   "bd4f319919f61b8c": "Execução interrompida",
   "499d4cb718be8538": "Limite de uso atingido",
   "257edec5a125ff6e": "Erro do provedor",
-  "40a7e6fe2f6fce24": "Feedback para a equipe do T3",
   "3731506899160dae": "Chamada de ferramenta",
   "16f96e4020f1904a": "Plano proposto",
   "dcd6d2153897f9d9": "Mensagem do usuário",
@@ -5151,10 +5218,10 @@
   "32be79095c1b3790": "Este link aponta para um pull request que o Grove não consegue ler.",
   "7e2a2a42f64ae9aa": "Este link não tem prompt.",
   "6f04bd00ec86892e": "Este link aponta para um repositório que o Grove não consegue ler.",
-  "f6dd82054d2c8b75": [
+  "e6ae3ad67bb18d9e": [
     "Depois que você parar, ",
     ["environment"],
-    " envia a gravação para o OpenRouter. O OpenRouter escolhe quem executa seu modelo. O T3 solicita retenção zero de dados; sua conta do OpenRouter pode permitir retenção por segurança."
+    " envia a gravação para o OpenRouter. O OpenRouter escolhe quem executa seu modelo. O Grove solicita retenção zero de dados; sua conta do OpenRouter pode permitir retenção por segurança."
   ],
   "3dddfb8a85fbfab9": [
     "Depois que você parar, ",
@@ -6949,7 +7016,7 @@
   "ec8df24926ead85a": ["Falha ao atualizar ", ["serverLabel"]],
   "29a18fcd5f9d57b0": [["serverLabel"], " atualizado"],
   "4b827101f8a6eebf": ["App para desktop reaberto na versão ", ["version"], "."],
-  "a3bb3a0a88263cca": ["Reconectado em t3@", ["version"], "."],
+  "9533af30a1401875": ["Reconectado em Grove ", ["version"], "."],
   "8e82a4769b2fe868": [
     "Atualizar os apps para desktop do Grove em ",
     ["servers"],
@@ -8285,8 +8352,8 @@
   "1b97c33e42a717f1": "O ambiente do rascunho não está disponível para limpar a transcrição.",
   "1db011556ef33d67": "A transcrição original foi adicionada.",
   "6efe47ed9a984825": "Falha ao limpar a transcrição",
-  "148bdf408bc16284": "O comando t3 não está disponível.",
-  "1fd1fd941607f813": "Falha ao carregar o estado do comando t3.",
+  "0e9d9d05fd8635b1": "O comando grove não está disponível.",
+  "68fb8c506d35879c": "Falha ao carregar o estado do comando grove.",
   "ad42a5a54e037bcd": "Não foi possível verificar a configuração de captura",
   "b7a347c64e32125e": [
     "Falha ao ler o estado inicial de atualização do desktop após ",
@@ -8377,12 +8444,12 @@
   ],
   "c54cc9c75db9dc58": "Aprove apenas um login que você acabou de iniciar.",
   "e9f4b93c4ec30453": "Código de login",
-  "c143ad6b21ed8bf0": [
+  "cccf65cc3ea808e6": [
     "Obtenha um em Usar o Grove em outro app (MCP), Configurações → Ambiente ou com ",
     {
       "t": "code",
       "i": 1,
-      "c": "t3 auth pairing create"
+      "c": "grove auth pairing create"
     },
     " nesta máquina."
   ],
@@ -8863,7 +8930,8 @@
   "2b36dc7c5be8ad4e": "Próxima mídia",
   "49e543f73bb88d18": "Reconecte-se a este ambiente e abra a mídia novamente.",
   "d6b607cda6d4b09c": "O ambiente retornou uma URL de mídia inválida.",
-  "4e0710d19dfc2e7e": "Enviar este relatório para a equipe do T3?",
+  "b8502b84998910bc": "Feedback para a equipe do Grove",
+  "6d0ab73f6cc26d28": "Enviar este relatório para a equipe do Grove?",
   "87d0ae0723ba75d1": "Isto é tudo o que sai da sua máquina. Nada é enviado até você clicar em Enviar.",
   "bf19826f81484328": "Incluir a conversa",
   "ddb7e6f8ce99e657": "Somente quem pode executar agentes nesta máquina pode enviar ou recusar o relatório.",
@@ -11444,8 +11512,8 @@
   "6241613a3f318352": "Abra a Control UI, depois + e Plugins, e escolha Add MCP server.",
   "32d4f2bfe10b233d": "Cole a URL e escolha Streamable HTTP e OAuth.",
   "5788fa069068d1f3": "Selecione Sign in para ele em Settings → MCP.",
-  "b1452506ac0b94fd": "Adicione t3code em mcp_servers no ~/.hermes/config.yaml, com a URL e auth: oauth.",
-  "42134b796d771b20": "Execute hermes mcp login t3code.",
+  "e2147d69a7435079": "Adicione grove em mcp_servers no ~/.hermes/config.yaml, com a URL e auth: oauth.",
+  "7ab25f05c06cbe94": "Execute hermes mcp login grove.",
   "e6f1128f8a926ccc": "Adicione um servidor MCP remoto com OAuth.",
   "78a3e2dfa09aa9e0": "Esta mídia não está disponível. Tente reabrir a pré-visualização.",
   "8d312dd412580772": "Reconecte-se a este ambiente e tente novamente.",
@@ -11745,7 +11813,7 @@
     "neste terminal."
   ],
   "9d9b9624c7bd95df": "Outras pastas",
-  "cf0f6af764c149e2": [
+  "2b8c8b50e84c2cfa": [
     "Adicionado a ",
     {
       "i": 1,
@@ -11756,16 +11824,16 @@
     {
       "t": "code",
       "i": 2,
-      "c": "t3"
+      "c": "grove"
     },
     "."
   ],
-  "aa11fcec9c893353": [
+  "42c9e14f340ab4e5": [
     "Use ",
     {
       "t": "code",
       "i": 1,
-      "c": "t3"
+      "c": "grove"
     },
     " em qualquer terminal. Adiciona uma linha a",
     " ",
@@ -14074,7 +14142,7 @@
   "20f3cb39c1f669d7": "Não foi possível desativar o provedor ACP",
   "47d6ece51d3ebbb2": "Não foi possível sair do agente ACP",
   "d625821545e3ae43": "Sessões nativas",
-  "d92270ccb20ba9fd": "Retome conversas do próprio agente como threads do T3.",
+  "aa7f33492490770e": "Retome conversas do próprio agente como threads do Grove.",
   "e516960215bf709e": "Adicione um projeto antes de importar sessões.",
   "8b3cdd5bc557db66": "Saindo",
   "5271f62a8c9e39ef": "Sair",
@@ -14601,16 +14669,16 @@
       "v": "v"
     }
   ],
-  "e2965944edd98775": "Não foi possível instalar o t3",
-  "53d25c6a8148e181": "Não foi possível remover o t3",
-  "c5e4d388ae5d901d": "Não foi possível adicionar o t3 ao PATH",
-  "23297c4ba2d9d849": [
-    "Outro t3 em ",
+  "d639d71ac9293d38": "Não foi possível instalar o grove",
+  "ff1ec0336357eff1": "Não foi possível remover o grove",
+  "0fc4126234579a75": "Não foi possível adicionar o grove ao PATH",
+  "a7699ab04dd3fde3": [
+    "Outro grove em ",
     ["path"],
     " roda primeiro em um novo terminal. Remova-o para usar o do Grove."
   ],
-  "cd821803597c97dc": [
-    "Execute o CLI do Grove como `t3` em qualquer terminal no WSL (",
+  "5bcb3a1a834d3402": [
+    "Execute o CLI do Grove como `grove` em qualquer terminal no WSL (",
     ["distro"],
     ")."
   ],
@@ -14621,14 +14689,14 @@
     ["path"],
     ". Abra um novo terminal do WSL para usá-lo."
   ],
-  "b5de56eab5cea1d8": [
+  "8302da058dcd13b2": [
     "Instalado no WSL (",
     ["distro"],
     ") em ",
     ["path"],
-    ", que ainda não está no seu PATH. Adicione a pasta dele ao PATH para executar `t3`."
+    ", que ainda não está no seu PATH. Adicione a pasta dele ao PATH para executar `grove`."
   ],
-  "2758852ede1d738e": "Execute o CLI do Grove como `t3` em qualquer terminal.",
+  "9c72c2baae45dd2e": "Execute o CLI do Grove como `grove` em qualquer terminal.",
   "497204e7b2dfae2d": ["Instalado em ", ["path"], ". Abra um novo terminal para usá-lo."],
   "08a21c563e58a6e1": [
     "Instalado em ",
@@ -14638,13 +14706,13 @@
     ". Abra um novo terminal para usá-lo."
   ],
   "0f4950bf5da43e32": ["Instalado em ", ["path"], ", que ainda não está no seu PATH."],
-  "06d1d1d6663b2bf2": [
+  "6d028c5f0c1a6a1f": [
     "Instalado em ",
     ["path"],
-    ", que ainda não está no seu PATH. Adicione a pasta dele ao PATH para executar `t3`."
+    ", que ainda não está no seu PATH. Adicione a pasta dele ao PATH para executar `grove`."
   ],
-  "9fcba6ab75be131d": "Remover",
-  "5a7141d30e272792": "Instalar",
+  "53c4b5a6c0bd1a03": "Remover",
+  "634a6e534d6fa994": "Instalar",
   "73076e4b1abe7154": "Modelo do OpenRouter",
   "3dd684fce2f7fd48": "Pesquisar modelos de transcrição",
   "d6a83a50104ff552": "Não foi possível salvar esta alteração. Verifique sua conexão e tente novamente.",
@@ -14787,7 +14855,7 @@
   "90f46dbf8782cfde": "Conectar",
   "2c2103f711ffceb5": "Tente entrar pelo navegador",
   "f2400365e53495c3": "Outras formas de conectar",
-  "90ad13e5c4703e22": "Use o T3 para desktop para voltar automaticamente",
+  "9a1abd549f8d519c": "Use o Grove para desktop para voltar automaticamente",
   "ee07cdc25d1562d0": "Atualizar o Codex",
   "c4e68ca143d1cb28": "Trocar de conta",
   "d356add77d113720": "Desconectar",
@@ -15061,7 +15129,7 @@
   "e2ac02a6e1c73828": ["Falha ao enviar ", ["signal"], "."],
   "ce6972cd8f367f64": ["Não foi possível enviar ", ["signal"]],
   "ffdd21efa04271ce": "O processo já foi encerrado",
-  "9dc8e988e685158a": "O processo não é filho do T3 Server. Ele pode já ter sido encerrado.",
+  "5e7055ada22e2b4b": "O processo não é filho do Grove Server. Ele pode já ter sido encerrado.",
   "ed33043f6024489c": "Conecte um ambiente para ver o diagnóstico.",
   "09dcfad3da6317c4": "Verificando acesso ao diagnóstico…",
   "3eb589386105b027": "Processos ativos",
@@ -15076,7 +15144,7 @@
   "d489f6ab9a0ef0cd": "Histórico de recursos",
   "2f19f17367b3ab23": "Atualizar histórico de recursos",
   "cb4cf9fd738f6d4d": "Tempo de CPU",
-  "4721d7f4ca1f7953": "Tempo aproximado de CPU ativa do processo raiz do servidor T3 e seus descendentes na janela selecionada. Ele só cresce enquanto os processos amostrados usam CPU, e amostras antigas saem conforme a janela avança.",
+  "92354dc2cc190ac7": "Tempo aproximado de CPU ativa do processo raiz do servidor Grove e seus descendentes na janela selecionada. Ele só cresce enquanto os processos amostrados usam CPU, e amostras antigas saem conforme a janela avança.",
   "683c45c1912cd9de": "Amostras",
   "c3b9d0afcb711282": "Amostras de processos mantidas em memória pelo servidor. O servidor só coleta amostras enquanto o diagnóstico está aberto, e isso é zerado quando o servidor reinicia.",
   "6fc1033f8bf7f4ed": "Intervalo",
@@ -15468,9 +15536,9 @@
   "30744965b7824336": "Desativado",
   "67b629d0f2dcabdb": "Quando eu pedir",
   "7649181bd2173f19": "Automático",
-  "a0027242afc82925": "Os agentes não enviam feedback para a equipe do T3.",
-  "4b2d70b8ceb642bb": "Quando você pede, os agentes mostram um breve relatório sobre o Grove e o enviam para a equipe do T3 se você aprovar.",
-  "bfb06ea13c70b17b": "Os agentes também relatam por conta própria os problemas que encontram no Grove, como uma ferramenta do T3 que falhou.",
+  "2502f8742947534a": "Os agentes não enviam feedback para a equipe do Grove.",
+  "e97dde3635ae138b": "Quando você pede, os agentes mostram um breve relatório sobre o Grove e o enviam para a equipe do Grove se você aprovar.",
+  "dcce7f9f563054a1": "Os agentes também relatam por conta própria os problemas que encontram no Grove, como uma ferramenta do Grove que falhou.",
   "9d32746c0e493ffb": "Beta",
   "305873990baf4738": "Agrupa as threads da barra lateral em pastas de projeto. As threads fixadas ficam no topo, e Adiadas e Concluídas ficam abaixo das pastas.",
   "36cb362e5532a52c": "Desativar a barra lateral sem graça",
@@ -15484,7 +15552,6 @@
   "ce10c93218c1a0df": "Tinge um grupo de threads e suas threads com a cor do ícone do grupo.",
   "76d55f86413808ad": "Fundo com a cor do grupo",
   "0fe6e693462795bc": "beta grupo threads tom cor fundo destaque barra lateral tint colour background",
-  "612cd1682e2c6ea7": "Execute workflows de várias etapas a partir de arquivos na pasta workflows da pasta T3 deste servidor. Abra-os pela paleta de comandos. Enquanto estiver desativado, nada dessa pasta é executado; as execuções aguardam até que seja ativado novamente.",
   "b43641ed4dc3539a": "Workflows",
   "1740c3938dd7faa9": "Quantas execuções ignoradas cada workflow mantém no histórico. Execuções ignoradas mais antigas são excluídas; execuções que fizeram algo são sempre mantidas.",
   "a8db80235fa5f820": "Redefinir execuções ignoradas mantidas para o padrão",
@@ -15495,7 +15562,7 @@
   "ac81ad28d70cbd09": "Os agentes acessam servidores MCP HTTP pelo Grove, que faz o login neles e mantém o login fora da configuração do agente. Servidores conectados em outro lugar fazem login de novo aqui. Threads abertas mudam quando o agente reinicia.",
   "889c35cc22f62748": "Gateway MCP",
   "a9a30551ce8c448f": "Hosts de dispositivos Simlock",
-  "852caba091be79ab": "No Mac, clona novos worktrees a partir de um checkout em cache na pasta T3 home em vez de gravar cada arquivo. Usa o checkout normal do Git quando não consegue. Desativar exclui o cache.",
+  "ee05d393f6cb0e15": "No Mac, clona novos worktrees a partir de um checkout em cache na pasta Grove home em vez de gravar cada arquivo. Usa o checkout normal do Git quando não consegue. Desativar exclui o cache.",
   "eaa192350a5a77de": "Checkout rápido de worktree",
   "c883c4e2a030429c": "As máquinas selecionadas usam modos diferentes de feedback dos agentes.",
   "81db114dcfa23e26": "Feedback dos agentes",
@@ -16178,7 +16245,7 @@
   "400a0f9306c4cf67": "Renderer",
   "c087e1da0dc9378b": "Utilitário do Electron",
   "3cbac41eddac50a5": "Monitor",
-  "82d18b1120d49c38": "Processo do T3",
+  "8ab3029383829784": "Processo do Grove",
   "addc78bb457301d6": "Bytes de armazenamento",
   "dbcb24b060cb8669": "Bytes lógicos",
   "002cdca641ce0cb6": "Todos os bytes de E/S",
@@ -16312,7 +16379,7 @@
   "cd6fd6913adfa373": "Contagem",
   "4d05417a58dd4fc2": "Nenhuma E/S instrumentada do aplicativo foi registrada ainda.",
   "ca04162de1fbce83": "Atualizar snapshot de telemetria",
-  "2b067fba95e3312b": "Consumo do sistema T3",
+  "6d1dba97dd830aaa": "Consumo do sistema Grove",
   "68adbf70a881158a": "Contadores nativos ao vivo do servidor, provedores, terminais, processos do desktop e do próprio monitor.",
   "d8aa38c63052c605": "Tentar o monitor novamente",
   "1486685f8451aff4": "Estado do host",
@@ -16329,11 +16396,14 @@
     }
   ],
   "e3f32bcf2e8f7f4e": "Bytes lógicos por operação",
-  "1f9cf5bf4b81c465": "Os contadores nativos identificam qual processo está lendo ou gravando. Estes contadores no nível do aplicativo identificam operações conhecidas do T3 para que picos de processos possam ser correlacionados com caminhos específicos de persistência e log.",
+  "65c70c6841054ac6": "Os contadores nativos identificam qual processo está lendo ou gravando. Estes contadores no nível do aplicativo identificam operações conhecidas do Grove para que picos de processos possam ser correlacionados com caminhos específicos de persistência e log.",
   "217b8df0fc8e3f8c": "A API da área de transferência não está disponível ao copiar a URL do MCP.",
   "1cd9f4b9279781b9": "Falha ao copiar a URL do MCP para a área de transferência.",
   "874677ba5dd6e121": "URL do MCP copiada",
-  "1c2db511899e1153": ["Adicione-a a um agente, ex.: claude mcp add --transport http t3 ", ["url"]],
+  "7b978e7f0c8957df": [
+    "Adicione-a a um agente, ex.: claude mcp add --transport http grove ",
+    ["url"]
+  ],
   "2fb402f2177b704f": "Não foi possível copiar a URL do MCP",
   "7c16da895b8f6c2a": "Atualizar",
   "f43cde9caafdd870": ["Forneça esta URL a um agente em execução nesta máquina: ", ["url"]],
@@ -17806,7 +17876,7 @@
   "4d6851557ad60082": "Alterações sem commit",
   "768b9a26068535b1": "Arquivos rastreados editados",
   "80efb3b748eec039": [["counts"], " em todas as máquinas"],
-  "a075d846d0c9faef": "Pasta onde os novos worktrees são criados, em qualquer unidade, como D:\\worktrees ou ~/worktrees. Os worktrees existentes ficam onde estão. Deixe vazio para usar a pasta T3 home.",
+  "86b07f62bb306de6": "Pasta onde os novos worktrees são criados, em qualquer unidade, como D:\\worktrees ou ~/worktrees. Os worktrees existentes ficam onde estão. Deixe vazio para usar a pasta Grove home.",
   "d8db23c37e3b4683": "Redefinir o local dos worktrees para o padrão",
   "06488e13efb35ebc": "Local dos worktrees",
   "95e2dbc011342486": ["Diminuir ", ["label"]],
@@ -18934,7 +19004,7 @@
   "d503b7b5c884e329": "títulos gerados de threads prompt estilo personalizado nomenclatura renomear gerar novamente",
   "4a586e2689f2d497": "sobre verificar atualizações baixar instalar atualizar versão",
   "44d8a71d6a8af6ff": "canal de versões estável latest nightly pré-lançamento",
-  "57e546f4a6e5972e": "Comando t3",
+  "0385ae1a9fd85df9": "Comando grove",
   "53950e7deed2d40e": "cli terminal shell path instalar linha de comando",
   "85f5f7c3376675f8": "Página de boas-vindas",
   "52cc0414cbdbfbcf": "integração configuração primeira execução primeiros passos agentes importar projetos",
@@ -18942,7 +19012,7 @@
   "0c46d104588a93ed": "telemetria analytics dados de uso rastreamento legal desativar",
   "4a235d1b7925d25e": "OTel OTLP telemetria exportar endpoints logs traces métricas Grafana",
   "ed563ada609c0b4a": "logs traces processos histórico de recursos falhas spans cpu memória",
-  "6d39b0ef101b8992": "relatório bug problema t3 equipe enviar feedback agentes ferramentas automático quando eu pedir",
+  "5990e74e64d9c02a": "relatório bug problema grove equipe enviar feedback agentes ferramentas automático quando eu pedir",
   "5201b8c26ff58c79": "atalhos de teclado teclas de atalho comandos bindings json",
   "fd99201d73f2bd1d": "janela captura captura de tela",
   "e3a45cb8f4591ace": "Incluir texto do app",
@@ -20834,6 +20904,7 @@
   "33f48a29f21532b7": "Thread: abrir em janela separada",
   "4d8fc9313e363b2d": "Abra uma thread em sua própria janela pelo menu do título ou pelo menu do botão direito.",
   "d5955ff43dc976f4": "Janelas destacadas de thread",
+  "69b1bed6d428a189": "Execute workflows de várias etapas a partir de arquivos na pasta workflows da pasta Grove deste servidor. Abra-os pela paleta de comandos. Enquanto estiver desativado, nada dessa pasta é executado; as execuções aguardam até que seja ativado novamente.",
   "0419a86dcbff1088": "beta popout destacar flutuante independente thread janela",
   "1157f537c401b4c1": "Mostrar subagentes",
   "812a2837be6f89a7": "Esta conversa ainda não tem subagentes.",
@@ -21030,74 +21101,6 @@
   "f98a3eced4876b0c": "Lazer e vida",
   "99787fcc8906b220": "Emoji",
   "9f218771174cc38d": "Monograma",
-  "d181b3bad4079daa": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Escreveu ", ["count"], " relatório de feedback do T3"],
-        "other": ["Escreveu ", ["count"], " relatórios de feedback do T3"]
-      }
-    ]
-  ],
-  "e7c9da1231bedb7a": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Tentou escrever ", ["count"], " relatório de feedback do T3"],
-        "other": ["Tentou escrever ", ["count"], " relatórios de feedback do T3"]
-      }
-    ]
-  ],
-  "99d5c1ebf7b55fa5": [
-    [
-      "status",
-      "select",
-      {
-        "completed": "Escreveu feedback do T3",
-        "declined": "Recusou-se a escrever feedback do T3",
-        "failed": "Falha ao escrever feedback do T3",
-        "inProgress": "Escrevendo feedback do T3",
-        "other": "Escrevendo feedback do T3",
-        "stopped": "Parou de escrever feedback do T3"
-      }
-    ]
-  ],
-  "7691b8f075264bbf": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Pesquisou ferramentas do T3 ", ["count"], " vez"],
-        "other": ["Pesquisou ferramentas do T3 ", ["count"], " vezes"]
-      }
-    ]
-  ],
-  "8da6d26f2524bdc3": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Tentou pesquisar ferramentas do T3 ", ["count"], " vez"],
-        "other": ["Tentou pesquisar ferramentas do T3 ", ["count"], " vezes"]
-      }
-    ]
-  ],
-  "0bbbf11cb77ddc50": [
-    [
-      "status",
-      "select",
-      {
-        "completed": "Pesquisou ferramentas do T3",
-        "declined": "Recusou-se a pesquisar ferramentas do T3",
-        "failed": "Falha ao pesquisar ferramentas do T3",
-        "inProgress": "Pesquisando ferramentas do T3",
-        "other": "Pesquisando ferramentas do T3",
-        "stopped": "Parou de pesquisar ferramentas do T3"
-      }
-    ]
-  ],
   "a0a40e4f3b7652dd": ["Entradas do ", ["label"]],
   "6bfbb7478e35f0f6": "dicionário",
   "08af79b31299d04c": [

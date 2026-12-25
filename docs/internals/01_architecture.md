@@ -1,6 +1,6 @@
 # Architecture
 
-T3 Code keeps execution in the environment that owns the workspace. The web and desktop clients
+Grove keeps execution in the environment that owns the workspace. The web and desktop clients
 control it over authenticated RPC, on the same computer. The desktop app bundles a server, but its
 renderer follows the same boundary.
 

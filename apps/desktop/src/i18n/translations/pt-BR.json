@@ -1,6 +1,6 @@
 {
   "4a4b168186dba0d5": "O Grove não conseguiu iniciar",
-  "eb7a98801da6a8d7": "Este T3 home não está disponível",
+  "2bfee75133a8c794": "Este Grove home não está disponível",
   "39159d78de84ab25": "Digite a URL raiz de um servidor de desenvolvimento do Grove ativo neste dispositivo, na sua rede local ou na sua tailnet.",
   "a296e790f9a214aa": ["Mudar para ", ["requestedApp"], "?"],
   "0ce4afa127b42905": [
@@ -51,8 +51,8 @@
     ["baseDir"],
     ", ou um serviço em segundo plano mais antigo do T3 Code está configurado para ele. Pare esse servidor ou remova esse serviço e reabra o Grove. Você também pode definir um T3CODE_HOME separado para este app."
   ],
-  "f0134d9c0b5c8278": [
-    "Um serviço em segundo plano oficial do T3 Code está usando este T3 home (PID ",
+  "690480d73635f054": [
+    "Um serviço em segundo plano oficial do T3 Code está usando este Grove home (PID ",
     ["pid"],
     ", porta ",
     ["port"],
@@ -60,15 +60,15 @@
     ["version"],
     "). Pare esse serviço e reabra o Grove. Você também pode definir um T3CODE_HOME separado para este app."
   ],
-  "b50bd6e2f60c4d81": [
-    "Um serviço em segundo plano oficial do T3 Code está usando este T3 home (PID ",
+  "804a32735c26a8ce": [
+    "Um serviço em segundo plano oficial do T3 Code está usando este Grove home (PID ",
     ["pid"],
     ", porta ",
     ["port"],
     "). Pare esse serviço e reabra o Grove. Você também pode definir um T3CODE_HOME separado para este app."
   ],
-  "ce52fb90a690dda4": [
-    "Outro servidor do Grove (por exemplo, `t3 serve`) está usando este T3 home (PID ",
+  "85737af0613c3a51": [
+    "Outro servidor do Grove (por exemplo, `grove serve`) está usando este Grove home (PID ",
     ["pid"],
     ", porta ",
     ["port"],
@@ -76,8 +76,8 @@
     ["version"],
     "). Pare esse servidor e reabra o Grove. Você também pode definir um T3CODE_HOME separado para este app."
   ],
-  "6942808d7814f6b2": [
-    "Outro servidor do Grove (por exemplo, `t3 serve`) está usando este T3 home (PID ",
+  "fc47aa7121af7468": [
+    "Outro servidor do Grove (por exemplo, `grove serve`) está usando este Grove home (PID ",
     ["pid"],
     ", porta ",
     ["port"],

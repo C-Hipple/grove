@@ -166,7 +166,6 @@ function UpdateEverythingDialogContent({
               </T>
             ) : (
               <>
-                {/* oxlint-disable-next-line t3code/no-untranslated-copy -- product name */}
                 Grove <span className="font-mono text-xs">{version}</span>
               </>
             )}
@@ -207,7 +206,6 @@ function UpdateEverythingDialogContent({
                   <span role="columnheader">
                     <T>Machine</T>
                   </span>
-                  {/* oxlint-disable-next-line t3code/no-untranslated-copy -- product name */}
                   <span role="columnheader">Grove</span>
                   <span role="columnheader">
                     <T>Providers</T>

@@ -88,7 +88,7 @@ function steps(
   resolve: M,
 ): string[] {
   const signInAgain = [
-    resolve(msg("Run `t3 pair` on this computer and open the link it prints.")),
+    resolve(msg("Run `grove pair` on this computer and open the link it prints.")),
     resolve(msg("In the desktop app, restart Grove instead.")),
   ];
   switch (located.cause) {

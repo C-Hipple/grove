@@ -1245,6 +1245,46 @@
       }
     ]
   ],
+  "cf1d01ed3dfa53fd": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Wrote ", ["count"], " Grove feedback report"],
+        "other": ["Wrote ", ["count"], " Grove feedback reports"]
+      }
+    ]
+  ],
+  "0c985508062865bf": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to write ", ["count"], " Grove feedback report"],
+        "other": ["Tried to write ", ["count"], " Grove feedback reports"]
+      }
+    ]
+  ],
+  "9ef5a925ff01ce4f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Searched Grove tools ", ["count"], " time"],
+        "other": ["Searched Grove tools ", ["count"], " times"]
+      }
+    ]
+  ],
+  "c2abf7946075fdb6": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to search Grove tools ", ["count"], " time"],
+        "other": ["Tried to search Grove tools ", ["count"], " times"]
+      }
+    ]
+  ],
   "8c1d2bab52241228": [
     [
       "count",
@@ -2605,7 +2645,7 @@
   "234781867132ce21": ["This app does not have permission to access ", ["host"]],
   "b8bb0ff1e15361f9": ["Grove on ", ["host"], " did not accept this app"],
   "33f2a06d673a1eb5": ["Grove on ", ["host"], " did not answer"],
-  "27d79f107c62201c": "Run `t3 pair` on this computer and open the link it prints.",
+  "a0d0184de7c27762": "Run `grove pair` on this computer and open the link it prints.",
   "992cf66bffaa469d": "In the desktop app, restart Grove instead.",
   "9f2e196264c48866": ["Update Grove on ", ["host"], "."],
   "5b28293e5ce9b783": "Reload or restart Grove.",
@@ -2878,20 +2918,20 @@
   "d08ccb18ce9f350f": "The environment HTTP connection is not ready.",
   "a73d2c3ed489108b": ["Environment ", ["environmentId"], " is blocked."],
   "c1600e511e771dce": ["Environment ", ["environmentId"], " is not connected."],
-  "90164b8a5bf68c9f": [
-    "Could not confirm that the server resumed on t3@",
+  "7847619b28a169ae": [
+    "Could not confirm that the server resumed on Grove ",
     ["version"],
     ". Reconnect to check the update outcome."
   ],
-  "0c081aa150cccda2": [
-    "The t3@",
+  "6944949f2d5e3a02": [
+    "The Grove ",
     ["version"],
     " update ended before the server accepted the restart."
   ],
   "a21dc78925a16ea3": "The desktop app resumed without installing the prepared update.",
-  "a39fc2719a7760d6": ["The t3@", ["version"], " update committed."],
-  "94a4108f41bb9fa7": ["The t3@", ["version"], " update rolled-back."],
-  "b0e78051d0f50f7d": ["The t3@", ["version"], " update failed."],
+  "1df7d87b7d465aac": ["The Grove ", ["version"], " update committed."],
+  "d80799e0cf49b003": ["The Grove ", ["version"], " update rolled-back."],
+  "4123b31d6c3f6e3e": ["The Grove ", ["version"], " update failed."],
   "271334d88b8554f9": "Server update failed.",
   "65a0c52354e19a48": [
     "This ",
@@ -3827,87 +3867,87 @@
       }
     ]
   ],
-  "f07ed192005ff2e7": [
+  "9046c2d919b64bdd": [
     [
       "status",
       "select",
       {
-        "completed": "Created T3 threads",
-        "declined": "Declined to create T3 threads",
-        "failed": "Failed to create T3 threads",
-        "inProgress": "Creating T3 threads",
-        "other": "Creating T3 threads",
-        "stopped": "Stopped creating T3 threads"
+        "completed": "Created Grove threads",
+        "declined": "Declined to create Grove threads",
+        "failed": "Failed to create Grove threads",
+        "inProgress": "Creating Grove threads",
+        "other": "Creating Grove threads",
+        "stopped": "Stopped creating Grove threads"
       }
     ]
   ],
-  "8cba2374c6af2325": [
+  "f9d88e9f8fbfbc61": [
     [
       "status",
       "select",
       {
-        "completed": "Started a T3 thread",
-        "declined": "Declined to start a T3 thread",
-        "failed": "Failed to start a T3 thread",
-        "inProgress": "Starting a T3 thread",
-        "other": "Starting a T3 thread",
-        "stopped": "Stopped starting a T3 thread"
+        "completed": "Started a Grove thread",
+        "declined": "Declined to start a Grove thread",
+        "failed": "Failed to start a Grove thread",
+        "inProgress": "Starting a Grove thread",
+        "other": "Starting a Grove thread",
+        "stopped": "Stopped starting a Grove thread"
       }
     ]
   ],
-  "7143e444132a8d5a": [
+  "e55f691b17f30e5b": [
     [
       "status",
       "select",
       {
-        "completed": "Listed T3 threads",
-        "declined": "Declined to list T3 threads",
-        "failed": "Failed to list T3 threads",
-        "inProgress": "Listing T3 threads",
-        "other": "Listing T3 threads",
-        "stopped": "Stopped listing T3 threads"
+        "completed": "Listed Grove threads",
+        "declined": "Declined to list Grove threads",
+        "failed": "Failed to list Grove threads",
+        "inProgress": "Listing Grove threads",
+        "other": "Listing Grove threads",
+        "stopped": "Stopped listing Grove threads"
       }
     ]
   ],
-  "9361a5a94ab1a281": [
+  "31b6209ebb37b49a": [
     [
       "status",
       "select",
       {
-        "completed": "Read a T3 thread",
-        "declined": "Declined to read a T3 thread",
-        "failed": "Failed to read a T3 thread",
-        "inProgress": "Reading a T3 thread",
-        "other": "Reading a T3 thread",
-        "stopped": "Stopped reading a T3 thread"
+        "completed": "Read a Grove thread",
+        "declined": "Declined to read a Grove thread",
+        "failed": "Failed to read a Grove thread",
+        "inProgress": "Reading a Grove thread",
+        "other": "Reading a Grove thread",
+        "stopped": "Stopped reading a Grove thread"
       }
     ]
   ],
-  "6a0a61799496d235": [
+  "11ab14fec9cf1da2": [
     [
       "status",
       "select",
       {
-        "completed": "Sent to a T3 thread",
-        "declined": "Declined to send to a T3 thread",
-        "failed": "Failed to send to a T3 thread",
-        "inProgress": "Sending to a T3 thread",
-        "other": "Sending to a T3 thread",
-        "stopped": "Stopped sending to a T3 thread"
+        "completed": "Sent to a Grove thread",
+        "declined": "Declined to send to a Grove thread",
+        "failed": "Failed to send to a Grove thread",
+        "inProgress": "Sending to a Grove thread",
+        "other": "Sending to a Grove thread",
+        "stopped": "Stopped sending to a Grove thread"
       }
     ]
   ],
-  "3632732db1ce1416": [
+  "ad0c342c303a31be": [
     [
       "status",
       "select",
       {
-        "completed": "Waited for a T3 thread",
-        "declined": "Declined to wait for a T3 thread",
-        "failed": "Failed to wait for a T3 thread",
-        "inProgress": "Waiting for a T3 thread",
-        "other": "Waiting for a T3 thread",
-        "stopped": "Stopped waiting for a T3 thread"
+        "completed": "Waited for a Grove thread",
+        "declined": "Declined to wait for a Grove thread",
+        "failed": "Failed to wait for a Grove thread",
+        "inProgress": "Waiting for a Grove thread",
+        "other": "Waiting for a Grove thread",
+        "stopped": "Stopped waiting for a Grove thread"
       }
     ]
   ],
@@ -3939,17 +3979,17 @@
       }
     ]
   ],
-  "0f51af35ebc9e0b0": [
+  "09d3467cb13c0ebb": [
     [
       "status",
       "select",
       {
-        "completed": "Requested an interrupt of a T3 thread",
-        "declined": "Declined to interrupt a T3 thread",
-        "failed": "Failed to interrupt a T3 thread",
-        "inProgress": "Interrupting a T3 thread",
-        "other": "Interrupting a T3 thread",
-        "stopped": "Stopped interrupting a T3 thread"
+        "completed": "Requested an interrupt of a Grove thread",
+        "declined": "Declined to interrupt a Grove thread",
+        "failed": "Failed to interrupt a Grove thread",
+        "inProgress": "Interrupting a Grove thread",
+        "other": "Interrupting a Grove thread",
+        "stopped": "Stopped interrupting a Grove thread"
       }
     ]
   ],
@@ -4597,17 +4637,17 @@
       }
     ]
   ],
-  "8b317df13b514c87": [
+  "0350307772d40a4c": [
     [
       "status",
       "select",
       {
-        "completed": "Updated T3 thread metadata",
-        "declined": "Declined to update T3 thread metadata",
-        "failed": "Failed to update T3 thread metadata",
-        "inProgress": "Updating T3 thread metadata",
-        "other": "Updating T3 thread metadata",
-        "stopped": "Stopped updating T3 thread metadata"
+        "completed": "Updated Grove thread metadata",
+        "declined": "Declined to update Grove thread metadata",
+        "failed": "Failed to update Grove thread metadata",
+        "inProgress": "Updating Grove thread metadata",
+        "other": "Updating Grove thread metadata",
+        "stopped": "Stopped updating Grove thread metadata"
       }
     ]
   ],
@@ -4975,6 +5015,34 @@
       }
     ]
   ],
+  "c357d37e7e50d03e": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Wrote Grove feedback",
+        "declined": "Declined to write Grove feedback",
+        "failed": "Failed to write Grove feedback",
+        "inProgress": "Writing Grove feedback",
+        "other": "Writing Grove feedback",
+        "stopped": "Stopped writing Grove feedback"
+      }
+    ]
+  ],
+  "ea8a8d288e9611f1": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Searched Grove tools",
+        "declined": "Declined to search Grove tools",
+        "failed": "Failed to search Grove tools",
+        "inProgress": "Searching Grove tools",
+        "other": "Searching Grove tools",
+        "stopped": "Stopped searching Grove tools"
+      }
+    ]
+  ],
   "946012c2d263ccd3": "Thinking",
   "e9425ec49c42b470": "Thought",
   "547f96861c267f10": "Read file",
@@ -4988,7 +5056,6 @@
   "bd4f319919f61b8c": "Run interrupted",
   "499d4cb718be8538": "Usage limit reached",
   "257edec5a125ff6e": "Provider error",
-  "40a7e6fe2f6fce24": "Feedback for the T3 team",
   "3731506899160dae": "Tool call",
   "16f96e4020f1904a": "Proposed plan",
   "dcd6d2153897f9d9": "User message",
@@ -5079,10 +5146,10 @@
   "32be79095c1b3790": "This link names a pull request Grove cannot read.",
   "7e2a2a42f64ae9aa": "This link has no prompt.",
   "6f04bd00ec86892e": "This link names a repository Grove cannot read.",
-  "f6dd82054d2c8b75": [
+  "e6ae3ad67bb18d9e": [
     "After you stop, ",
     ["environment"],
-    " sends the recording to OpenRouter. OpenRouter chooses who runs your model. T3 requests zero data retention; your OpenRouter account may allow safety retention."
+    " sends the recording to OpenRouter. OpenRouter chooses who runs your model. Grove requests zero data retention; your OpenRouter account may allow safety retention."
   ],
   "3dddfb8a85fbfab9": [
     "After you stop, ",
@@ -6855,7 +6922,7 @@
   "ec8df24926ead85a": [["serverLabel"], " update failed"],
   "29a18fcd5f9d57b0": [["serverLabel"], " updated"],
   "4b827101f8a6eebf": ["Desktop app relaunched on ", ["version"], "."],
-  "a3bb3a0a88263cca": ["Reconnected on t3@", ["version"], "."],
+  "9533af30a1401875": ["Reconnected on Grove ", ["version"], "."],
   "8e82a4769b2fe868": [
     "Update the Grove desktop apps on ",
     ["servers"],
@@ -8147,8 +8214,8 @@
   "1b97c33e42a717f1": "The draft's environment is unavailable for transcript cleanup.",
   "1db011556ef33d67": "The original transcript was added.",
   "6efe47ed9a984825": "Transcript cleanup failed",
-  "148bdf408bc16284": "The t3 command is unavailable.",
-  "1fd1fd941607f813": "Failed to load the t3 command state.",
+  "0e9d9d05fd8635b1": "The grove command is unavailable.",
+  "68fb8c506d35879c": "Failed to load the grove command state.",
   "ad42a5a54e037bcd": "Couldn't check capture setup",
   "b7a347c64e32125e": [
     "Failed to read the initial desktop update state after ",
@@ -8239,13 +8306,13 @@
   ],
   "c54cc9c75db9dc58": "Only approve a sign-in you just started.",
   "e9f4b93c4ec30453": "Sign-in code",
-  "c143ad6b21ed8bf0": [
+  "cccf65cc3ea808e6": [
     "Get one from Use Grove in another app (MCP), Settings → Environment, or",
     " ",
     {
       "t": "code",
       "i": 1,
-      "c": "t3 auth pairing create"
+      "c": "grove auth pairing create"
     },
     " on this machine."
   ],
@@ -8714,7 +8781,8 @@
   "2b36dc7c5be8ad4e": "Next media",
   "49e543f73bb88d18": "Reconnect to this environment and open the media again.",
   "d6b607cda6d4b09c": "The environment returned an invalid media URL.",
-  "4e0710d19dfc2e7e": "Send this report to the T3 team?",
+  "b8502b84998910bc": "Feedback for the Grove team",
+  "6d0ab73f6cc26d28": "Send this report to the Grove team?",
   "87d0ae0723ba75d1": "This is everything that leaves your machine. Nothing is sent unless you press Send.",
   "bf19826f81484328": "Include the conversation",
   "ddb7e6f8ce99e657": "Only someone who can run agents on this machine can send or decline it.",
@@ -11255,8 +11323,8 @@
   "6241613a3f318352": "Open the Control UI, then + and Plugins, and choose Add MCP server.",
   "32d4f2bfe10b233d": "Paste the URL, and choose Streamable HTTP and OAuth.",
   "5788fa069068d1f3": "Select Sign in for it under Settings → MCP.",
-  "b1452506ac0b94fd": "Add t3code under mcp_servers in ~/.hermes/config.yaml, with the URL and auth: oauth.",
-  "42134b796d771b20": "Run hermes mcp login t3code.",
+  "e2147d69a7435079": "Add grove under mcp_servers in ~/.hermes/config.yaml, with the URL and auth: oauth.",
+  "7ab25f05c06cbe94": "Run hermes mcp login grove.",
   "e6f1128f8a926ccc": "Add a remote MCP server with OAuth.",
   "78a3e2dfa09aa9e0": "This media is unavailable. Try reopening the preview.",
   "8d312dd412580772": "Reconnect to this environment and try again.",
@@ -11553,7 +11621,7 @@
     "in this terminal."
   ],
   "9d9b9624c7bd95df": "Other folders",
-  "cf0f6af764c149e2": [
+  "2b8c8b50e84c2cfa": [
     "Added to ",
     {
       "i": 1,
@@ -11564,16 +11632,16 @@
     {
       "t": "code",
       "i": 2,
-      "c": "t3"
+      "c": "grove"
     },
     "."
   ],
-  "aa11fcec9c893353": [
+  "42c9e14f340ab4e5": [
     "Use ",
     {
       "t": "code",
       "i": 1,
-      "c": "t3"
+      "c": "grove"
     },
     " from any terminal. Adds one line to",
     " ",
@@ -13900,7 +13968,7 @@
   "20f3cb39c1f669d7": "Could not disable ACP provider",
   "47d6ece51d3ebbb2": "Could not log out of ACP agent",
   "d625821545e3ae43": "Native sessions",
-  "d92270ccb20ba9fd": "Resume agent-owned conversations as T3 threads.",
+  "aa7f33492490770e": "Resume agent-owned conversations as Grove threads.",
   "e516960215bf709e": "Add a project before importing sessions.",
   "8b3cdd5bc557db66": "Logging out",
   "5271f62a8c9e39ef": "Log out",
@@ -14428,15 +14496,15 @@
       "v": "v"
     }
   ],
-  "e2965944edd98775": "Could not install t3",
-  "53d25c6a8148e181": "Could not remove t3",
-  "c5e4d388ae5d901d": "Could not add t3 to PATH",
-  "23297c4ba2d9d849": [
-    "Another t3 at ",
+  "d639d71ac9293d38": "Could not install grove",
+  "ff1ec0336357eff1": "Could not remove grove",
+  "0fc4126234579a75": "Could not add grove to PATH",
+  "a7699ab04dd3fde3": [
+    "Another grove at ",
     ["path"],
     " runs first in a new terminal. Remove it to use Grove's."
   ],
-  "cd821803597c97dc": ["Run Grove's CLI as `t3` from any terminal in WSL (", ["distro"], ")."],
+  "5bcb3a1a834d3402": ["Run Grove's CLI as `grove` from any terminal in WSL (", ["distro"], ")."],
   "985671631c3dd1db": [
     "Installed in WSL (",
     ["distro"],
@@ -14444,14 +14512,14 @@
     ["path"],
     ". Open a new WSL terminal to use it."
   ],
-  "b5de56eab5cea1d8": [
+  "8302da058dcd13b2": [
     "Installed in WSL (",
     ["distro"],
     ") at ",
     ["path"],
-    ", which is not on your PATH yet. Add its folder to your PATH to run `t3`."
+    ", which is not on your PATH yet. Add its folder to your PATH to run `grove`."
   ],
-  "2758852ede1d738e": "Run Grove's CLI as `t3` from any terminal.",
+  "9c72c2baae45dd2e": "Run Grove's CLI as `grove` from any terminal.",
   "497204e7b2dfae2d": ["Installed at ", ["path"], ". Open a new terminal to use it."],
   "08a21c563e58a6e1": [
     "Installed at ",
@@ -14461,13 +14529,13 @@
     ". Open a new terminal to use it."
   ],
   "0f4950bf5da43e32": ["Installed at ", ["path"], ", which is not on your PATH yet."],
-  "06d1d1d6663b2bf2": [
+  "6d028c5f0c1a6a1f": [
     "Installed at ",
     ["path"],
-    ", which is not on your PATH yet. Add its folder to your PATH to run `t3`."
+    ", which is not on your PATH yet. Add its folder to your PATH to run `grove`."
   ],
-  "9fcba6ab75be131d": "Remove",
-  "5a7141d30e272792": "Install",
+  "53c4b5a6c0bd1a03": "Remove",
+  "634a6e534d6fa994": "Install",
   "73076e4b1abe7154": "OpenRouter model",
   "3dd684fce2f7fd48": "Search transcription models",
   "d6a83a50104ff552": "Couldn’t save this change. Check your connection and try again.",
@@ -14610,7 +14678,7 @@
   "90f46dbf8782cfde": "Connect",
   "2c2103f711ffceb5": "Try sign-in in your browser",
   "f2400365e53495c3": "Other ways to connect",
-  "90ad13e5c4703e22": "Use T3 desktop for automatic return",
+  "9a1abd549f8d519c": "Use Grove desktop for automatic return",
   "ee07cdc25d1562d0": "Update Codex",
   "c4e68ca143d1cb28": "Change account",
   "d356add77d113720": "Disconnect",
@@ -14878,7 +14946,7 @@
   "e2ac02a6e1c73828": ["Failed to send ", ["signal"], "."],
   "ce6972cd8f367f64": ["Could not send ", ["signal"]],
   "ffdd21efa04271ce": "Process already exited",
-  "9dc8e988e685158a": "The process is not a child of the T3 Server. It might already have exited.",
+  "5e7055ada22e2b4b": "The process is not a child of the Grove Server. It might already have exited.",
   "ed33043f6024489c": "Connect an environment to see diagnostics.",
   "09dcfad3da6317c4": "Checking diagnostics access…",
   "3eb589386105b027": "Live Processes",
@@ -14893,7 +14961,7 @@
   "d489f6ab9a0ef0cd": "Resource History",
   "2f19f17367b3ab23": "Refresh resource history",
   "cb4cf9fd738f6d4d": "CPU Time",
-  "4721d7f4ca1f7953": "Approximate active CPU time for the T3 server root process and its descendants during the selected window. It grows only while sampled processes use CPU and older samples leave as the window moves.",
+  "92354dc2cc190ac7": "Approximate active CPU time for the Grove server root process and its descendants during the selected window. It grows only while sampled processes use CPU and older samples leave as the window moves.",
   "683c45c1912cd9de": "Samples",
   "c3b9d0afcb711282": "In-memory process samples retained by the server. The server samples only while diagnostics is open, and this resets when the server restarts.",
   "6fc1033f8bf7f4ed": "Interval",
@@ -15287,9 +15355,9 @@
   "30744965b7824336": "Off",
   "67b629d0f2dcabdb": "When I ask",
   "7649181bd2173f19": "Automatic",
-  "a0027242afc82925": "Agents send no feedback to the T3 team.",
-  "4b2d70b8ceb642bb": "When you ask, agents show you a short report about Grove and send it to the T3 team if you approve.",
-  "bfb06ea13c70b17b": "Agents also report Grove problems they hit on their own, such as a T3 tool that failed.",
+  "2502f8742947534a": "Agents send no feedback to the Grove team.",
+  "e97dde3635ae138b": "When you ask, agents show you a short report about Grove and send it to the Grove team if you approve.",
+  "dcce7f9f563054a1": "Agents also report Grove problems they hit on their own, such as a Grove tool that failed.",
   "9d32746c0e493ffb": "Beta",
   "305873990baf4738": "Group sidebar threads into project folders. Pinned threads stay on top, and Snoozed and Settled stay below the folders.",
   "36cb362e5532a52c": "Turn off boring sidebar",
@@ -15303,7 +15371,6 @@
   "ce10c93218c1a0df": "Tint a thread group and its threads with the group's icon color.",
   "76d55f86413808ad": "Group color background",
   "0fe6e693462795bc": "beta thread group tint colour background highlight sidebar",
-  "612cd1682e2c6ea7": "Run multi-step workflows from files in the workflows folder of this server's T3 home. Open them from the command palette. While off, nothing in that folder runs; runs wait until it is on again.",
   "b43641ed4dc3539a": "Workflows",
   "1740c3938dd7faa9": "How many skipped runs each workflow keeps in its history. Older skipped runs are deleted; runs that did something are always kept.",
   "a8db80235fa5f820": "Reset skipped runs kept to default",
@@ -15314,7 +15381,7 @@
   "ac81ad28d70cbd09": "Agents reach HTTP MCP servers through Grove, which signs them in and keeps the sign-in out of the agent's config. Servers signed in elsewhere sign in again here. Open threads switch over when their agent restarts.",
   "889c35cc22f62748": "MCP gateway",
   "a9a30551ce8c448f": "Simlock device hosts",
-  "852caba091be79ab": "On a Mac, clone new worktrees from a checkout cached in the T3 home folder instead of writing every file. Uses Git’s normal checkout when it can’t. Turning it off deletes the cache.",
+  "ee05d393f6cb0e15": "On a Mac, clone new worktrees from a checkout cached in the Grove home folder instead of writing every file. Uses Git’s normal checkout when it can’t. Turning it off deletes the cache.",
   "eaa192350a5a77de": "Fast worktree checkout",
   "c883c4e2a030429c": "The selected machines use different agent feedback modes.",
   "81db114dcfa23e26": "Agent feedback",
@@ -15990,7 +16057,7 @@
   "400a0f9306c4cf67": "Renderer",
   "c087e1da0dc9378b": "Electron utility",
   "3cbac41eddac50a5": "Monitor",
-  "82d18b1120d49c38": "T3 process",
+  "8ab3029383829784": "Grove process",
   "addc78bb457301d6": "Storage bytes",
   "dbcb24b060cb8669": "Logical bytes",
   "002cdca641ce0cb6": "All I/O bytes",
@@ -16126,7 +16193,7 @@
   "cd6fd6913adfa373": "Count",
   "4d05417a58dd4fc2": "No instrumented application I/O has been recorded yet.",
   "ca04162de1fbce83": "Refresh telemetry snapshot",
-  "2b067fba95e3312b": "T3 system footprint",
+  "6d1dba97dd830aaa": "Grove system footprint",
   "68adbf70a881158a": "Live native counters for the server, providers, terminals, desktop processes, and the monitor itself.",
   "d8aa38c63052c605": "Retry monitor",
   "1486685f8451aff4": "Host state",
@@ -16143,11 +16210,11 @@
     }
   ],
   "e3f32bcf2e8f7f4e": "Logical bytes by operation",
-  "1f9cf5bf4b81c465": "Native counters identify which process is reading or writing. These application-level counters identify known T3 operations so process spikes can be correlated with specific persistence and logging paths.",
+  "65c70c6841054ac6": "Native counters identify which process is reading or writing. These application-level counters identify known Grove operations so process spikes can be correlated with specific persistence and logging paths.",
   "217b8df0fc8e3f8c": "Clipboard API is unavailable while copying MCP URL.",
   "1cd9f4b9279781b9": "Failed to copy MCP URL to the clipboard.",
   "874677ba5dd6e121": "MCP URL copied",
-  "1c2db511899e1153": ["Add it to an agent, e.g. claude mcp add --transport http t3 ", ["url"]],
+  "7b978e7f0c8957df": ["Add it to an agent, e.g. claude mcp add --transport http grove ", ["url"]],
   "2fb402f2177b704f": "Could not copy MCP URL",
   "7c16da895b8f6c2a": "Update",
   "f43cde9caafdd870": ["Give this URL to an agent running on this machine: ", ["url"]],
@@ -17620,7 +17687,7 @@
   "4d6851557ad60082": "Uncommitted changes",
   "768b9a26068535b1": "Edited tracked files",
   "80efb3b748eec039": [["counts"], " on every machine"],
-  "a075d846d0c9faef": "Folder where new worktrees are created, on any drive, such as D:\\worktrees or ~/worktrees. Existing worktrees stay where they are. Leave empty to use the T3 home folder.",
+  "86b07f62bb306de6": "Folder where new worktrees are created, on any drive, such as D:\\worktrees or ~/worktrees. Existing worktrees stay where they are. Leave empty to use the Grove home folder.",
   "d8db23c37e3b4683": "Reset worktree location to default",
   "06488e13efb35ebc": "Worktree location",
   "95e2dbc011342486": ["Decrease ", ["label"]],
@@ -18714,7 +18781,7 @@
   "d503b7b5c884e329": "generated thread titles prompt custom style naming rename regenerate",
   "4a586e2689f2d497": "about check for updates download install upgrade release",
   "44d8a71d6a8af6ff": "release channel stable latest nightly prerelease",
-  "57e546f4a6e5972e": "t3 command",
+  "0385ae1a9fd85df9": "grove command",
   "53950e7deed2d40e": "cli terminal shell path install command line",
   "85f5f7c3376675f8": "Welcome page",
   "52cc0414cbdbfbcf": "onboarding setup first run getting started agents import projects",
@@ -18722,7 +18789,7 @@
   "0c46d104588a93ed": "telemetry analytics usage data tracking legal opt out",
   "4a235d1b7925d25e": "OTel OTLP telemetry export endpoints logs traces metrics Grafana",
   "ed563ada609c0b4a": "logs traces processes resource history failures spans cpu memory",
-  "6d39b0ef101b8992": "report bug problem t3 team send feedback agents tools automatic when i ask",
+  "5990e74e64d9c02a": "report bug problem grove team send feedback agents tools automatic when i ask",
   "5201b8c26ff58c79": "keyboard shortcuts hotkeys commands bindings json",
   "fd99201d73f2bd1d": "window capture screenshot",
   "e3a45cb8f4591ace": "Include app text",
@@ -20591,6 +20658,7 @@
   "33f48a29f21532b7": "Thread: Pop Out into Window",
   "4d8fc9313e363b2d": "Open a thread in its own window, from its title or right-click menu.",
   "d5955ff43dc976f4": "Thread pop-out windows",
+  "69b1bed6d428a189": "Run multi-step workflows from files in the workflows folder of this server's Grove home. Open them from the command palette. While off, nothing in that folder runs; runs wait until it is on again.",
   "0419a86dcbff1088": "beta popout pop out detach floating standalone thread window",
   "1157f537c401b4c1": "Show subagents",
   "812a2837be6f89a7": "This thread has no subagents yet.",
@@ -20779,74 +20847,6 @@
   "f98a3eced4876b0c": "Fun and life",
   "99787fcc8906b220": "Emoji",
   "9f218771174cc38d": "Monogram",
-  "d181b3bad4079daa": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Wrote ", ["count"], " T3 feedback report"],
-        "other": ["Wrote ", ["count"], " T3 feedback reports"]
-      }
-    ]
-  ],
-  "e7c9da1231bedb7a": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Tried to write ", ["count"], " T3 feedback report"],
-        "other": ["Tried to write ", ["count"], " T3 feedback reports"]
-      }
-    ]
-  ],
-  "99d5c1ebf7b55fa5": [
-    [
-      "status",
-      "select",
-      {
-        "completed": "Wrote T3 feedback",
-        "declined": "Declined to write T3 feedback",
-        "failed": "Failed to write T3 feedback",
-        "inProgress": "Writing T3 feedback",
-        "other": "Writing T3 feedback",
-        "stopped": "Stopped writing T3 feedback"
-      }
-    ]
-  ],
-  "7691b8f075264bbf": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Searched T3 tools ", ["count"], " time"],
-        "other": ["Searched T3 tools ", ["count"], " times"]
-      }
-    ]
-  ],
-  "8da6d26f2524bdc3": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Tried to search T3 tools ", ["count"], " time"],
-        "other": ["Tried to search T3 tools ", ["count"], " times"]
-      }
-    ]
-  ],
-  "0bbbf11cb77ddc50": [
-    [
-      "status",
-      "select",
-      {
-        "completed": "Searched T3 tools",
-        "declined": "Declined to search T3 tools",
-        "failed": "Failed to search T3 tools",
-        "inProgress": "Searching T3 tools",
-        "other": "Searching T3 tools",
-        "stopped": "Stopped searching T3 tools"
-      }
-    ]
-  ],
   "a0a40e4f3b7652dd": [["label"], " entries"],
   "6bfbb7478e35f0f6": "dictionary",
   "08af79b31299d04c": [

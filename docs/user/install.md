@@ -1,19 +1,19 @@
-# Install T3 Code
+# Install Grove
 
-T3 Code runs coding agents on your computer and lets you control them from the desktop app or your browser.
+Grove runs coding agents on your computer and lets you control them from the desktop app or your browser.
 
-> **This is a local-only fork (Grove).** Install the [packaged `grove` command](#packaged-grove-command) or build it from source. The official T3 Code installers, `npx t3`, Homebrew, winget, Scoop, AUR and Nix packages are a different app, which still includes the cloud, phone and remote features this fork removes. Don't use them to install or update Grove.
+> **Grove is a local-only fork of T3 Code.** Install the [packaged `grove` command](#packaged-grove-command) or build it from source. The official T3 Code installers, `npx t3`, Homebrew, winget, Scoop, AUR and Nix packages are a different app, which still includes the cloud, phone and remote features this fork removes. Don't use them to install or update Grove.
 
 ## Requirements
 
-You need at least one installed, authenticated coding agent (provider) before starting a thread. You can launch T3 Code first and set up providers from the [Welcome page](./welcome-page.md) or **Settings → Providers**.
+You need at least one installed, authenticated coding agent (provider) before starting a thread. You can launch Grove first and set up providers from the [Welcome page](./welcome-page.md) or **Settings → Providers**.
 
 ## Packaged `grove` command
 
 Grove's own builds for Linux x64 and Apple silicon are on its [releases page](https://github.com/C-Hipple/grove/releases). They include everything the server needs, so you don't need Node.js or a compiler.
 
-1. Download the archive for your computer and unpack it: `tar -xzf t3-*.tar.gz`
-2. Install it as `grove` in `~/.local/bin`: `./t3-*/t3 update`
+1. Download the archive for your computer and unpack it: `tar -xzf grove-*.tar.gz`
+2. Install it as `grove` in `~/.local/bin`: `./grove-*/grove update`
 3. Run `grove`. You can delete the archive and the folder you unpacked.
 
 If you already run Grove from a source checkout, run `grove update --packaged` instead.
@@ -31,27 +31,27 @@ vp run build:desktop
 node apps/server/dist/bin.mjs
 ```
 
-The desktop app also bundles the `t3` command ([below](#the-t3-command)).
+The desktop app also bundles the `grove` command ([below](#the-grove-command)).
 
-| Task                          | Command                                                          |
-| ----------------------------- | ---------------------------------------------------------------- |
-| Start server and open web app | `t3` (or `t3 ./my-project`)                                      |
-| Start server without browser  | `t3 serve`                                                       |
-| Open it in another browser    | `t3 pair` ([Details](#open-it-in-a-browser))                     |
-| Reclaim database space        | `t3 doctor` ([Details](./diagnostics.md#reclaim-database-space)) |
+| Task                          | Command                                                             |
+| ----------------------------- | ------------------------------------------------------------------- |
+| Start server and open web app | `grove` (or `grove ./my-project`)                                   |
+| Start server without browser  | `grove serve`                                                       |
+| Open it in another browser    | `grove pair` ([Details](#open-it-in-a-browser))                     |
+| Reclaim database space        | `grove doctor` ([Details](./diagnostics.md#reclaim-database-space)) |
 
-If `t3` reports a server is already running, open it with `t3 pair` or pass a separate `--base-dir`. Run `t3 --help` for all commands.
+If `grove` reports a server is already running, open it with `grove pair` or pass a separate `--base-dir`. Run `grove --help` for all commands.
 
-The server runs while the desktop app or its terminal is open. There is no background service. If an official T3 Code background service uses the same T3 home, Grove does not start until you stop that service or choose another home with `--base-dir`.
+The server runs while the desktop app or its terminal is open. There is no background service. If an official T3 Code background service uses the same Grove home, Grove does not start until you stop that service or choose another home with `--base-dir`.
 
 ### Open it in a browser
 
-T3 Code only accepts connections from the computer it runs on. A new browser needs a one-time link: run `t3 pair`, or choose **Settings → Environment → Create link** in a browser that is already signed in, and open the link within 5 minutes.
+Grove only accepts connections from the computer it runs on. A new browser needs a one-time link: run `grove pair`, or choose **Settings → Environment → Create link** in a browser that is already signed in, and open the link within 5 minutes.
 
 - Links are never written to logs. Treat one as a password until it has been used.
 - A browser stays signed in while you use it. After 30 days without use it needs a new link.
-- See and revoke signed-in browsers and agents under **Settings → Environment → Authorized clients**, or with `t3 auth session list` and `t3 auth session revoke <id>`.
-- To allow less than full control, pass `--scope <scope>` (repeatable), such as `t3 pair --scope orchestration:read`.
+- See and revoke signed-in browsers and agents under **Settings → Environment → Authorized clients**, or with `grove auth session list` and `grove auth session revoke <id>`.
+- To allow less than full control, pass `--scope <scope>` (repeatable), such as `grove pair --scope orchestration:read`.
 
 ## Desktop app
 
@@ -59,15 +59,15 @@ Build an installer for your platform with the [desktop artifact](../operations/0
 
 - **Linux AppImage**: Make the file executable and run it directly (`chmod +x ./*.AppImage`).
 
-### The `t3` command
+### The `grove` command
 
-The desktop app bundles `t3`. It does not install the command by itself: choose **Install** under **Settings → About → t3 command** to link it, and **Remove** to undo that. Use **Add to PATH** if needed, then open a new terminal.
+The desktop app bundles `grove`. It does not install the command by itself: choose **Install** under **Settings → About → grove command** to link it, and **Remove** to undo that. Use **Add to PATH** if needed, then open a new terminal.
 
-- **Open a folder in the running desktop app**: Run `t3 app` (or `t3 app ../my-project`) from a terminal, or drag folders from your file manager onto the desktop sidebar.
+- **Open a folder in the running desktop app**: Run `grove app` (or `grove app ../my-project`) from a terminal, or drag folders from your file manager onto the desktop sidebar.
 
 ### Windows Subsystem for Linux
 
-Select a WSL distro in **Settings → Environment** to run agents and projects inside WSL (install provider CLIs inside that distro). T3 Code manages its own server runtime inside WSL automatically. With **WSL only** on, the `t3` command installs inside that distro, where it uses the same server and data as the app.
+Select a WSL distro in **Settings → Environment** to run agents and projects inside WSL (install provider CLIs inside that distro). Grove manages its own server runtime inside WSL automatically. With **WSL only** on, the `grove` command installs inside that distro, where it uses the same server and data as the app.
 
 ## Providers
 
@@ -92,10 +92,10 @@ Open **Settings → Providers**, select the environment, and enable the provider
 
 ### Provider check timeouts
 
-If a working CLI times out during T3 Code's readiness check, increase its probe deadline (in milliseconds) in the server's environment and restart:
+If a working CLI times out during Grove's readiness check, increase its probe deadline (in milliseconds) in the server's environment and restart:
 
 ```bash
-T3CODE_CODEX_PROBE_TIMEOUT_MS=60000 T3CODE_CLAUDE_PROBE_TIMEOUT_MS=60000 t3 serve
+T3CODE_CODEX_PROBE_TIMEOUT_MS=60000 T3CODE_CLAUDE_PROBE_TIMEOUT_MS=60000 grove serve
 ```
 
 | Provider     | Environment variable                   |
@@ -113,7 +113,7 @@ T3CODE_CODEX_PROBE_TIMEOUT_MS=60000 T3CODE_CLAUDE_PROBE_TIMEOUT_MS=60000 t3 serv
 
 ## Next steps
 
-- [User guide index](./README.md): overview of how T3 Code works.
+- [User guide index](./README.md): overview of how Grove works.
 - [Working with threads](./thread-sidebar.md): start tasks and organize parallel work.
 - [Permission modes](./permission-modes.md): control when agents ask before acting.
-- [Updating T3 Code](./updating.md): keep T3 Code and your providers up to date.
+- [Updating Grove](./updating.md): keep Grove and your providers up to date.

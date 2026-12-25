@@ -127,8 +127,8 @@ need a stronger model.
 ## Finish the batch
 
 1. **Name.** Run
-   `git diff origin/main -- apps/web/src apps/desktop/src packages/client-runtime/src packages/shared/src | grep '^+.*T3 Code'`.
-   Change that visible text to Grove, except where philosophy.md keeps the old name.
+   `git diff origin/main -- . ':!*.test.*' | grep -E '^\+.*(T3 Code|\bT3\b[^.]|`t3 [a-z])'`.
+   Change that text to Grove, and commands to `grove`, except where philosophy.md keeps the old name.
 2. **Translations.** Run `vp run i18n:generate` in `apps/web` and `apps/desktop`. Renamed text gets a new
    key holding English. Copy each language's old translation to the new key with the name changed.
 3. **Checks.** Run `vp run check:changed`, and [fix](#fix-a-broken-check) every failure. A batch usually

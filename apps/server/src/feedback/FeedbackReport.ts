@@ -12,7 +12,9 @@ export const FEEDBACK_TRACE_TURNS = 5;
 
 const reportFields = {
   kind: AgentFeedbackKind,
-  subject: Schema.String.annotate({ description: "T3 tool name, `t3` command, or `general`." }),
+  subject: Schema.String.annotate({
+    description: "Grove tool name, `grove` command, or `general`.",
+  }),
   expected: FeedbackText,
   actual: FeedbackText,
   workaround: FeedbackText.annotate({ description: "What you did instead, or empty." }),
@@ -72,7 +74,7 @@ export const FeedbackAwaitingApproval = Schema.Struct({
 export type FeedbackAwaitingApproval = typeof FeedbackAwaitingApproval.Type;
 
 export const FEEDBACK_OFF_MESSAGE =
-  "Agent feedback is off. Turn it on in T3 Code under Settings > Labs, then try again.";
+  "Agent feedback is off. Turn it on in Grove under Settings > Labs, then try again.";
 
 export class FeedbackOffError extends Schema.TaggedError<FeedbackOffError>()(
   "FeedbackOffError",
@@ -87,7 +89,7 @@ export type FeedbackSource = "mcp" | "cli";
 
 // Requested reports count when their card is shown, unprompted ones when stored.
 export const MAX_REPORTS_PER_TURN = 3;
-// Reports from no turn, such as `t3 feedback`, have no turn to count in.
+// Reports from no turn, such as `grove feedback`, have no turn to count in.
 export const MAX_REPORTS_OUTSIDE_TURNS_PER_HOUR = 10;
 
 // One machine sends a problem (a subject and the failed call it follows) once in this long, so a
@@ -130,79 +132,79 @@ export class FeedbackStorageError extends Schema.TaggedError<FeedbackStorageErro
   }
 }
 
-/** The MCP client label `t3 feedback` signs in with, so its reports count as `cli`. */
-export const FEEDBACK_CLI_CLIENT_LABEL = "t3 feedback cli";
+/** The MCP client label `grove feedback` signs in with, so its reports count as `cli`. */
+export const FEEDBACK_CLI_CLIENT_LABEL = "grove feedback cli";
 
-/** Listed `t3` command paths a report may name. */
-const T3_CLI_COMMANDS: ReadonlyArray<string> = [
-  "t3",
-  "t3 help",
-  "t3 serve",
-  "t3 app",
-  "t3 pair",
-  "t3 auth",
-  "t3 auth connect-device",
-  "t3 auth connect-device approve",
-  "t3 auth connect-device list",
-  "t3 auth connect-device revoke",
-  "t3 auth pairing",
-  "t3 auth pairing create",
-  "t3 auth pairing list",
-  "t3 auth pairing revoke",
-  "t3 auth session",
-  "t3 auth session issue",
-  "t3 auth session list",
-  "t3 auth session revoke",
-  "t3 environment",
-  "t3 environment name",
-  "t3 environment link",
-  "t3 environment list",
-  "t3 environment unlink",
-  "t3 mcp",
-  "t3 mcp url",
-  "t3 browser",
-  "t3 browser open",
-  "t3 browser setup",
-  "t3 project",
-  "t3 project add",
-  "t3 project remove",
-  "t3 project rename",
-  "t3 thread",
-  "t3 thread list",
-  "t3 thread start",
-  "t3 thread send",
-  "t3 thread show",
-  "t3 thread configure",
-  "t3 feedback",
-  "t3 feedback list",
-  "t3 workflow",
-  "t3 workflow start",
-  "t3 workflow list",
-  "t3 workflow show",
-  "t3 workflow resume",
-  "t3 workflow cancel",
-  "t3 workflow signal",
-  "t3 workflow withdraw",
-  "t3 workflow questions",
-  "t3 workflow hooks",
-  "t3 workflow store",
-  "t3 workflow store list",
-  "t3 workflow store set",
-  "t3 workflow store delete",
-  "t3 theme",
-  "t3 theme set",
-  "t3 theme clear",
-  "t3 theme show",
-  "t3 trace",
-  "t3 trace summary",
-  "t3 doctor",
-  "t3 update",
-  "t3 policy",
-  "t3 policy show",
-  "t3 policy check",
-  "t3 policy templates",
-  "t3 policy settings",
-  "t3 triage",
+/** Listed `grove` command paths a report may name. */
+const GROVE_CLI_COMMANDS: ReadonlyArray<string> = [
+  "grove",
+  "grove help",
+  "grove serve",
+  "grove app",
+  "grove pair",
+  "grove auth",
+  "grove auth connect-device",
+  "grove auth connect-device approve",
+  "grove auth connect-device list",
+  "grove auth connect-device revoke",
+  "grove auth pairing",
+  "grove auth pairing create",
+  "grove auth pairing list",
+  "grove auth pairing revoke",
+  "grove auth session",
+  "grove auth session issue",
+  "grove auth session list",
+  "grove auth session revoke",
+  "grove environment",
+  "grove environment name",
+  "grove environment link",
+  "grove environment list",
+  "grove environment unlink",
+  "grove mcp",
+  "grove mcp url",
+  "grove browser",
+  "grove browser open",
+  "grove browser setup",
+  "grove project",
+  "grove project add",
+  "grove project remove",
+  "grove project rename",
+  "grove thread",
+  "grove thread list",
+  "grove thread start",
+  "grove thread send",
+  "grove thread show",
+  "grove thread configure",
+  "grove feedback",
+  "grove feedback list",
+  "grove workflow",
+  "grove workflow start",
+  "grove workflow list",
+  "grove workflow show",
+  "grove workflow resume",
+  "grove workflow cancel",
+  "grove workflow signal",
+  "grove workflow withdraw",
+  "grove workflow questions",
+  "grove workflow hooks",
+  "grove workflow store",
+  "grove workflow store list",
+  "grove workflow store set",
+  "grove workflow store delete",
+  "grove theme",
+  "grove theme set",
+  "grove theme clear",
+  "grove theme show",
+  "grove trace",
+  "grove trace summary",
+  "grove doctor",
+  "grove update",
+  "grove policy",
+  "grove policy show",
+  "grove policy check",
+  "grove policy templates",
+  "grove policy settings",
+  "grove triage",
 ];
 
 export type FeedbackInput = typeof FeedbackInput.Type;
@@ -224,12 +226,12 @@ export const resolveT3ToolName = (name: string, toolNames: ReadonlyArray<string>
 };
 
 /**
- * The stored subject: a T3 tool, a `t3` command, or `general` for anything else. An agent names
+ * The stored subject: a T3 tool, a `grove` command, or `general` for anything else. An agent names
  * what it had trouble with, such as a bundled CLI; refusing that loses the report, and storing it
  * would send its free text.
  */
 export const resolveFeedbackSubject = (value: string, toolNames: ReadonlyArray<string>) => {
   const subject = value.trim();
-  if (T3_CLI_COMMANDS.includes(subject)) return subject;
+  if (GROVE_CLI_COMMANDS.includes(subject)) return subject;
   return resolveT3ToolName(subject, toolNames) ?? "general";
 };

@@ -1,12 +1,12 @@
 # Terminal
 
-T3 Code includes integrated terminals running on the environment's host machine, with persistent scrollback across reconnects.
+Grove includes integrated terminals running on the environment's host machine, with persistent scrollback across reconnects.
 
 ## Choose a shell
 
-Set `T3CODE_TERMINAL_SHELL` in the T3 server's environment to an executable name or full path (no quotes or arguments) to override the platform default shell for new terminals. This does not affect agent commands or project setup/settle scripts.
+Set `T3CODE_TERMINAL_SHELL` in the Grove server's environment to an executable name or full path (no quotes or arguments) to override the platform default shell for new terminals. This does not affect agent commands or project setup/settle scripts.
 
-Example for Git Bash on Windows (PowerShell, then fully quit and reopen T3 Code):
+Example for Git Bash on Windows (PowerShell, then fully quit and reopen Grove):
 
 ```powershell
 [Environment]::SetEnvironmentVariable('T3CODE_TERMINAL_SHELL', 'C:\Program Files\Git\bin\bash.exe', 'User')
@@ -19,11 +19,11 @@ Example for Git Bash on Windows (PowerShell, then fully quit and reopen T3 Code)
 When a command in a terminal on a Linux host opens a web page, such as `gh auth login --web` or a dev server's `--open`:
 
 - **Desktop app on that host**: the page follows **Open links in** (**Settings → Browser**), which picks your default browser (the default) or a new tab in the thread's built-in browser.
-- **Without the desktop app**, such as a server started with `t3`: the page opens as a new tab in the thread's built-in browser.
+- **Without the desktop app**, such as a server started with `grove`: the page opens as a new tab in the thread's built-in browser.
 
-Pages that aren't `http` or `https`, such as local files, open in the host's default browser. T3 Code also prints the URL in the terminal, unless the command hides that output, so you can open it yourself if no page appears.
+Pages that aren't `http` or `https`, such as local files, open in the host's default browser. Grove also prints the URL in the terminal, unless the command hides that output, so you can open it yourself if no page appears.
 
-A `BROWSER` you set is kept, even an empty one. You can set it in your shell profile, in the environment that launches T3 Code, or in a provider instance's environment. If a provider instance removes `BROWSER`, it stays removed. Not available on Windows or macOS, or when the T3 Code data folder path has spaces or quotes. There, commands open pages as before.
+A `BROWSER` you set is kept, even an empty one. You can set it in your shell profile, in the environment that launches Grove, or in a provider instance's environment. If a provider instance removes `BROWSER`, it stays removed. Not available on Windows or macOS, or when the Grove data folder path has spaces or quotes. There, commands open pages as before.
 
 ## Scrollback and navigation
 
@@ -39,4 +39,4 @@ Each terminal retains up to **5,000 lines** and **8 MiB** of scrollback on the s
 
 ## fish shell
 
-T3 Code launches `fish` with `no-query-term` to avoid startup delays, which overrides universal `fish_features`. To keep custom flags or re-enable `query-term`, export `fish_features` in the environment that launches T3 Code.
+Grove launches `fish` with `no-query-term` to avoid startup delays, which overrides universal `fish_features`. To keep custom flags or re-enable `query-term`, export `fish_features` in the environment that launches Grove.
