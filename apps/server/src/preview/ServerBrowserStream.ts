@@ -24,6 +24,7 @@ import * as Socket from "effect/socket/Socket";
 
 import { authenticateMediaRequest, failEnvironmentInternal } from "../auth/http.ts";
 import * as SessionStore from "../auth/SessionStore.ts";
+import { cliName } from "../cliName.ts";
 import { assetResponseHeaders } from "../http.ts";
 import * as PreviewBrowser from "./PreviewBrowser.ts";
 import * as PreviewBrowserHost from "./PreviewBrowserHost.ts";
@@ -340,7 +341,7 @@ const closeReason = (setup: PreviewStreamHostSetup) => {
   const reason = encodeHostSetup(setup);
   return Buffer.byteLength(reason) <= 123
     ? reason
-    : encodeHostSetup({ need: setup.need, command: "sudo t3 browser setup" });
+    : encodeHostSetup({ need: setup.need, command: `sudo ${cliName()} browser setup` });
 };
 
 // The request span already covers this download route.

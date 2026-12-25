@@ -2,6 +2,8 @@
 
 The `t3` command runs and manages T3 Code servers, threads, workflows, and diagnostics. Run `t3 --help` or `t3 <command> --help` for full flags.
 
+The [packaged Grove command](./install.md#packaged-grove-command) is `grove`, and the desktop app installs the same command as `t3`. If you have `grove`, type it wherever this guide says `t3`.
+
 See [Install T3 Code](./install.md#command-line) to get the command.
 
 ## Running T3 Code

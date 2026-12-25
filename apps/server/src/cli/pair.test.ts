@@ -227,7 +227,7 @@ describe("t3 pair", () => {
           assert.isTrue(Exit.isFailure(exit));
           if (Exit.isFailure(exit)) {
             const message = String(Cause.squash(exit.cause));
-            assert.include(message, `\`t3 pair --base-dir ${baseDir}\``);
+            assert.include(message, `\`grove pair --base-dir ${baseDir}\``);
             assert.notInclude(message, "npx");
           }
         }),

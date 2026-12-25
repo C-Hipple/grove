@@ -48,12 +48,12 @@ it.effect("makeCli eagerly loads real subcommands for --wizard=true", () =>
   }),
 );
 
-it.effect("runCliWith renders full subcommand help for `t3 --help true project`", () =>
+it.effect("runCliWith renders full subcommand help for `grove --help true project`", () =>
   Effect.gen(function* () {
     yield* runCliWith(["--help", "true", "project"], { version: "0.0.0" });
     const output = (yield* TestConsole.logLines).map(String).join("\n");
 
-    assert.include(output, "t3 project");
+    assert.include(output, "grove project");
     assert.include(output, "add");
     assert.include(output, "rename");
   }).pipe(Effect.provide(Layer.merge(CliTestLayer, Layer.fresh(TestConsole.layer)))),

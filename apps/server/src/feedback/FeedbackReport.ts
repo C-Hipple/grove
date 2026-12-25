@@ -133,7 +133,7 @@ export class FeedbackStorageError extends Schema.TaggedError<FeedbackStorageErro
 /** The MCP client label `t3 feedback` signs in with, so its reports count as `cli`. */
 export const FEEDBACK_CLI_CLIENT_LABEL = "t3 feedback cli";
 
-/** Listed `t3` command paths a report may name. */
+/** Listed command paths a report may name. Stored as `t3` whichever name the command runs under. */
 const T3_CLI_COMMANDS: ReadonlyArray<string> = [
   "t3",
   "t3 help",
@@ -230,6 +230,7 @@ export const resolveT3ToolName = (name: string, toolNames: ReadonlyArray<string>
  */
 export const resolveFeedbackSubject = (value: string, toolNames: ReadonlyArray<string>) => {
   const subject = value.trim();
-  if (T3_CLI_COMMANDS.includes(subject)) return subject;
+  const command = subject.replace(/^grove(?= |$)/, "t3");
+  if (T3_CLI_COMMANDS.includes(command)) return command;
   return resolveT3ToolName(subject, toolNames) ?? "general";
 };

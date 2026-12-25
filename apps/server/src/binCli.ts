@@ -33,6 +33,7 @@ import type { updateCommand } from "./cli/update.ts";
 import type { traceCommand } from "./cli/trace.ts";
 import type { triageCommand } from "./cli/triage.ts";
 import type { workflowCommand } from "./cli/workflow.ts";
+import { cliName } from "./cliName.ts";
 import { extendConnectionAttemptTimeout, keepOutboundFetchOnHttp1 } from "./outboundHttp.ts";
 import * as ServerReexec from "./serverReexec.ts";
 
@@ -46,7 +47,7 @@ const layerCliRuntime = Layer.mergeAll(
 const helpCommand = Command.make("help").pipe(
   Command.withDescription("Show command help."),
   Command.withHandler(() =>
-    Effect.fail(new CliError.ShowHelp({ commandPath: ["t3"], errors: [] })),
+    Effect.fail(new CliError.ShowHelp({ commandPath: [cliName()], errors: [] })),
   ),
 );
 
@@ -118,7 +119,7 @@ function makeSubcommandEntries(): ReadonlyArray<CliSubcommand | LazySubcommandDe
     },
     {
       name: "start",
-      description: "Same as `t3`.",
+      description: `Same as \`${cliName()}\`.`,
       unlisted: true,
       load: () => import("./cli/serverCommand.ts").then((m) => m.startCommand),
     },
@@ -260,7 +261,7 @@ async function buildCli({ args }: { readonly args?: ReadonlyArray<string> } = {}
     }),
   );
 
-  return Command.make("t3", { ...sharedServerCommandFlags }).pipe(
+  return Command.make(cliName(), { ...sharedServerCommandFlags }).pipe(
     Command.withDescription("Run T3 Code in this terminal and open it in your browser."),
     Command.withHandler((flags) =>
       Effect.promise(() => import("./cli/serverCommand.ts")).pipe(

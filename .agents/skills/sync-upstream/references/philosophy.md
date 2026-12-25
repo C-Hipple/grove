@@ -58,6 +58,8 @@ Keep Grove's side of these in every conflict:
 - **Name.** Text in `apps/web`, `apps/desktop`, `packages/client-runtime` and `packages/shared` says
   **Grove**. The server, contracts, provider packages, agent prompts, docs and evals still say T3 Code,
   as do identifiers, package names, the `t3` command, `~/.t3` and `T3CODE_*`. Do not rename those.
+- **Command name in CLI output.** Help, errors and hints print `cliName()`: `grove`, or `t3` from the
+  desktop app's launcher. When upstream adds a printed `t3 <command>`, use it there too.
 - **Icons, README and trademark wording.** Grove's own. Never take upstream's branding.
 - **Defaults.** The Pine Forest theme, with the old neutral look named Classic, and the `grove`
   branch prefix.
