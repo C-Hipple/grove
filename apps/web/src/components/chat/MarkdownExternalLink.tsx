@@ -1,50 +1,23 @@
-import { faviconUrlForOrigin } from "@t3tools/shared/favicon";
 import { GlobeIcon } from "lucide-react";
-import { Children, memo, useState, type ReactNode } from "react";
+import { Children, type ReactNode } from "react";
 
 import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
 
-import { cn } from "../../lib/utils";
 import { sourceControlIcon } from "../../sourceControlPresentation";
 
 // Inline-level and selectable: triple-click selection stops at block-level and select-none boxes.
-const MARKDOWN_LINK_FAVICON_CLASS_NAME = "inline-block size-[14px] [vertical-align:-0.125em]";
+const MARKDOWN_LINK_ICON_CLASS_NAME = "inline-block size-[14px] [vertical-align:-0.125em]";
 
-const failedFaviconHosts = new Set<string>();
-
-function sourceControlHostIcon(host: string): ReactNode {
+// Only bundled icons: asking a site or an icon service for one would send out a hostname the agent wrote.
+function markdownLinkIcon(host: string): ReactNode {
   const definition = sourceControlClients.findByPublicDomain(host);
-  if (definition === undefined) return null;
-  const Icon = sourceControlIcon(definition);
-  return <Icon className={MARKDOWN_LINK_FAVICON_CLASS_NAME} />;
-}
-
-const MarkdownLinkFavicon = memo(function MarkdownLinkFavicon({ host }: { host: string }) {
-  const [failedHost, setFailedHost] = useState<string | null>(null);
-  const brandIcon = sourceControlHostIcon(host);
-  const faviconUrl = brandIcon ? null : faviconUrlForOrigin(`https://${host}`);
+  const Icon = definition === undefined ? GlobeIcon : sourceControlIcon(definition);
   return (
     <span className="ms-[0.25em] me-[0.2em]" aria-hidden>
-      {brandIcon ? (
-        brandIcon
-      ) : faviconUrl === null || failedHost === host || failedFaviconHosts.has(host) ? (
-        <GlobeIcon className={MARKDOWN_LINK_FAVICON_CLASS_NAME} />
-      ) : (
-        <img
-          src={faviconUrl}
-          alt=""
-          loading="lazy"
-          draggable={false}
-          className={cn(MARKDOWN_LINK_FAVICON_CLASS_NAME, "rounded-sm")}
-          onError={() => {
-            failedFaviconHosts.add(host);
-            setFailedHost(host);
-          }}
-        />
-      )}
+      <Icon className={MARKDOWN_LINK_ICON_CLASS_NAME} />
     </span>
   );
-});
+}
 
 function leadingExternalLinkTextLength(text: string): number {
   const protocol = /^(?:https?:\/\/)/i.exec(text)?.[0];
@@ -80,7 +53,7 @@ export function MarkdownExternalLinkContent({
     return (
       <>
         <span className="whitespace-nowrap">
-          <MarkdownLinkFavicon host={host} />
+          {markdownLinkIcon(host)}
           {plainText.slice(0, leadingLength)}
         </span>
         {breakableExternalLinkText(plainText.slice(leadingLength))}
@@ -96,7 +69,7 @@ export function MarkdownExternalLinkContent({
     return (
       <>
         <span className="whitespace-nowrap">
-          <MarkdownLinkFavicon host={host} />
+          {markdownLinkIcon(host)}
           {firstChild.slice(0, leadingLength)}
         </span>
         {breakableExternalLinkText(firstChild.slice(leadingLength))}
@@ -108,7 +81,7 @@ export function MarkdownExternalLinkContent({
   return (
     <>
       <span className="[overflow-wrap:anywhere]">
-        <MarkdownLinkFavicon host={host} />
+        {markdownLinkIcon(host)}
         {firstChild}
       </span>
       {childNodes.slice(1)}

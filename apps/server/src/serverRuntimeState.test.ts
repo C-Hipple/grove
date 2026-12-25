@@ -9,13 +9,6 @@ import * as Path from "effect/Path";
 import * as Runtime from "effect/Runtime";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 
-import { renderBootServicePlist, renderBootServiceUnit } from "./service/bootService.ts";
-import { ServiceLauncherHostProcess } from "./service/serviceLauncherClient.ts";
-import {
-  SERVICE_LAUNCHER_CONTEXT_ENV,
-  SERVICE_LAUNCHER_PROTOCOL,
-  type SupportedLauncherProtocol,
-} from "./service/serviceProtocol.ts";
 import * as ProcessRunner from "./processRunner.ts";
 import * as ServerOwnership from "./serverOwnership.ts";
 import * as ServerRuntimeState from "./serverRuntimeState.ts";
@@ -25,12 +18,9 @@ const startBesideBootService = Effect.fn("test.startBesideBootService")(function
   readonly outputs: Readonly<Record<string, { readonly code: number; readonly stdout?: string }>>;
   readonly unitServesOtherHome?: boolean;
   readonly restartPending?: boolean;
-  readonly pendingUpdateProtocol?: SupportedLauncherProtocol;
+  readonly pendingUpdateProtocol?: 3 | 4;
   readonly activeVersion?: string;
-  readonly npmRuntime?: boolean;
   readonly missingServiceState?: boolean;
-  readonly environment?: NodeJS.ProcessEnv;
-  readonly connected?: boolean;
 }) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -46,7 +36,7 @@ const startBesideBootService = Effect.fn("test.startBesideBootService")(function
     yield* fs.writeFileString(
       path.join(serviceHome, "runtime", "service-state.json"),
       JSON.stringify({
-        protocol: input.pendingUpdateProtocol ?? (input.npmRuntime ? 2 : SERVICE_LAUNCHER_PROTOCOL),
+        protocol: input.pendingUpdateProtocol ?? 4,
         activeVersion,
         update:
           input.pendingUpdateProtocol !== undefined
@@ -61,36 +51,21 @@ const startBesideBootService = Effect.fn("test.startBesideBootService")(function
       }),
     );
   }
-  if (input.npmRuntime) {
-    const versionDir = path.join(serviceHome, "runtime", "versions", activeVersion);
-    const entryPath = path.join(versionDir, "node_modules", "t3", "dist", "bin.mjs");
-    yield* fs.makeDirectory(path.dirname(entryPath), { recursive: true });
-    yield* fs.writeFileString(entryPath, "");
-  }
-
   if (input.restartPending) {
     yield* fs.writeFileString(
       path.join(serviceHome, "runtime", ".restart-pending"),
       `${activeVersion}\n`,
     );
   }
-  const plan = {
-    program: input.npmRuntime
-      ? ["/usr/bin/node", path.join(serviceHome, "runtime", "service-launcher.mjs")]
-      : [],
-    baseDir: serviceHome,
-    logPath: "",
-    unitPath: "",
-  };
   const [unitPath, unit] =
     input.platform === "darwin"
       ? [
           path.join(root, "Library", "LaunchAgents", "com.t3tools.t3code.service.plist"),
-          renderBootServicePlist(plan, { homeDir: root, environmentPath: "" }),
+          `<plist><dict>\n  <key>EnvironmentVariables</key>\n  <dict>\n    <key>T3CODE_HOME</key>\n    <string>${serviceHome}</string>\n  </dict>\n</dict></plist>\n`,
         ]
       : [
           path.join(root, ".config", "systemd", "user", "t3code.service"),
-          renderBootServiceUnit(plan),
+          `[Service]\nEnvironment=T3CODE_HOME="${serviceHome}"\n`,
         ];
   yield* fs.makeDirectory(path.dirname(unitPath), { recursive: true });
   yield* fs.writeFileString(unitPath, unit);
@@ -129,13 +104,7 @@ const startBesideBootService = Effect.fn("test.startBesideBootService")(function
     Effect.provideService(HostProcess.Platform, input.platform),
     Effect.provideService(HostProcess.UserId, 501),
     Effect.provideService(HostProcess.HomeDirectory, root),
-    Effect.provideService(HostProcess.Environment, input.environment ?? {}),
-    Effect.provideService(ServiceLauncherHostProcess, {
-      connected: input.connected ?? false,
-      send: () => false,
-      on: () => undefined,
-      off: () => undefined,
-    }),
+    Effect.provideService(HostProcess.Environment, {}),
     Effect.result,
   );
   assert.includeMembers(
@@ -252,7 +221,7 @@ describe("server ownership", () => {
   );
 
   describe("beside an installed boot service", () => {
-    it.effect.each([3, SERVICE_LAUNCHER_PROTOCOL] as const)(
+    it.effect.each([3, 4] as const)(
       "reserves the home between children during a protocol %i update",
       (pendingUpdateProtocol) =>
         Effect.gen(function* () {
@@ -301,11 +270,6 @@ describe("server ownership", () => {
               "systemctl is-enabled": { code: 0, stdout: "enabled\n" },
             },
           },
-          {
-            platform: "darwin",
-            outputs: { "launchctl print": { code: 0 } },
-            environment: { [SERVICE_LAUNCHER_CONTEXT_ENV]: "{}" },
-          },
         ] as const) {
           const { result, t3Home } = yield* startBesideBootService(fixture);
           assert.equal(result._tag, "Failure");
@@ -313,8 +277,6 @@ describe("server ownership", () => {
           assert.equal(result.failure._tag, "OlderBootServiceError");
           assert.equal(Runtime.getErrorExitCode(result.failure), 78);
           assert.include(result.failure.message, t3Home);
-          assert.include(result.failure.message, "t3 service uninstall");
-          assert.include(result.failure.message, "t3 service restart");
           assert.include(result.failure.message, "No server was stopped");
         }
       }).pipe(Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
@@ -356,13 +318,6 @@ describe("server ownership", () => {
           { platform: "darwin", outputs, unitServesOtherHome: true },
           {
             platform: "darwin",
-            outputs,
-            environment: { [SERVICE_LAUNCHER_CONTEXT_ENV]: "{}" },
-            connected: true,
-            pendingUpdateProtocol: SERVICE_LAUNCHER_PROTOCOL,
-          },
-          {
-            platform: "darwin",
             outputs: {
               "launchctl print": { code: 113 },
               "launchctl print-disabled": {
@@ -373,7 +328,7 @@ describe("server ownership", () => {
           },
           {
             platform: "linux",
-            pendingUpdateProtocol: SERVICE_LAUNCHER_PROTOCOL,
+            pendingUpdateProtocol: 4,
             outputs: {
               "systemctl is-active": { code: 3, stdout: "inactive\n" },
               "systemctl is-enabled": { code: 1, stdout: "disabled\n" },

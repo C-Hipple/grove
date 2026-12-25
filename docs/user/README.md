@@ -20,7 +20,7 @@ T3 Code is an open-source control plane for coding agents. It gives the coding a
 
 - **Bring your own subscription or API keys**: T3 Code does not resell tokens. You need at least **one installed, authenticated provider** before starting a thread (Codex via ChatGPT and Google Antigravity can install and sign in directly from T3 Code).
 - **Code stays on your machine**: Your code and prompts go directly from your computer to your chosen provider—never through T3 Code servers.
-- **Your computer must stay awake**: If it sleeps or shuts down, agents pause until it wakes. Use the [background service](./background-service.md) to keep agents working without a window open.
+- **Your computer must stay awake**: If it sleeps or shuts down, agents pause until it wakes. Agents run only while the desktop app or a `t3` server is running.
 - **Git is optional but unlocks the best features**: Branching, isolated worktrees, turn diffs, and one-click PRs require a Git repository (and a signed-in host CLI or token for PRs/issues).
 - **No local-model focus**: T3 Code is designed for frontier coding agents (though OpenAI-compatible local endpoints like Ollama can be used for lightweight [text generation](./text-generation.md) like thread titles).
 - **Device vs. server settings**: Appearance, keybinding preferences, and saved PR views live in each browser or app; provider configs, thread rules, worktree cleanup, and scheduled tasks live on each server environment (with per-project overrides).
@@ -101,7 +101,6 @@ T3 Code is an open-source control plane for coding agents. It gives the coding a
 
 ### Operations, monitoring & admin
 
-- [Running T3 Code in the background](./background-service.md) — Background user service, opening it in a browser, `service.env`, Linux OOM protection, and `t3 doctor`.
 - [Updating T3 Code](./updating.md) — Updating desktop, servers, providers, Stable/Nightly tracks, and restart continuation.
 - [Usage and limits](./usage.md) — Token/cost tracking, custom model pricing, pooled subscription quotas, CLIProxyAPI hubs, and HTTP quota sources.
 - [Maintenance, power, and diagnostics](./diagnostics.md) — Background activity profiles, keep awake, Diagnostics UI, and `t3 trace`.

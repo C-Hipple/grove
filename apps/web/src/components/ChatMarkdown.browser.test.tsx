@@ -631,24 +631,39 @@ describe("ChatMarkdown code block language", () => {
   });
 });
 
-describe("ChatMarkdown favicon privacy", () => {
-  it("suppresses private link images while preserving public links across updates", async () => {
+describe("ChatMarkdown remote requests", () => {
+  it("requests nothing an agent wrote into a link or media URL until the reader loads it", async () => {
     setup();
-    const markdown = (url: string) => <ChatMarkdown cwd="/tmp/project" text={`[Link](${url})`} />;
-    await using screen = await render(markdown("https://example.com"));
-    const { container, rerender } = screen;
-    expect([...container.querySelectorAll("img")].map((image) => image.src)).toEqual([
-      "https://www.google.com/s2/favicons?domain=example.com&sz=32",
+    const image = `${window.location.origin}/favicon-16x16.png`;
+    await using screen = await renderText(
+      [
+        "[site](https://secret.example.invalid/path)",
+        `![shot](${image})`,
+        "![other](https://image.invalid/a.png?d=secret)",
+        "![clip](//video.invalid/a.mp4)",
+        "![sound](https://audio.invalid/a.mp3)",
+        '<picture><source media="(prefers-color-scheme: light)" srcset="https://light.invalid/a.png"><img src="https://dark.invalid/a.png" alt="theme"></picture>',
+        "[![badge](https://badge.invalid/a.svg)](https://example.invalid)",
+      ].join("\n\n"),
+    );
+    const requested = () =>
+      [...screen.container.querySelectorAll("img, video, audio, source")].map((element) =>
+        element.getAttribute("src"),
+      );
+    const load = screen.getByRole("button", { name: /^Load / });
+    await expect.element(load.first()).toBeInTheDocument();
+    expect(requested()).toEqual([]);
+    expect(load.elements().map((button) => button.textContent)).toEqual([
+      `Load image from ${window.location.hostname} · shot`,
+      "Load image from image.invalid · other",
+      "Load video from video.invalid · clip",
+      "Load audio from audio.invalid · sound",
+      "Load image from light.invalid · theme",
     ]);
-    for (const url of ["http://192.168.1.10:8080", "http://localhost:3000", "http://home.arpa"]) {
-      await rerender(markdown(url));
-      expect(container.querySelectorAll("img")).toHaveLength(0);
-    }
-    await rerender(markdown("https://example.com"));
-    expect(container.querySelectorAll("img")).toHaveLength(1);
-    await rerender(markdown("https://github.com/pingdotgg/t3code/pull/1"));
-    expect(container.querySelectorAll("img")).toHaveLength(0);
-    expect(container.querySelector("a svg")).not.toBeNull();
+
+    await userEvent.click(load.first());
+    await expect.element(screen.getByRole("button", { name: "Preview shot" })).toBeInTheDocument();
+    expect(requested()).toEqual([image]);
   });
 });
 
@@ -861,7 +876,7 @@ describe("ChatMarkdown model mentions", () => {
 });
 
 describe("ChatMarkdown inline code selection", () => {
-  it("selects the whole line on triple-click beside a favicon link or a file chip", async () => {
+  it("selects the whole line on triple-click beside a web link or a file chip", async () => {
     setup();
     await using screen = await renderText(
       "Before [docs](https://example.com/docs) after words\n\nBefore [App.tsx](/tmp/project/src/App.tsx) after words",

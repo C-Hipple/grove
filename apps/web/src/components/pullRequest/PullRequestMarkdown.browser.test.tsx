@@ -83,5 +83,7 @@ it("decodes a media link label's character references as the host does", async (
   await using screen = await renderBody("github", {
     text: "[Fix &amp; demo](https://example.com/shot.png)",
   });
-  await expect.element(screen.getByRole("img", { name: "Fix & demo" })).toBeInTheDocument();
+  await expect
+    .element(screen.getByRole("button", { name: "Load image from example.com · Fix & demo" }))
+    .toBeInTheDocument();
 });

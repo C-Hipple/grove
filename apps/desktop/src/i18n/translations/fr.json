@@ -49,31 +49,27 @@
   "0ab69a21b77f0aaf": "Grove utilisera le backend Windows pour ce lancement et réessaiera WSL au prochain démarrage de l’app.",
   "1d2cdba7f33a334f": "Le backend WSL n’a pas pu démarrer",
   "03b9bc959ec98394": "Retour au backend Windows pour que Grove puisse s’ouvrir. Réactivez le backend WSL depuis Paramètres > Environnement une fois la distribution WSL réparée.",
-  "24f722858fa1f666": "Un autre serveur Grove, comme le service en arrière-plan, utilise ce répertoire de données, ou un ancien service en arrière-plan est configuré pour lui. Arrêtez ce serveur. S’il s’agit d’un ancien service en arrière-plan, exécutez `t3 service uninstall` puis, si besoin, réinstallez avec `t3 service install` depuis une CLI à jour. Utilisez `npx t3@latest` si `t3` est absent ou obsolète, et passez `--base-dir` avec le home T3 du service à chaque commande. Rouvrez ensuite Grove. Vous pouvez aussi définir un T3CODE_HOME distinct pour cette app.",
-  "c941c03f5f122ac8": [
-    "Un autre serveur Grove, comme le service en arrière-plan, utilise ce répertoire de données, ou un ancien service en arrière-plan est configuré pour lui. Arrêtez ce serveur. S’il s’agit d’un ancien service en arrière-plan, exécutez `t3 service uninstall` puis, si besoin, réinstallez avec `t3 service install` depuis une CLI à jour. Utilisez `npx t3@latest` si `t3` est absent ou obsolète, et passez `",
-    ["flag"],
-    "` à chaque commande. Rouvrez ensuite Grove. Vous pouvez aussi définir un T3CODE_HOME distinct pour cette app."
+  "7149ed70bc5665a1": "Un autre serveur Grove ou T3 Code utilise ce répertoire de données, ou un ancien service en arrière-plan T3 Code est configuré pour lui. Arrêtez ce serveur ou supprimez ce service, puis rouvrez Grove. Vous pouvez aussi définir un T3CODE_HOME distinct pour cette app.",
+  "251c173ba4b601ed": [
+    "Un autre serveur Grove ou T3 Code utilise ",
+    ["baseDir"],
+    ", ou un ancien service en arrière-plan T3 Code est configuré pour lui. Arrêtez ce serveur ou supprimez ce service, puis rouvrez Grove. Vous pouvez aussi définir un T3CODE_HOME distinct pour cette app."
   ],
-  "5004ff8f2a0d8fe6": [
-    "Le service en arrière-plan de Grove utilise ce home T3 (PID ",
+  "f0134d9c0b5c8278": [
+    "Un service en arrière-plan officiel de T3 Code utilise ce home T3 (PID ",
     ["pid"],
     ", port ",
     ["port"],
     ", version ",
     ["version"],
-    "). Arrêtez-le avec `",
-    ["command"],
-    "`, puis rouvrez Grove. Vous pouvez aussi définir un T3CODE_HOME distinct pour cette app."
+    "). Arrêtez ce service, puis rouvrez Grove. Vous pouvez aussi définir un T3CODE_HOME distinct pour cette app."
   ],
-  "524a265c2b76a1c3": [
-    "Le service en arrière-plan de Grove utilise ce home T3 (PID ",
+  "b50bd6e2f60c4d81": [
+    "Un service en arrière-plan officiel de T3 Code utilise ce home T3 (PID ",
     ["pid"],
     ", port ",
     ["port"],
-    "). Arrêtez-le avec `",
-    ["command"],
-    "`, puis rouvrez Grove. Vous pouvez aussi définir un T3CODE_HOME distinct pour cette app."
+    "). Arrêtez ce service, puis rouvrez Grove. Vous pouvez aussi définir un T3CODE_HOME distinct pour cette app."
   ],
   "ce52fb90a690dda4": [
     "Un autre serveur Grove (par exemple `t3 serve`) utilise ce home T3 (PID ",

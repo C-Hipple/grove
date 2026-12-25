@@ -6,7 +6,6 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import { Command, Flag, GlobalFlag, Prompt } from "effect/cli";
 
-import * as BootService from "../service/bootService.ts";
 import * as ServerConfig from "../config.ts";
 import * as DatabaseMaintenance from "../persistence/DatabaseMaintenance.ts";
 import * as ManagedPolicy from "../policy/ManagedPolicy.ts";
@@ -14,7 +13,6 @@ import * as ServerOwnership from "../serverOwnership.ts";
 import { isProcessAlive, readPersistedServerRuntimeState } from "../serverRuntimeState.ts";
 import { readServerSettingsFileFailure } from "../serverSettings.ts";
 import { projectLocationFlags, resolveCliAuthConfig } from "./config.ts";
-import * as CliService from "./service.ts";
 
 const formatBytes = DatabaseMaintenance.formatDatabaseBytes;
 
@@ -30,8 +28,7 @@ const COMPACT_STEP_LABELS: Record<DatabaseMaintenance.DatabaseCompactStep, strin
   checkpoint: "Flushing the write-ahead log",
 };
 
-// Holding the server lock refuses a server launched mid-repair, such as one started over SSH.
-// Lock only: acquireServerOwnership would also refuse the older service doctor just stopped.
+// Holding the server lock refuses a server launched mid-repair.
 const lockServerHome = Effect.fn("runDoctor.lockServerHome")(function* (paths: {
   readonly dbPath: string;
   readonly serverRuntimeStatePath: string;
@@ -48,7 +45,6 @@ const lockServerHome = Effect.fn("runDoctor.lockServerHome")(function* (paths: {
           cause,
           ...(Option.isSome(owner) && {
             pid: owner.value.pid,
-            serviceManaged: owner.value.serviceManaged === true,
           }),
         });
       }),
@@ -102,7 +98,7 @@ export const runDoctor = Effect.fn("runDoctor")(function* (
               incrementalVacuumEnabled
                 ? "Returns unused space to disk."
                 : "Returns unused space to disk and turns on automatic shrinking."
-            }\n  Rewrites the whole ${formatBytes(status.databaseBytes)} database, which can take more than an hour on a large database or slow disk.\n  Pauses the background service, if installed, while it runs and may need temporary disk space.`,
+            }\n  Rewrites the whole ${formatBytes(status.databaseBytes)} database, which can take more than an hour on a large database or slow disk.\n  May need temporary disk space.`,
             recommended:
               !incrementalVacuumEnabled ||
               status.reclaimableBytes >= DATABASE_COMPACTION_RECOMMENDED_BYTES,
@@ -163,12 +159,11 @@ export const runDoctor = Effect.fn("runDoctor")(function* (
     return;
   }
   if (selected.includes("database")) {
-    // Check free space before pausing the background service or pruning the event store.
+    // Check free space before pruning the event store.
     yield* DatabaseMaintenance.checkReclaimSpace(
       databasePath,
       Math.max(0, status.databaseBytes - status.reclaimableBytes),
     );
-    const service = yield* BootService.BootService;
     yield* Console.log("\nReclaiming database space. Each step is shown as it starts.");
     const startedAt = yield* Clock.monotonicTimeNanos;
     const reportStep = (step: DatabaseMaintenance.DatabaseCompactStep) =>
@@ -177,21 +172,18 @@ export const runDoctor = Effect.fn("runDoctor")(function* (
           Console.log(`  [${formatElapsed(now - startedAt)}] ${COMPACT_STEP_LABELS[step]}`),
         ),
       );
-    // Report the repair before restarting, which can fail independently.
-    yield* service.withStopped(
-      lockServerHome(paths).pipe(
-        Effect.andThen(maintenance.compact(databasePath, status, reportStep)),
-        Effect.tap((result) =>
-          Clock.monotonicTimeNanos.pipe(
-            Effect.flatMap((now) =>
-              Console.log(
-                `Done in ${formatElapsed(now - startedAt)}: ${formatBytes(result.beforeBytes)} -> ${formatBytes(result.afterBytes)}, ${result.deletedEventCount} superseded ${result.deletedEventCount === 1 ? "event" : "events"} removed.`,
-              ),
+    yield* lockServerHome(paths).pipe(
+      Effect.andThen(maintenance.compact(databasePath, status, reportStep)),
+      Effect.tap((result) =>
+        Clock.monotonicTimeNanos.pipe(
+          Effect.flatMap((now) =>
+            Console.log(
+              `Done in ${formatElapsed(now - startedAt)}: ${formatBytes(result.beforeBytes)} -> ${formatBytes(result.afterBytes)}, ${result.deletedEventCount} superseded ${result.deletedEventCount === 1 ? "event" : "events"} removed.`,
             ),
           ),
         ),
-        Effect.scoped,
       ),
+      Effect.scoped,
     );
   }
   if (selected.includes("legacy")) {
@@ -212,9 +204,7 @@ export const doctorCommand = Command.make("doctor", {
     Flag.withDefault(false),
   ),
 }).pipe(
-  Command.withDescription(
-    "Inspect this T3 Code data directory and repair it. Pauses and restarts the background service as needed.",
-  ),
+  Command.withDescription("Inspect this T3 Code data directory and repair it."),
   Command.withHandler((flags) =>
     Effect.gen(function* () {
       const logLevel = yield* GlobalFlag.LogLevel;
@@ -225,7 +215,7 @@ export const doctorCommand = Command.make("doctor", {
         Effect.provide(ManagedPolicy.layer.pipe(Layer.provideMerge(ServerConfig.layer(config)))),
       );
       yield* runDoctor(config, { fix: flags.fix, dryRun: flags.dryRun }).pipe(
-        Effect.provide(Layer.merge(DatabaseMaintenance.layer, CliService.layer(config))),
+        Effect.provide(DatabaseMaintenance.layer),
       );
     }),
   ),

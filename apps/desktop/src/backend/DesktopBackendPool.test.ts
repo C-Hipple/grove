@@ -177,7 +177,7 @@ describe("DesktopBackendPool", () => {
       yield* Effect.gen(function* () {
         yield* (yield* (yield* DesktopBackendPool.DesktopBackendPool).primary).start;
         const message = yield* Deferred.await(errorBox);
-        assert.include(message, '--base-dir "/home/me/.t3"');
+        assert.include(message, "/home/me/.t3");
         assert.notInclude(message, "/test-home");
       }).pipe(
         Effect.provide(

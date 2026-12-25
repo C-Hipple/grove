@@ -2,11 +2,11 @@
 
 The desktop app, the server and your agents' CLIs each have their own version. When one is behind, the sidebar update button handles it.
 
-> **This is a local-only fork.** Server updates come from the official T3 Code releases, which still include the cloud, phone and remote features this fork removes. To update the fork, pull its changes and [build it from source](../operations/00_development.md#first-checkout) again.
+> **This is a local-only fork (Grove).** It never downloads or installs official T3 Code. To update it, pull its changes, [build it from source](../operations/00_development.md#first-checkout) again, and restart. The desktop app can only update itself when it was built with a release feed for this fork.
 
 ## Update everything at once
 
-The desktop app and servers running as a T3 Code background service download updates for their current track in advance. Preparing an update leaves the app and server running. Choose when to install it, since restarting can interrupt work. Nightly builds can download several times a day.
+A desktop app with a release feed downloads updates for its current track in advance. Preparing an update leaves the app and server running. Choose when to install it, since restarting can interrupt work.
 
 Click the **Update** button at the bottom of the sidebar to update outdated providers, the server, and the desktop app in one step.
 
@@ -18,7 +18,6 @@ Click the **Update** button at the bottom of the sidebar to update outdated prov
 
 In the desktop app, change **Settings → About → Update track**.
 
-- A background service cannot move to an older release, so it is skipped when Stable is behind the Nightly it runs.
 - A switch is blocked if your database has schema changes the target track doesn't support yet.
 
 ## Continue threads after restarts
@@ -29,16 +28,12 @@ In the desktop app, change **Settings → About → Update track**.
 - After 3 consecutive crash recoveries of an unfinished turn, the thread waits for your next message.
 - Updating from V1? Read [Threads from older T3 Code versions](./thread-migration.md).
 
-## Update the server manually
+## Update the server
 
-| Situation                           | Action                                                                                              |
-| ----------------------------------- | --------------------------------------------------------------------------------------------------- |
-| Background service / desktop server | Click **Update to …** beside **Version** in **Settings → Environment** (the app relaunches itself). |
-| Built from source                   | Pull the changes, build again, and restart the server.                                              |
-| `npx` server                        | Stop the server and relaunch with `npx t3@<version>` and your usual flags.                          |
-| Package manager (Nix, AUR)          | Update via your package manager.                                                                    |
-
-The server checks npm/Homebrew/pnpm using its own local registry and proxy settings.
+| Situation         | Action                                                                                              |
+| ----------------- | --------------------------------------------------------------------------------------------------- |
+| Desktop server    | Click **Update to …** beside **Version** in **Settings → Environment** (the app relaunches itself). |
+| Built from source | Pull the changes, build again, and restart the server.                                              |
 
 ## Update providers
 

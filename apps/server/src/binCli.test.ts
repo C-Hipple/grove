@@ -36,25 +36,25 @@ it.effect("root help stubs describe each subcommand like the subcommand itself",
 it.effect("makeCli eagerly loads real subcommands for --wizard=true", () =>
   Effect.gen(function* () {
     const cli = yield* makeCli({ args: ["--wizard=true"] });
-    const serviceSubcommand = cli.subcommands
+    const projectSubcommand = cli.subcommands
       .flatMap((group) => group.commands)
-      .find((command) => command.name === "service");
-    assert.isDefined(serviceSubcommand);
-    const nestedNames = serviceSubcommand.subcommands.flatMap((group) =>
+      .find((command) => command.name === "project");
+    assert.isDefined(projectSubcommand);
+    const nestedNames = projectSubcommand.subcommands.flatMap((group) =>
       group.commands.map((command) => command.name),
     );
-    assert.include(nestedNames, "status");
-    assert.include(nestedNames, "install");
+    assert.include(nestedNames, "add");
+    assert.include(nestedNames, "rename");
   }),
 );
 
-it.effect("runCliWith renders full subcommand help for `t3 --help true service`", () =>
+it.effect("runCliWith renders full subcommand help for `t3 --help true project`", () =>
   Effect.gen(function* () {
-    yield* runCliWith(["--help", "true", "service"], { version: "0.0.0" });
+    yield* runCliWith(["--help", "true", "project"], { version: "0.0.0" });
     const output = (yield* TestConsole.logLines).map(String).join("\n");
 
-    assert.include(output, "t3 service");
-    assert.include(output, "install");
-    assert.include(output, "status");
+    assert.include(output, "t3 project");
+    assert.include(output, "add");
+    assert.include(output, "rename");
   }).pipe(Effect.provide(Layer.merge(CliTestLayer, Layer.fresh(TestConsole.layer)))),
 );

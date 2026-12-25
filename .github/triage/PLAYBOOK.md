@@ -24,8 +24,8 @@ the database.
 
 Its triage CLI version (called "Installed version" in older context files) is only
 the version of the `t3` that ran `t3 triage`. It is often not the build the bug
-happened on: `npx t3 triage` runs whatever `t3` npm resolves, while the user may
-run the desktop app, the background service, or a nightly. The server process line
+happened on: `t3 triage` runs whatever `t3` is on PATH, while the user may
+run the desktop app or another build. The server process line
 gives the local server's version when the server recorded one.
 
 ## 3. Check for a newer playbook
@@ -65,8 +65,8 @@ Diagnosis grounded in source beats guessing.
 First establish the shape of the install, because the same symptom points at
 different code depending on it:
 
-- How is T3 Code running on this machine: `npx t3 serve` in a terminal, the
-  background service, or the desktop app?
+- How is T3 Code running on this machine: `t3 serve` in a terminal, or the
+  desktop app?
 - Which surface is the user on: the desktop app, or a browser on this computer?
 
 Then work from evidence, not assumption. In rough order of value:

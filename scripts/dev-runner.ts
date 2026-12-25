@@ -320,8 +320,7 @@ export const createDevRunnerEnv = Effect.fn("dev-runner.createDevRunnerEnv")(fun
     delete output.T3CODE_HOME;
   }
 
-  // Managed T3 service shells leak launcher variables that make dev servers fail version checks.
-  // Dev-runner servers are never launcher-managed (serviceLauncherClient.ts resolveStartup).
+  // Shells under an official T3 Code service carry its launcher variables, which are not ours.
   delete output.T3_SERVICE_LAUNCHER_CONTEXT;
   delete output.T3_BOOT_SERVICE_UNIT;
 

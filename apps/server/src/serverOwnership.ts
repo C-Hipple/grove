@@ -14,19 +14,15 @@ import * as Runtime from "effect/Runtime";
 import * as Schema from "effect/Schema";
 
 import {
-  BOOT_SERVICE_LAUNCHD_LABEL,
-  BOOT_SERVICE_PLIST_FILE,
-  BOOT_SERVICE_UNIT_FILE,
-  bootServiceBaseDirOf,
-} from "./service/bootService.ts";
-import { ServiceLauncherHostProcess } from "./service/serviceLauncherClient.ts";
-import {
-  SERVICE_LAUNCHER_CONTEXT_ENV,
   SERVICE_RESTART_PENDING_FILE,
   SERVICE_STATE_FILE,
+  T3_SERVICE_LAUNCHD_LABEL,
+  T3_SERVICE_PLIST_FILE,
+  T3_SERVICE_UNIT_FILE,
   compareExactServiceVersions,
   serviceStateActiveVersion,
   serviceStateHasPendingUpdate,
+  serviceUnitBaseDirOf,
 } from "./service/serviceProtocol.ts";
 import {
   legacyOwnerStartedBeforeRecord,
@@ -60,7 +56,7 @@ export class OlderBootServiceError extends Schema.TaggedError<OlderBootServiceEr
   override readonly [Runtime.errorExitCode] = SERVER_EXIT_CODE_STATE_DIR_OWNED;
 
   override get message(): string {
-    return `A T3 Code background service set up for ${this.baseDir} may still run a release without the ownership lock. On that machine, run \`t3 service restart\` if a newer version is already installed. Otherwise run \`t3 service uninstall\`, then reinstall with \`t3 service install\` from a current CLI. You can also leave the service uninstalled. Pass \`--base-dir ${this.baseDir}\` to each command, and use \`npx t3@latest\` if \`t3\` is not installed or is outdated. Then retry. No server was stopped.`;
+    return `An official T3 Code background service set up for ${this.baseDir} may still run a release without the ownership lock. Remove that service, or start Grove with a separate \`--base-dir\`, then retry. No server was stopped.`;
   }
 }
 
@@ -71,7 +67,7 @@ export class BootServiceUpdatingError extends Schema.TaggedError<BootServiceUpda
   override readonly [Runtime.errorExitCode] = SERVER_EXIT_CODE_STATE_DIR_OWNED;
 
   override get message(): string {
-    return `The T3 Code background service for ${this.baseDir} is updating. Wait for the update to finish or roll back, then retry.`;
+    return `The official T3 Code background service for ${this.baseDir} is updating. Wait for the update to finish or roll back, then retry.`;
   }
 }
 
@@ -116,12 +112,6 @@ const legacyOwnerIsLive = Effect.fn("legacyOwnerIsLive")(function* (
 const bootServiceForStateDir = Effect.fn("bootServiceForStateDir")(
   function* (stateDir: string) {
     const env = yield* HostProcess.Environment;
-    if (
-      (yield* ServiceLauncherHostProcess).connected &&
-      env[SERVICE_LAUNCHER_CONTEXT_ENV] !== undefined
-    ) {
-      return undefined;
-    }
     const platform = yield* HostProcess.Platform;
     const uid = yield* HostProcess.UserId;
     if (platform !== "linux" && (platform !== "darwin" || uid === undefined)) return undefined;
@@ -131,9 +121,9 @@ const bootServiceForStateDir = Effect.fn("bootServiceForStateDir")(
     const runner = yield* ProcessRunner.ProcessRunner;
     const unitPath =
       platform === "darwin"
-        ? NodePath.join(homeDir, "Library", "LaunchAgents", BOOT_SERVICE_PLIST_FILE)
-        : NodePath.join(homeDir, ".config", "systemd", "user", BOOT_SERVICE_UNIT_FILE);
-    const baseDir = bootServiceBaseDirOf(yield* fs.readFileString(unitPath));
+        ? NodePath.join(homeDir, "Library", "LaunchAgents", T3_SERVICE_PLIST_FILE)
+        : NodePath.join(homeDir, ".config", "systemd", "user", T3_SERVICE_UNIT_FILE);
+    const baseDir = serviceUnitBaseDirOf(yield* fs.readFileString(unitPath));
     if (baseDir === undefined) return undefined;
     const serviceDir = NodePath.join(baseDir, "userdata");
     if (
@@ -164,25 +154,25 @@ const bootServiceForStateDir = Effect.fn("bootServiceForStateDir")(
     let loaded: boolean;
     if (platform === "darwin") {
       loaded =
-        (yield* run("launchctl", ["print", `gui/${uid}/${BOOT_SERVICE_LAUNCHD_LABEL}`])).code === 0;
+        (yield* run("launchctl", ["print", `gui/${uid}/${T3_SERVICE_LAUNCHD_LABEL}`])).code === 0;
       if (!loaded) {
         const disabled = yield* run("launchctl", ["print-disabled", `gui/${uid}`]);
         // Older macOS versions print `true` instead of `disabled`.
         if (
           disabled.code !== 0 ||
-          disabled.stdout.includes(`"${BOOT_SERVICE_LAUNCHD_LABEL}" => disabled`) ||
-          disabled.stdout.includes(`"${BOOT_SERVICE_LAUNCHD_LABEL}" => true`)
+          disabled.stdout.includes(`"${T3_SERVICE_LAUNCHD_LABEL}" => disabled`) ||
+          disabled.stdout.includes(`"${T3_SERVICE_LAUNCHD_LABEL}" => true`)
         )
           return undefined;
       }
     } else {
-      const active = yield* run("systemctl", ["--user", "is-active", BOOT_SERVICE_UNIT_FILE]);
+      const active = yield* run("systemctl", ["--user", "is-active", T3_SERVICE_UNIT_FILE]);
       // A restarting unit is activating. A stopping launcher can still be finishing its backup.
       loaded =
         active.code === 0 ||
         (active.code === 3 && ["activating", "deactivating"].includes(active.stdout.trim()));
       if (!loaded) {
-        const enabled = yield* run("systemctl", ["--user", "is-enabled", BOOT_SERVICE_UNIT_FILE]);
+        const enabled = yield* run("systemctl", ["--user", "is-enabled", T3_SERVICE_UNIT_FILE]);
         if (enabled.code !== 0 || enabled.stdout.trim() !== "enabled") return undefined;
       }
     }
@@ -236,7 +226,7 @@ const openOwnershipLock = (stateDir: string) =>
       }
       const db = new NodeSqlite.DatabaseSync(lockPath);
       try {
-        // An idle service launcher probes this lock for a moment; wait out that probe.
+        // An official T3 Code service launcher probes this lock for a moment; wait out that probe.
         db.exec("PRAGMA busy_timeout = 250; BEGIN EXCLUSIVE;");
         const identity = NodeFS.statSync(lockPath, { bigint: true });
         return {
@@ -301,7 +291,6 @@ export const acquireServerOwnership = Effect.fn("acquireServerOwnership")(functi
     .uuidV4()
     .pipe(Effect.mapError((cause) => new ServerOwnershipError({ stateDir, cause })));
   const lockPath = ownershipLockPath(stateDir);
-  // A slow service-manager probe under the lock can make the launcher's own trial exit 78.
   const service = yield* bootServiceForStateDir(stateDir);
   yield* checkBootService(service);
   const lock = yield* Effect.acquireRelease(openOwnershipLock(stateDir), ({ db }) =>

@@ -1,8 +1,8 @@
 # CLI reference (`t3`)
 
-The `t3` command runs and manages T3 Code servers, background services, threads, workflows, and diagnostics. Run `t3 --help` or `t3 <command> --help` for full flags.
+The `t3` command runs and manages T3 Code servers, threads, workflows, and diagnostics. Run `t3 --help` or `t3 <command> --help` for full flags.
 
-See [Install T3 Code](./install.md#command-line) for installation (`curl -fsSL https://t3.codes/install.sh | sh`, `irm https://t3.codes/install.ps1 | iex`, or `npx t3@latest`).
+See [Install T3 Code](./install.md#command-line) to get the command.
 
 ## Running T3 Code
 
@@ -12,14 +12,6 @@ See [Install T3 Code](./install.md#command-line) for installation (`curl -fsSL h
 | `t3 serve`               | Start the server without opening a browser (`--port`, `--host`, `--base-dir`).                                             |
 | `t3 app [path]`          | Open a directory as a project/thread in the running desktop app.                                                           |
 | `t3 pair`                | Print a one-time link that opens the running server in a browser on this computer (`--scope <scope>`, `--ttl <duration>`). |
-
-## Background service and install
-
-| Command        | Description                                                                                                                                         |
-| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `t3 service`   | Manage the background service (`install`, `status`, `restart`, `uninstall`, `protect [--undo]`). See [Background service](./background-service.md). |
-| `t3 install`   | Install this version as the `t3` command. To install the background service, run `t3 service install`.                                              |
-| `t3 uninstall` | Remove the launcher, background service, and downloaded versions (keeps `~/.t3/userdata` and `service.env`).                                        |
 
 ## Threads, projects, and workflows
 
