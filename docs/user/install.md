@@ -2,11 +2,21 @@
 
 T3 Code runs coding agents on your computer and lets you control them from the desktop app or your browser.
 
-> **This is a local-only fork (Grove).** It has no published downloads: you build it from source. The official T3 Code installers, `npx t3`, Homebrew, winget, Scoop, AUR and Nix packages are a different app, which still includes the cloud, phone and remote features this fork removes. Don't use them to install or update Grove.
+> **This is a local-only fork (Grove).** Install the [packaged `grove` command](#packaged-grove-command) or build it from source. The official T3 Code installers, `npx t3`, Homebrew, winget, Scoop, AUR and Nix packages are a different app, which still includes the cloud, phone and remote features this fork removes. Don't use them to install or update Grove.
 
 ## Requirements
 
 You need at least one installed, authenticated coding agent (provider) before starting a thread. You can launch T3 Code first and set up providers from the [Welcome page](./welcome-page.md) or **Settings → Providers**.
+
+## Packaged `grove` command
+
+Grove's own builds for Linux x64 and Apple silicon are on its [releases page](https://github.com/C-Hipple/grove/releases). They include everything the server needs, so you don't need Node.js or a compiler.
+
+1. Download the archive for your computer and unpack it: `tar -xzf t3-*.tar.gz`
+2. Install it as `grove` in `~/.local/bin`: `./t3-*/t3 update`
+3. Run `grove`. You can delete the archive and the folder you unpacked.
+
+If you already run Grove from a source checkout, run `grove update --packaged` instead.
 
 ## Build from source
 

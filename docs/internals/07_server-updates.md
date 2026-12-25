@@ -9,13 +9,13 @@ download, install or start an official T3 Code build, and no message or doc may 
 it that way when merging upstream: an upstream change that touches a removed file stays deleted.
 
 [pinnedRuntime.ts](../../apps/server/src/service/pinnedRuntime.ts) is the part of the old service that
-stays, for installing Grove's own releases. It has no caller yet. It differs from upstream in two
+stays, for installing Grove's own releases with [`grove update`](#grove-update). It differs from upstream in two
 ways that a merge must not undo: it downloads from `C-Hipple/grove`, and it unpacks under
 `grove-runtime` in the T3 home. Upstream uses `runtime` there with the same version numbers, so
 sharing it could make Grove run an official build it finds already installed.
 
 The checksum comes from the same release as the archive. It catches a damaged or incomplete download,
-not a compromised release.
+not a compromised release; build attestations exist for that.
 
 Two leftovers are deliberate:
 
@@ -27,10 +27,24 @@ Two leftovers are deliberate:
 
 ## Desktop updates
 
-The desktop app is the only thing that can update itself, and only when its build names a release
-feed. Installing stops the bundled backend, so the update uses a two-phase handoff: the client
+The desktop app can update itself only when its build names a release feed. Installing stops the bundled backend, so the update uses a two-phase handoff: the client
 prepares a token while connected and commits after receiving it. Any other server refuses the update
 request and asks the user to update Grove on that machine.
+
+## `grove update`
+
+[groveUpdate.ts](../../apps/server/src/service/groveUpdate.ts) installs Grove's own GitHub releases,
+only when a user runs the command. Nothing checks for or downloads a release in the background.
+
+- **One switch.** `current` is a symlink beside `versions`, replaced by rename. The `grove` command
+  and a restarting server both go through it, so they cannot disagree on the version.
+- **Restarting without a supervisor.** Grove has no background service, so the server restarts
+  itself: it shuts down normally and then [replaces its own process](../../apps/server/src/serverReexec.ts)
+  with `execve`. The PID and terminal stay the same, and the update can run from an agent's shell,
+  which dies with the server. The request is a signal that kills a process not handling it, so it is
+  only sent to a server whose runtime record says it is restartable.
+- **Going back.** Migrations only go forward, so moving to a newer version first copies the database.
+  Moving to an older one must not replace that copy, because it may be needed then.
 
 ## Recovering interrupted threads
 
