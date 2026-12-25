@@ -12,6 +12,8 @@ import {
   GROVE_THEME,
   IRIS_THEME,
   OCEAN_THEME,
+  PINE_FOREST_THEME,
+  DEFAULT_THEME_ID,
   THEME_APPEARANCE_MODE_STORAGE_KEY,
   THEME_FOLLOW_SYSTEM_STORAGE_KEY,
   toCanonicalThemeColor,
@@ -108,7 +110,7 @@ function runtimeResolvedAppearance(
   invalidateCustomThemes();
   try {
     const raw = storage[THEME_STORAGE_KEY] ?? null;
-    const theme = raw !== null && isKnownThemePreference(raw) ? raw : "system";
+    const theme = raw !== null && isKnownThemePreference(raw) ? raw : DEFAULT_THEME_ID;
     const followRaw = storage[THEME_FOLLOW_SYSTEM_STORAGE_KEY] ?? null;
     const appearanceRaw = storage[THEME_APPEARANCE_MODE_STORAGE_KEY] ?? null;
     const appearanceMode =
@@ -118,7 +120,7 @@ function runtimeResolvedAppearance(
           ? "system"
           : followRaw === "false"
             ? null
-            : theme === "system"
+            : theme === "system" || theme === DEFAULT_THEME_ID
               ? "system"
               : null;
     const followSystem = appearanceMode === "system";
@@ -199,8 +201,31 @@ describe("index.html boot script", () => {
     expect(boot.isDark).toBe(runtimeResolvedAppearance(storage, prefersDark) === "dark");
   });
 
+  it.each([
+    { name: "nothing stored", storage: {} },
+    { name: "a removed theme stored", storage: { [THEME_STORAGE_KEY]: "gone" } },
+  ])("paints the default theme for $name", ({ storage }) => {
+    expect(runBootScript({ storage, prefersDark: true })).toMatchObject({
+      themeId: DEFAULT_THEME_ID,
+      isDark: true,
+    });
+    expect(runBootScript({ storage, prefersDark: false }).isDark).toBe(false);
+  });
+
+  it("keeps the unthemed look for a client that stored it", () => {
+    const boot = runBootScript({ storage: { [THEME_STORAGE_KEY]: "system" }, prefersDark: true });
+    expect(boot.themeId).toBeUndefined();
+  });
+
   it("keeps every built-in boot splash in sync with the real palettes", () => {
-    for (const theme of [T3_CHAT_THEME, GROVE_THEME, OCEAN_THEME, EMBER_THEME, IRIS_THEME]) {
+    for (const theme of [
+      PINE_FOREST_THEME,
+      T3_CHAT_THEME,
+      GROVE_THEME,
+      OCEAN_THEME,
+      EMBER_THEME,
+      IRIS_THEME,
+    ]) {
       expect(theme.appearance).toBe("light");
       for (const mode of ["light", "dark"] as const) {
         const colors = getThemeColorsForMode(theme, mode);
