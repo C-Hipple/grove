@@ -30,6 +30,8 @@ export const PersistedServerRuntimeState = Schema.Struct({
       }),
     ),
   ),
+  /** Whether this server handles `ServerReexec.RESTART_SIGNAL`, which kills one that does not. */
+  restartable: Schema.optional(Schema.Boolean),
 });
 export type PersistedServerRuntimeState = typeof PersistedServerRuntimeState.Type;
 
@@ -63,6 +65,7 @@ export const makePersistedServerRuntimeState = (input: {
   readonly config: Pick<ServerConfig.ServerConfig["Service"], "host" | "devUrl">;
   readonly port: number;
   readonly managedPolicy?: PersistedServerRuntimeState["managedPolicy"];
+  readonly restartable?: boolean;
 }): Effect.Effect<PersistedServerRuntimeState> =>
   Effect.map(DateTime.now, (now) => ({
     version: 1,
@@ -74,6 +77,7 @@ export const makePersistedServerRuntimeState = (input: {
     startedAt: DateTime.formatIso(now),
     serverVersion: packageJson.version,
     ...(input.managedPolicy === undefined ? {} : { managedPolicy: input.managedPolicy }),
+    ...(input.restartable ? { restartable: true } : {}),
   }));
 
 export const persistServerRuntimeState = (input: {

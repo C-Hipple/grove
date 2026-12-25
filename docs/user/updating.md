@@ -2,7 +2,7 @@
 
 The desktop app, the server and your agents' CLIs each have their own version. When one is behind, the sidebar update button handles it.
 
-> **This is a local-only fork (Grove).** It never downloads or installs official T3 Code. To update it, pull its changes, [build it from source](../operations/00_development.md#first-checkout) again, and restart. The desktop app can only update itself when it was built with a release feed for this fork.
+> **This is a local-only fork (Grove).** It never downloads or installs official T3 Code. To update the packaged command, run [`grove update`](#update-the-packaged-grove-command). To update a source checkout, pull its changes, [build it](../operations/00_development.md#first-checkout) again, and restart. The desktop app can only update itself when it was built with a release feed for this fork.
 
 ## Update everything at once
 
@@ -20,6 +20,15 @@ In the desktop app, change **Settings → About → Update track**.
 
 - A switch is blocked if your database has schema changes the target track doesn't support yet.
 
+## Update the packaged `grove` command
+
+Run `grove update`. It downloads the latest [Grove release](https://github.com/C-Hipple/grove/releases), checks it, and switches `grove` to it. If nothing is working, a running Grove restarts in the terminal it already uses, and open browser tabs reconnect.
+
+- If threads are working, the new version is installed but Grove keeps running. Run `grove update` again later, or `grove update --restart` to restart now.
+- To go back, name a version: `grove update 1.2.3`. Your previous version stays downloaded.
+- Before moving to a newer version, Grove copies its database to `~/.t3/userdata/before-update.sqlite`. If an older version can't open the database, stop Grove, delete `statev2.sqlite-wal` and `statev2.sqlite-shm`, and replace `statev2.sqlite` with that copy. Anything you did after the update is lost.
+- Grove installed from a source checkout is not updated this way. `grove update --packaged` switches it to the releases.
+
 ## Continue threads after restarts
 
 **Settings → Maintenance → Continue threads after restarts** is enabled by default. After an update, crash, or reboot (once T3 Code starts again), supported active threads automatically resume—and threads waiting on subagents or monitors are woken and notified that background work stopped.
@@ -33,6 +42,7 @@ In the desktop app, change **Settings → About → Update track**.
 | Situation         | Action                                                                                              |
 | ----------------- | --------------------------------------------------------------------------------------------------- |
 | Desktop server    | Click **Update to …** beside **Version** in **Settings → Environment** (the app relaunches itself). |
+| Packaged `grove`  | Run [`grove update`](#update-the-packaged-grove-command).                                           |
 | Built from source | Pull the changes, build again, and restart the server.                                              |
 
 ## Update providers

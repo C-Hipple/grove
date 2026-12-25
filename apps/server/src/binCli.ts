@@ -29,10 +29,12 @@ import { sharedServerCommandFlags } from "./cli/serverFlags.ts";
 import type { speechWorkerCommand } from "./cli/speechWorker.ts";
 import type { themeCommand } from "./cli/theme.ts";
 import type { threadCommand } from "./cli/thread.ts";
+import type { updateCommand } from "./cli/update.ts";
 import type { traceCommand } from "./cli/trace.ts";
 import type { triageCommand } from "./cli/triage.ts";
 import type { workflowCommand } from "./cli/workflow.ts";
 import { extendConnectionAttemptTimeout, keepOutboundFetchOnHttp1 } from "./outboundHttp.ts";
+import * as ServerReexec from "./serverReexec.ts";
 
 const layerCliRuntime = Layer.mergeAll(
   NodeServices.layer,
@@ -86,6 +88,7 @@ type LoadedCliSubcommand =
   | typeof traceCommand
   | typeof doctorCommand
   | typeof policyCommand
+  | typeof updateCommand
   | typeof triageCommand;
 
 type CliSubcommand = LoadedCliSubcommand | ReturnType<typeof makeSubcommandStub>;
@@ -204,6 +207,13 @@ function makeSubcommandEntries(): ReadonlyArray<CliSubcommand | LazySubcommandDe
       load: () => import("./cli/doctor.ts").then((m) => m.doctorCommand),
     },
     {
+      name: "update",
+      shortDescription: "Update Grove to its latest release.",
+      description:
+        "Download the latest Grove release from GitHub, check it, and switch the `grove` command to it. A running server restarts into it when no thread is working.",
+      load: () => import("./cli/update.ts").then((m) => m.updateCommand),
+    },
+    {
       name: "policy",
       description: "Inspect the administrator's managed policy.",
       load: () => import("./cli/policy.ts").then((m) => m.policyCommand),
@@ -285,6 +295,6 @@ export function runCli() {
         ? Effect.void
         : Effect.logError(cause).pipe(Effect.provideService(References.LogToStderr, true)),
     ),
-    NodeRuntime.runMain({ disableErrorReporting: true }),
+    NodeRuntime.runMain({ disableErrorReporting: true, teardown: ServerReexec.teardown }),
   );
 }

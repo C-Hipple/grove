@@ -2,6 +2,20 @@
 
 Unified release workflow: `.github/workflows/release.yml`. Beta is a product label, not a release channel—channels remain `stable` and `nightly` (plus `preview` for maintainer test builds).
 
+## Grove releases
+
+[grove-release.yml](../../.github/workflows/grove-release.yml) publishes the builds `grove update` installs. Everything below this section describes upstream's pipeline, which never runs in this repository.
+
+```sh
+gh workflow run grove-release.yml -R C-Hipple/grove -f version=1.2.3
+```
+
+- It builds `main`, smoke-tests each archive, tags `v1.2.3` and publishes the release. Pick a version upstream has not tagged: both use `v<version>`, so fetching upstream's tags would clash.
+- A version with a suffix, such as `1.2.3-beta.1`, is a prerelease. `grove update` only installs one when it is named.
+- To pull a bad release, delete it. The one before it becomes the latest again.
+- Check where an archive was built with `gh attestation verify <archive> -R C-Hipple/grove`.
+- macOS builds are signed ad hoc, not notarized.
+
 ## Channels and triggers
 
 - **Stable (`channel=stable` on `main`, or pushing a `vX.Y.Z` tag):** Manual dispatch promotes the commit from the **highest published nightly version** using its base version unless overridden. Pushing a `vX.Y.Z` tag ships that exact commit. Finalization commits version bumps to `main` using `RELEASE_APP_ID` / `RELEASE_APP_PRIVATE_KEY`.
