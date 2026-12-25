@@ -877,9 +877,29 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   }
 
   /* Each maintainer palette gives the same line art its own material: rose
-     vellum, forest drafting paper, marine cyanotype, copper, and violet ink.
+     vellum, pine needle, forest drafting paper, marine cyanotype, copper, and violet ink.
      These colors stay deliberately deep at the top edge so the white stage
      wordmark and controls retain contrast in both appearance modes. */
+  html[data-theme-id="pine-forest"] {
+    --stage-art-top: oklch(0.62 0.085 158);
+    --stage-art-mid: oklch(0.46 0.08 158);
+    --stage-art-bottom: oklch(0.31 0.055 160);
+    --stage-art-highlight: oklch(0.97 0.03 150);
+    --stage-art-secondary: oklch(0.76 0.09 155);
+    --stage-art-tertiary: oklch(0.76 0.11 75);
+    --stage-art-line: oklch(0.97 0.025 150);
+
+    @variant dark {
+      --stage-art-top: oklch(0.48 0.075 158);
+      --stage-art-mid: oklch(0.36 0.06 159);
+      --stage-art-bottom: oklch(0.24 0.035 160);
+      --stage-art-highlight: oklch(0.94 0.045 152);
+      --stage-art-secondary: oklch(0.68 0.09 155);
+      --stage-art-tertiary: oklch(0.7 0.11 75);
+      --stage-art-line: oklch(0.95 0.03 152);
+    }
+  }
+
   html[data-theme-id="t3-chat"] {
     --stage-art-top: oklch(0.760675 0.141361 348.019);
     --stage-art-mid: oklch(0.588093 0.188832 353.138);
@@ -1008,7 +1028,12 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
     }
   }
 
-  :is(html[data-theme-id="t3-chat"], html[data-theme-id="ocean"], html[data-theme-id="iris"]) {
+  :is(
+    html[data-theme-id="pine-forest"],
+    html[data-theme-id="t3-chat"],
+    html[data-theme-id="ocean"],
+    html[data-theme-id="iris"]
+  ) {
     --stage-night-top: color-mix(in oklch, var(--stage-art-top) 38%, var(--stage-night-base-top));
     --stage-night-mid: color-mix(in oklch, var(--stage-art-mid) 38%, var(--stage-night-base-mid));
     --stage-night-bottom: color-mix(
@@ -1031,6 +1056,7 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   }
 
   :is(
+    html[data-theme-id="pine-forest"],
     html[data-theme-id="t3-chat"],
     html[data-theme-id="grove"],
     html[data-theme-id="ocean"],

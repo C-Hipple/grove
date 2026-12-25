@@ -39,6 +39,8 @@ describe("system appearance before the first subscriber", () => {
     async ({ from, to, appearance }) => {
       using system = await loadThemeModuleWithSystemDark(from);
       const { mq, theme } = system;
+      expect(document.documentElement.dataset.themeId).toBe(theme.getThemeSnapshot().theme);
+      expect(theme.getThemeSnapshot().theme).toBe("pine-forest");
       expect(document.documentElement.classList.contains("dark")).toBe(from);
 
       mq.flip(to);

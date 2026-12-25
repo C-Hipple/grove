@@ -60,7 +60,7 @@ export const STANDARD_THEME_CARDS: ReadonlyArray<ThemeCardDefinition> = [
   {
     id: "default",
     // oxlint-disable-next-line t3code/no-untranslated-copy -- stock theme card label
-    label: "Default",
+    label: "Classic",
     previews: (["light", "dark"] as const).map((mode) => ({
       mode,
       colors: STANDARD_THEME_PREVIEW_COLORS[mode],
