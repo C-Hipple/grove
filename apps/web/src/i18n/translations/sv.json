@@ -1267,6 +1267,46 @@
       }
     ]
   ],
+  "cf1d01ed3dfa53fd": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Skrev ", ["count"], " Grove-feedbackrapport"],
+        "other": ["Skrev ", ["count"], " Grove-feedbackrapporter"]
+      }
+    ]
+  ],
+  "0c985508062865bf": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Försökte skriva ", ["count"], " Grove-feedbackrapport"],
+        "other": ["Försökte skriva ", ["count"], " Grove-feedbackrapporter"]
+      }
+    ]
+  ],
+  "9ef5a925ff01ce4f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Sökte bland Grove-verktyg ", ["count"], " gång"],
+        "other": ["Sökte bland Grove-verktyg ", ["count"], " gånger"]
+      }
+    ]
+  ],
+  "c2abf7946075fdb6": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Försökte söka bland Grove-verktyg ", ["count"], " gång"],
+        "other": ["Försökte söka bland Grove-verktyg ", ["count"], " gånger"]
+      }
+    ]
+  ],
   "8c1d2bab52241228": [
     [
       "count",
@@ -2639,7 +2679,7 @@
   "234781867132ce21": ["Den här appen har inte behörighet att komma åt ", ["host"]],
   "b8bb0ff1e15361f9": ["Grove på ", ["host"], " godtog inte den här appen"],
   "33f2a06d673a1eb5": ["Grove på ", ["host"], " svarade inte"],
-  "27d79f107c62201c": "Kör `t3 pair` på den här datorn och öppna länken som visas.",
+  "a0d0184de7c27762": "Kör `grove pair` på den här datorn och öppna länken som visas.",
   "992cf66bffaa469d": "I skrivbordsappen startar du om Grove i stället.",
   "9f2e196264c48866": ["Uppdatera Grove på ", ["host"], "."],
   "5b28293e5ce9b783": "Ladda om eller starta om Grove.",
@@ -2921,20 +2961,20 @@
   "d08ccb18ce9f350f": "Miljöns HTTP-anslutning är inte klar.",
   "a73d2c3ed489108b": ["Miljön ", ["environmentId"], " är blockerad."],
   "c1600e511e771dce": ["Miljön ", ["environmentId"], " är inte ansluten."],
-  "90164b8a5bf68c9f": [
-    "Kunde inte bekräfta att servern startade igen på t3@",
+  "7847619b28a169ae": [
+    "Kunde inte bekräfta att servern startade igen på Grove ",
     ["version"],
     ". Anslut igen för att kontrollera resultatet av uppdateringen."
   ],
-  "0c081aa150cccda2": [
-    "Uppdateringen till t3@",
+  "6944949f2d5e3a02": [
+    "Uppdateringen till Grove ",
     ["version"],
     " avslutades innan servern godkände omstarten."
   ],
   "a21dc78925a16ea3": "Skrivbordsappen startade igen utan att installera den förberedda uppdateringen.",
-  "a39fc2719a7760d6": ["Uppdateringen till t3@", ["version"], " genomfördes."],
-  "94a4108f41bb9fa7": ["Uppdateringen till t3@", ["version"], " återställdes."],
-  "b0e78051d0f50f7d": ["Uppdateringen till t3@", ["version"], " misslyckades."],
+  "1df7d87b7d465aac": ["Uppdateringen till Grove ", ["version"], " genomfördes."],
+  "d80799e0cf49b003": ["Uppdateringen till Grove ", ["version"], " återställdes."],
+  "4123b31d6c3f6e3e": ["Uppdateringen till Grove ", ["version"], " misslyckades."],
   "271334d88b8554f9": "Serveruppdateringen misslyckades.",
   "65a0c52354e19a48": [
     "Den här ",
@@ -3884,87 +3924,87 @@
       }
     ]
   ],
-  "f07ed192005ff2e7": [
+  "9046c2d919b64bdd": [
     [
       "status",
       "select",
       {
-        "completed": "Skapade T3-trådar",
-        "declined": "Avböjde att skapa T3-trådar",
-        "failed": "Kunde inte skapa T3-trådar",
-        "inProgress": "Skapar T3-trådar",
-        "other": "Skapar T3-trådar",
-        "stopped": "Slutade skapa T3-trådar"
+        "completed": "Skapade Grove-trådar",
+        "declined": "Avböjde att skapa Grove-trådar",
+        "failed": "Kunde inte skapa Grove-trådar",
+        "inProgress": "Skapar Grove-trådar",
+        "other": "Skapar Grove-trådar",
+        "stopped": "Slutade skapa Grove-trådar"
       }
     ]
   ],
-  "8cba2374c6af2325": [
+  "f9d88e9f8fbfbc61": [
     [
       "status",
       "select",
       {
-        "completed": "Startade en T3-tråd",
-        "declined": "Avböjde att starta en T3-tråd",
-        "failed": "Kunde inte starta en T3-tråd",
-        "inProgress": "Startar en T3-tråd",
-        "other": "Startar en T3-tråd",
-        "stopped": "Slutade starta en T3-tråd"
+        "completed": "Startade en Grove-tråd",
+        "declined": "Avböjde att starta en Grove-tråd",
+        "failed": "Kunde inte starta en Grove-tråd",
+        "inProgress": "Startar en Grove-tråd",
+        "other": "Startar en Grove-tråd",
+        "stopped": "Slutade starta en Grove-tråd"
       }
     ]
   ],
-  "7143e444132a8d5a": [
+  "e55f691b17f30e5b": [
     [
       "status",
       "select",
       {
-        "completed": "Listade T3-trådar",
-        "declined": "Avböjde att lista T3-trådar",
-        "failed": "Kunde inte lista T3-trådar",
-        "inProgress": "Listar T3-trådar",
-        "other": "Listar T3-trådar",
-        "stopped": "Slutade lista T3-trådar"
+        "completed": "Listade Grove-trådar",
+        "declined": "Avböjde att lista Grove-trådar",
+        "failed": "Kunde inte lista Grove-trådar",
+        "inProgress": "Listar Grove-trådar",
+        "other": "Listar Grove-trådar",
+        "stopped": "Slutade lista Grove-trådar"
       }
     ]
   ],
-  "9361a5a94ab1a281": [
+  "31b6209ebb37b49a": [
     [
       "status",
       "select",
       {
-        "completed": "Läste en T3-tråd",
-        "declined": "Avböjde att läsa en T3-tråd",
-        "failed": "Kunde inte läsa en T3-tråd",
-        "inProgress": "Läser en T3-tråd",
-        "other": "Läser en T3-tråd",
-        "stopped": "Slutade läsa en T3-tråd"
+        "completed": "Läste en Grove-tråd",
+        "declined": "Avböjde att läsa en Grove-tråd",
+        "failed": "Kunde inte läsa en Grove-tråd",
+        "inProgress": "Läser en Grove-tråd",
+        "other": "Läser en Grove-tråd",
+        "stopped": "Slutade läsa en Grove-tråd"
       }
     ]
   ],
-  "6a0a61799496d235": [
+  "11ab14fec9cf1da2": [
     [
       "status",
       "select",
       {
-        "completed": "Skickade till en T3-tråd",
-        "declined": "Avböjde att skicka till en T3-tråd",
-        "failed": "Kunde inte skicka till en T3-tråd",
-        "inProgress": "Skickar till en T3-tråd",
-        "other": "Skickar till en T3-tråd",
-        "stopped": "Slutade skicka till en T3-tråd"
+        "completed": "Skickade till en Grove-tråd",
+        "declined": "Avböjde att skicka till en Grove-tråd",
+        "failed": "Kunde inte skicka till en Grove-tråd",
+        "inProgress": "Skickar till en Grove-tråd",
+        "other": "Skickar till en Grove-tråd",
+        "stopped": "Slutade skicka till en Grove-tråd"
       }
     ]
   ],
-  "3632732db1ce1416": [
+  "ad0c342c303a31be": [
     [
       "status",
       "select",
       {
-        "completed": "Väntade på en T3-tråd",
-        "declined": "Avböjde att vänta på en T3-tråd",
-        "failed": "Kunde inte vänta på en T3-tråd",
-        "inProgress": "Väntar på en T3-tråd",
-        "other": "Väntar på en T3-tråd",
-        "stopped": "Slutade vänta på en T3-tråd"
+        "completed": "Väntade på en Grove-tråd",
+        "declined": "Avböjde att vänta på en Grove-tråd",
+        "failed": "Kunde inte vänta på en Grove-tråd",
+        "inProgress": "Väntar på en Grove-tråd",
+        "other": "Väntar på en Grove-tråd",
+        "stopped": "Slutade vänta på en Grove-tråd"
       }
     ]
   ],
@@ -3996,17 +4036,17 @@
       }
     ]
   ],
-  "0f51af35ebc9e0b0": [
+  "09d3467cb13c0ebb": [
     [
       "status",
       "select",
       {
-        "completed": "Begärde avbrott av en T3-tråd",
-        "declined": "Avböjde att avbryta en T3-tråd",
-        "failed": "Kunde inte avbryta en T3-tråd",
-        "inProgress": "Avbryter en T3-tråd",
-        "other": "Avbryter en T3-tråd",
-        "stopped": "Slutade försöka avbryta en T3-tråd"
+        "completed": "Begärde avbrott av en Grove-tråd",
+        "declined": "Avböjde att avbryta en Grove-tråd",
+        "failed": "Kunde inte avbryta en Grove-tråd",
+        "inProgress": "Avbryter en Grove-tråd",
+        "other": "Avbryter en Grove-tråd",
+        "stopped": "Slutade försöka avbryta en Grove-tråd"
       }
     ]
   ],
@@ -4654,17 +4694,17 @@
       }
     ]
   ],
-  "8b317df13b514c87": [
+  "0350307772d40a4c": [
     [
       "status",
       "select",
       {
-        "completed": "Uppdaterade T3-trådens metadata",
-        "declined": "Avböjde att uppdatera T3-trådens metadata",
-        "failed": "Kunde inte uppdatera T3-trådens metadata",
-        "inProgress": "Uppdaterar T3-trådens metadata",
-        "other": "Uppdaterar T3-trådens metadata",
-        "stopped": "Slutade uppdatera T3-trådens metadata"
+        "completed": "Uppdaterade Grove-trådens metadata",
+        "declined": "Avböjde att uppdatera Grove-trådens metadata",
+        "failed": "Kunde inte uppdatera Grove-trådens metadata",
+        "inProgress": "Uppdaterar Grove-trådens metadata",
+        "other": "Uppdaterar Grove-trådens metadata",
+        "stopped": "Slutade uppdatera Grove-trådens metadata"
       }
     ]
   ],
@@ -5032,6 +5072,34 @@
       }
     ]
   ],
+  "c357d37e7e50d03e": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Skrev Grove-feedback",
+        "declined": "Avböjde att skriva Grove-feedback",
+        "failed": "Kunde inte skriva Grove-feedback",
+        "inProgress": "Skriver Grove-feedback",
+        "other": "Skriver Grove-feedback",
+        "stopped": "Slutade skriva Grove-feedback"
+      }
+    ]
+  ],
+  "ea8a8d288e9611f1": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Sökte bland Grove-verktyg",
+        "declined": "Avböjde att söka bland Grove-verktyg",
+        "failed": "Kunde inte söka bland Grove-verktyg",
+        "inProgress": "Söker bland Grove-verktyg",
+        "other": "Söker bland Grove-verktyg",
+        "stopped": "Slutade söka bland Grove-verktyg"
+      }
+    ]
+  ],
   "946012c2d263ccd3": "Tänker",
   "e9425ec49c42b470": "Tanke",
   "547f96861c267f10": "Läste fil",
@@ -5045,7 +5113,6 @@
   "bd4f319919f61b8c": "Körningen avbröts",
   "499d4cb718be8538": "Användningsgränsen har nåtts",
   "257edec5a125ff6e": "Leverantörsfel",
-  "40a7e6fe2f6fce24": "Återkoppling till T3-teamet",
   "3731506899160dae": "Verktygsanrop",
   "16f96e4020f1904a": "Föreslagen plan",
   "dcd6d2153897f9d9": "Användarmeddelande",
@@ -5136,10 +5203,10 @@
   "32be79095c1b3790": "Den här länken pekar på en pull request som Grove inte kan läsa.",
   "7e2a2a42f64ae9aa": "Den här länken har ingen prompt.",
   "6f04bd00ec86892e": "Den här länken pekar på ett repo som Grove inte kan läsa.",
-  "f6dd82054d2c8b75": [
+  "e6ae3ad67bb18d9e": [
     "När du stoppar skickar ",
     ["environment"],
-    " inspelningen till OpenRouter. OpenRouter väljer vem som kör din modell. T3 begär att ingen data sparas; ditt OpenRouter-konto kan tillåta lagring av säkerhetsskäl."
+    " inspelningen till OpenRouter. OpenRouter väljer vem som kör din modell. Grove begär att ingen data sparas; ditt OpenRouter-konto kan tillåta lagring av säkerhetsskäl."
   ],
   "3dddfb8a85fbfab9": [
     "När du stoppar skickar ",
@@ -6919,7 +6986,7 @@
   "ec8df24926ead85a": ["Uppdateringen av ", ["serverLabel"], " misslyckades"],
   "29a18fcd5f9d57b0": [["serverLabel"], " uppdaterad"],
   "4b827101f8a6eebf": ["Skrivbordsappen startades om med ", ["version"], "."],
-  "a3bb3a0a88263cca": ["Återansluten med t3@", ["version"], "."],
+  "9533af30a1401875": ["Återansluten med Grove ", ["version"], "."],
   "8e82a4769b2fe868": [
     "Uppdatera Grove-skrivbordsapparna på ",
     ["servers"],
@@ -8233,8 +8300,8 @@
   "1b97c33e42a717f1": "Utkastets miljö är inte tillgänglig för att städa transkriptionen.",
   "1db011556ef33d67": "Den ursprungliga transkriptionen lades till.",
   "6efe47ed9a984825": "Det gick inte att städa transkriptionen",
-  "148bdf408bc16284": "Kommandot t3 är inte tillgängligt.",
-  "1fd1fd941607f813": "Det gick inte att läsa in statusen för kommandot t3.",
+  "0e9d9d05fd8635b1": "Kommandot grove är inte tillgängligt.",
+  "68fb8c506d35879c": "Det gick inte att läsa in statusen för kommandot grove.",
   "ad42a5a54e037bcd": "Kunde inte kontrollera inspelningskonfigurationen",
   "b7a347c64e32125e": [
     "Det gick inte att läsa skrivbordsappens första uppdateringsstatus efter ",
@@ -8325,12 +8392,12 @@
   ],
   "c54cc9c75db9dc58": "Godkänn bara en inloggning som du själv precis har startat.",
   "e9f4b93c4ec30453": "Inloggningskod",
-  "c143ad6b21ed8bf0": [
+  "cccf65cc3ea808e6": [
     "Hämta en från Använd Grove i en annan app (MCP), Inställningar → Miljö eller ",
     {
       "t": "code",
       "i": 1,
-      "c": "t3 auth pairing create"
+      "c": "grove auth pairing create"
     },
     " på den här datorn."
   ],
@@ -8811,7 +8878,8 @@
   "2b36dc7c5be8ad4e": "Nästa media",
   "49e543f73bb88d18": "Återanslut till den här miljön och öppna mediet igen.",
   "d6b607cda6d4b09c": "Miljön returnerade en ogiltig media-URL.",
-  "4e0710d19dfc2e7e": "Skicka den här rapporten till T3-teamet?",
+  "b8502b84998910bc": "Återkoppling till Grove-teamet",
+  "6d0ab73f6cc26d28": "Skicka den här rapporten till Grove-teamet?",
   "87d0ae0723ba75d1": "Det här är allt som lämnar din dator. Inget skickas förrän du trycker på Skicka.",
   "bf19826f81484328": "Ta med konversationen",
   "ddb7e6f8ce99e657": "Bara den som kan köra agenter på den här datorn kan skicka eller avböja rapporten.",
@@ -11384,8 +11452,8 @@
   "6241613a3f318352": "Öppna Control UI, sedan + och Plugins, och välj Add MCP server.",
   "32d4f2bfe10b233d": "Klistra in URL:en och välj Streamable HTTP och OAuth.",
   "5788fa069068d1f3": "Välj Sign in för den under Settings → MCP.",
-  "b1452506ac0b94fd": "Lägg till t3code under mcp_servers i ~/.hermes/config.yaml, med URL:en och auth: oauth.",
-  "42134b796d771b20": "Kör hermes mcp login t3code.",
+  "e2147d69a7435079": "Lägg till grove under mcp_servers i ~/.hermes/config.yaml, med URL:en och auth: oauth.",
+  "7ab25f05c06cbe94": "Kör hermes mcp login grove.",
   "e6f1128f8a926ccc": "Lägg till en fjärr-MCP-server med OAuth.",
   "78a3e2dfa09aa9e0": "Det här mediet är inte tillgängligt. Försök öppna förhandsvisningen igen.",
   "8d312dd412580772": "Återanslut till den här miljön och försök igen.",
@@ -11682,7 +11750,7 @@
     "i den här terminalen."
   ],
   "9d9b9624c7bd95df": "Andra mappar",
-  "cf0f6af764c149e2": [
+  "2b8c8b50e84c2cfa": [
     "Tillagd i ",
     {
       "i": 1,
@@ -11693,16 +11761,16 @@
     {
       "t": "code",
       "i": 2,
-      "c": "t3"
+      "c": "grove"
     },
     "."
   ],
-  "aa11fcec9c893353": [
+  "42c9e14f340ab4e5": [
     "Använd ",
     {
       "t": "code",
       "i": 1,
-      "c": "t3"
+      "c": "grove"
     },
     " från valfri terminal. Lägger till en rad i",
     " ",
@@ -13990,7 +14058,7 @@
   "20f3cb39c1f669d7": "Kunde inte inaktivera ACP-leverantören",
   "47d6ece51d3ebbb2": "Kunde inte logga ut från ACP-agenten",
   "d625821545e3ae43": "Inbyggda sessioner",
-  "d92270ccb20ba9fd": "Återuppta agentägda konversationer som T3-trådar.",
+  "aa7f33492490770e": "Återuppta agentägda konversationer som Grove-trådar.",
   "e516960215bf709e": "Lägg till ett projekt innan du importerar sessioner.",
   "8b3cdd5bc557db66": "Loggar ut",
   "5271f62a8c9e39ef": "Logga ut",
@@ -14517,15 +14585,15 @@
       "v": "v"
     }
   ],
-  "e2965944edd98775": "Kunde inte installera t3",
-  "53d25c6a8148e181": "Kunde inte ta bort t3",
-  "c5e4d388ae5d901d": "Kunde inte lägga till t3 i PATH",
-  "23297c4ba2d9d849": [
-    "En annan t3 i ",
+  "d639d71ac9293d38": "Kunde inte installera grove",
+  "ff1ec0336357eff1": "Kunde inte ta bort grove",
+  "0fc4126234579a75": "Kunde inte lägga till grove i PATH",
+  "a7699ab04dd3fde3": [
+    "En annan grove i ",
     ["path"],
     " körs först i en ny terminal. Ta bort den för att använda Groves."
   ],
-  "cd821803597c97dc": ["Kör Groves CLI som `t3` från valfri terminal i WSL (", ["distro"], ")."],
+  "5bcb3a1a834d3402": ["Kör Groves CLI som `grove` från valfri terminal i WSL (", ["distro"], ")."],
   "985671631c3dd1db": [
     "Installerad i WSL (",
     ["distro"],
@@ -14533,14 +14601,14 @@
     ["path"],
     ". Öppna en ny WSL-terminal för att använda den."
   ],
-  "b5de56eab5cea1d8": [
+  "8302da058dcd13b2": [
     "Installerad i WSL (",
     ["distro"],
     ") i ",
     ["path"],
-    ", som inte finns i din PATH än. Lägg till mappen i din PATH för att köra `t3`."
+    ", som inte finns i din PATH än. Lägg till mappen i din PATH för att köra `grove`."
   ],
-  "2758852ede1d738e": "Kör Groves CLI som `t3` från valfri terminal.",
+  "9c72c2baae45dd2e": "Kör Groves CLI som `grove` från valfri terminal.",
   "497204e7b2dfae2d": ["Installerad i ", ["path"], ". Öppna en ny terminal för att använda den."],
   "08a21c563e58a6e1": [
     "Installerad i ",
@@ -14550,13 +14618,13 @@
     ". Öppna en ny terminal för att använda den."
   ],
   "0f4950bf5da43e32": ["Installerad i ", ["path"], ", som inte finns i din PATH än."],
-  "06d1d1d6663b2bf2": [
+  "6d028c5f0c1a6a1f": [
     "Installerad i ",
     ["path"],
-    ", som inte finns i din PATH än. Lägg till mappen i din PATH för att köra `t3`."
+    ", som inte finns i din PATH än. Lägg till mappen i din PATH för att köra `grove`."
   ],
-  "9fcba6ab75be131d": "Ta bort",
-  "5a7141d30e272792": "Installera",
+  "53c4b5a6c0bd1a03": "Ta bort",
+  "634a6e534d6fa994": "Installera",
   "73076e4b1abe7154": "OpenRouter-modell",
   "3dd684fce2f7fd48": "Sök transkriberingsmodeller",
   "d6a83a50104ff552": "Kunde inte spara ändringen. Kontrollera anslutningen och försök igen.",
@@ -14699,7 +14767,7 @@
   "90f46dbf8782cfde": "Anslut",
   "2c2103f711ffceb5": "Prova att logga in i webbläsaren",
   "f2400365e53495c3": "Andra sätt att ansluta",
-  "90ad13e5c4703e22": "Använd T3-skrivbordsappen för automatisk återgång",
+  "9a1abd549f8d519c": "Använd Grove-skrivbordsappen för automatisk återgång",
   "ee07cdc25d1562d0": "Uppdatera Codex",
   "c4e68ca143d1cb28": "Byt konto",
   "d356add77d113720": "Koppla från",
@@ -14973,7 +15041,7 @@
   "e2ac02a6e1c73828": ["Kunde inte skicka ", ["signal"], "."],
   "ce6972cd8f367f64": ["Kunde inte skicka ", ["signal"]],
   "ffdd21efa04271ce": "Processen har redan avslutats",
-  "9dc8e988e685158a": "Processen är inte en underprocess till T3-servern. Den kan redan ha avslutats.",
+  "5e7055ada22e2b4b": "Processen är inte en underprocess till Grove-servern. Den kan redan ha avslutats.",
   "ed33043f6024489c": "Anslut en miljö för att se diagnostik.",
   "09dcfad3da6317c4": "Kontrollerar åtkomst till diagnostik…",
   "3eb589386105b027": "Aktiva processer",
@@ -14988,7 +15056,7 @@
   "d489f6ab9a0ef0cd": "Resurshistorik",
   "2f19f17367b3ab23": "Uppdatera resurshistorik",
   "cb4cf9fd738f6d4d": "CPU-tid",
-  "4721d7f4ca1f7953": "Ungefärlig aktiv CPU-tid för T3-serverns rotprocess och dess underordnade processer under det valda fönstret. Den växer bara medan de samplade processerna använder CPU, och äldre sampel försvinner när fönstret flyttas.",
+  "92354dc2cc190ac7": "Ungefärlig aktiv CPU-tid för Grove-serverns rotprocess och dess underordnade processer under det valda fönstret. Den växer bara medan de samplade processerna använder CPU, och äldre sampel försvinner när fönstret flyttas.",
   "683c45c1912cd9de": "Sampel",
   "c3b9d0afcb711282": "Processampel som servern håller i minnet. Servern samplar bara medan diagnostiken är öppen, och detta nollställs när servern startar om.",
   "6fc1033f8bf7f4ed": "Intervall",
@@ -15382,9 +15450,9 @@
   "30744965b7824336": "Av",
   "67b629d0f2dcabdb": "När jag ber om det",
   "7649181bd2173f19": "Automatisk",
-  "a0027242afc82925": "Agenter skickar ingen återkoppling till T3-teamet.",
-  "4b2d70b8ceb642bb": "När du ber om det visar agenter en kort rapport om Grove och skickar den till T3-teamet om du godkänner den.",
-  "bfb06ea13c70b17b": "Agenter rapporterar även problem med Grove som de själva stöter på, till exempel ett T3-verktyg som misslyckats.",
+  "2502f8742947534a": "Agenter skickar ingen återkoppling till Grove-teamet.",
+  "e97dde3635ae138b": "När du ber om det visar agenter en kort rapport om Grove och skickar den till Grove-teamet om du godkänner den.",
+  "dcce7f9f563054a1": "Agenter rapporterar även problem med Grove som de själva stöter på, till exempel ett Grove-verktyg som misslyckats.",
   "9d32746c0e493ffb": "Beta",
   "305873990baf4738": "Gruppera trådar i sidofältet i projektmappar. Fästa trådar ligger överst, och Snoozade och Klara ligger under mapparna.",
   "36cb362e5532a52c": "Stäng av enkelt sidofält",
@@ -15398,7 +15466,6 @@
   "ce10c93218c1a0df": "Tonar en trådgrupp och dess trådar med gruppikonens färg.",
   "76d55f86413808ad": "Gruppfärg som bakgrund",
   "0fe6e693462795bc": "beta trådgrupp ton färg bakgrund markering sidofält tint colour background",
-  "612cd1682e2c6ea7": "Kör arbetsflöden i flera steg från filer i mappen workflows i serverns T3-hemkatalog. Öppna dem från kommandopaletten. När det är av körs inget i mappen; körningar väntar tills det slås på igen.",
   "b43641ed4dc3539a": "Arbetsflöden",
   "1740c3938dd7faa9": "Hur många överhoppade körningar varje arbetsflöde behåller i sin historik. Äldre överhoppade körningar tas bort; körningar som gjorde något behålls alltid.",
   "a8db80235fa5f820": "Återställ antal sparade överhoppade körningar till standard",
@@ -15409,7 +15476,7 @@
   "ac81ad28d70cbd09": "Agenter når HTTP MCP-servrar via Grove, som loggar in på dem och håller inloggningen borta från agentens konfiguration. Servrar som är inloggade någon annanstans loggar in här igen. Öppna trådar byter när deras agent startar om.",
   "889c35cc22f62748": "MCP-gateway",
   "a9a30551ce8c448f": "Simlock-enhetsvärdar",
-  "852caba091be79ab": "På en Mac klonas nya worktrees från en utcheckning som cachas i T3-hemmappen i stället för att varje fil skrivs. Använder Gits vanliga utcheckning när det inte går. Om du stänger av det tas cachen bort.",
+  "ee05d393f6cb0e15": "På en Mac klonas nya worktrees från en utcheckning som cachas i Grove-hemmappen i stället för att varje fil skrivs. Använder Gits vanliga utcheckning när det inte går. Om du stänger av det tas cachen bort.",
   "eaa192350a5a77de": "Snabb utcheckning av worktree",
   "c883c4e2a030429c": "De valda datorerna använder olika lägen för återkoppling från agenter.",
   "81db114dcfa23e26": "Återkoppling från agenter",
@@ -16091,7 +16158,7 @@
   "400a0f9306c4cf67": "Renderare",
   "c087e1da0dc9378b": "Electrons hjälpprocess",
   "3cbac41eddac50a5": "Övervakare",
-  "82d18b1120d49c38": "T3-process",
+  "8ab3029383829784": "Grove-process",
   "addc78bb457301d6": "Lagringsbyte",
   "dbcb24b060cb8669": "Logiska byte",
   "002cdca641ce0cb6": "Alla I/O-byte",
@@ -16221,7 +16288,7 @@
   "cd6fd6913adfa373": "Antal",
   "4d05417a58dd4fc2": "Ingen instrumenterad I/O i applikationen har registrerats än.",
   "ca04162de1fbce83": "Uppdatera telemetriögonblicksbild",
-  "2b067fba95e3312b": "T3:s systemavtryck",
+  "6d1dba97dd830aaa": "Grove:s systemavtryck",
   "68adbf70a881158a": "Aktiva inbyggda räknare för servern, leverantörer, terminaler, skrivbordsprocesser och själva övervakaren.",
   "d8aa38c63052c605": "Försök starta övervakaren igen",
   "1486685f8451aff4": "Värdens tillstånd",
@@ -16238,12 +16305,12 @@
     }
   ],
   "e3f32bcf2e8f7f4e": "Logiska byte per åtgärd",
-  "1f9cf5bf4b81c465": "Inbyggda räknare visar vilken process som läser eller skriver. De här räknarna på applikationsnivå identifierar kända T3-åtgärder så att processtoppar kan kopplas till specifika lagrings- och loggningsvägar.",
+  "65c70c6841054ac6": "Inbyggda räknare visar vilken process som läser eller skriver. De här räknarna på applikationsnivå identifierar kända Grove-åtgärder så att processtoppar kan kopplas till specifika lagrings- och loggningsvägar.",
   "217b8df0fc8e3f8c": "Urklipps-API:t är inte tillgängligt vid kopiering av MCP-URL:en.",
   "1cd9f4b9279781b9": "Kunde inte kopiera MCP-URL:en till urklipp.",
   "874677ba5dd6e121": "MCP-URL kopierad",
-  "1c2db511899e1153": [
-    "Lägg till den i en agent, t.ex. claude mcp add --transport http t3 ",
+  "7b978e7f0c8957df": [
+    "Lägg till den i en agent, t.ex. claude mcp add --transport http grove ",
     ["url"]
   ],
   "2fb402f2177b704f": "Kunde inte kopiera MCP-URL",
@@ -17718,7 +17785,7 @@
   "4d6851557ad60082": "Ej committade ändringar",
   "768b9a26068535b1": "Redigerade spårade filer",
   "80efb3b748eec039": [["counts"], " på alla datorer"],
-  "a075d846d0c9faef": "Mapp där nya worktrees skapas, på valfri enhet, till exempel D:\\worktrees eller ~/worktrees. Befintliga worktrees ligger kvar där de är. Lämna tomt för att använda T3-hemmappen.",
+  "86b07f62bb306de6": "Mapp där nya worktrees skapas, på valfri enhet, till exempel D:\\worktrees eller ~/worktrees. Befintliga worktrees ligger kvar där de är. Lämna tomt för att använda Grove-hemmappen.",
   "d8db23c37e3b4683": "Återställ plats för worktrees till standard",
   "06488e13efb35ebc": "Plats för worktrees",
   "95e2dbc011342486": ["Minska ", ["label"]],
@@ -18848,7 +18915,7 @@
   "d503b7b5c884e329": "genererade trådtitlar prompt anpassad stil namngivning byt namn generera om",
   "4a586e2689f2d497": "om sök efter uppdateringar ladda ner installera uppgradera version",
   "44d8a71d6a8af6ff": "versionskanal stabil latest nightly förhandsversion",
-  "57e546f4a6e5972e": "Kommandot t3",
+  "0385ae1a9fd85df9": "Kommandot grove",
   "53950e7deed2d40e": "cli terminal skal sökväg installera kommandorad",
   "85f5f7c3376675f8": "Välkomstsida",
   "52cc0414cbdbfbcf": "introduktion konfiguration första start kom igång agenter importera projekt",
@@ -18856,7 +18923,7 @@
   "0c46d104588a93ed": "telemetri analys användningsdata spårning juridiskt avböj",
   "4a235d1b7925d25e": "OTel OTLP telemetri export slutpunkter loggar spår mätvärden Grafana",
   "ed563ada609c0b4a": "loggar spår processer resurshistorik fel spans cpu minne",
-  "6d39b0ef101b8992": "rapport bugg problem t3 team skicka återkoppling agenter verktyg automatiskt när jag ber om det",
+  "5990e74e64d9c02a": "rapport bugg problem grove team skicka återkoppling agenter verktyg automatiskt när jag ber om det",
   "5201b8c26ff58c79": "kortkommandon snabbtangenter kommandon tangentbindningar json",
   "fd99201d73f2bd1d": "fönster fånga skärmbild",
   "e3a45cb8f4591ace": "Ta med apptext",
@@ -20710,6 +20777,7 @@
   "33f48a29f21532b7": "Tråd: öppna i eget fönster",
   "4d8fc9313e363b2d": "Öppna en tråd i ett eget fönster från titelmenyn eller högerklicksmenyn.",
   "d5955ff43dc976f4": "Fristående trådfönster",
+  "69b1bed6d428a189": "Kör arbetsflöden i flera steg från filer i mappen workflows i serverns Grove-hemkatalog. Öppna dem från kommandopaletten. När det är av körs inget i mappen; körningar väntar tills det slås på igen.",
   "0419a86dcbff1088": "beta popout lossa flytande fristående tråd fönster",
   "1157f537c401b4c1": "Visa subagenter",
   "812a2837be6f89a7": "Den här tråden har inga subagenter ännu.",
@@ -20905,74 +20973,6 @@
   "f98a3eced4876b0c": "Fritid och liv",
   "99787fcc8906b220": "Emoji",
   "9f218771174cc38d": "Monogram",
-  "d181b3bad4079daa": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Skrev ", ["count"], " T3-feedbackrapport"],
-        "other": ["Skrev ", ["count"], " T3-feedbackrapporter"]
-      }
-    ]
-  ],
-  "e7c9da1231bedb7a": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Försökte skriva ", ["count"], " T3-feedbackrapport"],
-        "other": ["Försökte skriva ", ["count"], " T3-feedbackrapporter"]
-      }
-    ]
-  ],
-  "99d5c1ebf7b55fa5": [
-    [
-      "status",
-      "select",
-      {
-        "completed": "Skrev T3-feedback",
-        "declined": "Avböjde att skriva T3-feedback",
-        "failed": "Kunde inte skriva T3-feedback",
-        "inProgress": "Skriver T3-feedback",
-        "other": "Skriver T3-feedback",
-        "stopped": "Slutade skriva T3-feedback"
-      }
-    ]
-  ],
-  "7691b8f075264bbf": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Sökte bland T3-verktyg ", ["count"], " gång"],
-        "other": ["Sökte bland T3-verktyg ", ["count"], " gånger"]
-      }
-    ]
-  ],
-  "8da6d26f2524bdc3": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Försökte söka bland T3-verktyg ", ["count"], " gång"],
-        "other": ["Försökte söka bland T3-verktyg ", ["count"], " gånger"]
-      }
-    ]
-  ],
-  "0bbbf11cb77ddc50": [
-    [
-      "status",
-      "select",
-      {
-        "completed": "Sökte bland T3-verktyg",
-        "declined": "Avböjde att söka bland T3-verktyg",
-        "failed": "Kunde inte söka bland T3-verktyg",
-        "inProgress": "Söker bland T3-verktyg",
-        "other": "Söker bland T3-verktyg",
-        "stopped": "Slutade söka bland T3-verktyg"
-      }
-    ]
-  ],
   "a0a40e4f3b7652dd": ["Poster i ", ["label"]],
   "6bfbb7478e35f0f6": "ordlistan",
   "08af79b31299d04c": [

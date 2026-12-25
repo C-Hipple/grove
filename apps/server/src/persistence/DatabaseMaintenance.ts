@@ -29,7 +29,7 @@ export class DatabaseMissingError extends Schema.TaggedError<DatabaseMissingErro
   { path: Schema.String },
 ) {
   override get message() {
-    return "No existing T3 Code database was found in this data directory.";
+    return "No existing Grove database was found in this data directory.";
   }
 }
 
@@ -43,9 +43,9 @@ export class DatabaseInUseError extends Schema.TaggedError<DatabaseInUseError>()
 ) {
   override get message() {
     if (this.pid !== undefined) {
-      return `Stop T3 Code server process ${this.pid} before repairing the database.`;
+      return `Stop Grove server process ${this.pid} before repairing the database.`;
     }
-    return "Stop the T3 Code server and desktop app, including any version before 0.1.0, before repairing the database.";
+    return "Stop the Grove server and desktop app, including any version before 0.1.0, before repairing the database.";
   }
 }
 
@@ -512,7 +512,7 @@ const runRequestedReclaim = Effect.fn("DatabaseMaintenance.runRequestedReclaim")
             .writeFileString(
               failure,
               error._tag === "DatabaseInUseError"
-                ? "Another program kept the database open. Close other T3 Code apps and commands on this machine, then try again."
+                ? "Another program kept the database open. Close other Grove apps and commands on this machine, then try again."
                 : error.message,
             )
             .pipe(

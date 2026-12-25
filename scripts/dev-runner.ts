@@ -179,7 +179,7 @@ export class DevRunnerHostNotLoopbackError extends Schema.TaggedError<DevRunnerH
   { host: Schema.String },
 ) {
   override get message(): string {
-    return `--host ${this.host} is not a loopback address. T3 Code only listens on this machine: use 127.0.0.1 or ::1.`;
+    return `--host ${this.host} is not a loopback address. Grove only listens on this machine: use 127.0.0.1 or ::1.`;
   }
 }
 
@@ -884,7 +884,7 @@ const devRunnerCli = Command.make("dev-runner", {
   ),
   t3Home: Flag.String("home-dir").pipe(
     Flag.withDescription(
-      "Explicit T3 Code data directory; runtime state is stored under userdata (equivalent to T3CODE_HOME). Inside a git worktree this defaults to that worktree's own .t3 so dev state stays off the shared home.",
+      "Explicit Grove data directory; runtime state is stored under userdata (equivalent to T3CODE_HOME). Inside a git worktree this defaults to that worktree's own .t3 so dev state stays off the shared home.",
     ),
     Flag.optional,
     Flag.map(Option.getOrUndefined),
@@ -906,7 +906,7 @@ const devRunnerCli = Command.make("dev-runner", {
   ),
   host: Flag.String("host").pipe(
     Flag.withDescription(
-      "Server loopback address override (forwards to T3CODE_HOST). Ambient T3CODE_HOST is ignored: agent shells inherit it from the T3 server that spawned them.",
+      "Server loopback address override (forwards to T3CODE_HOST). Ambient T3CODE_HOST is ignored: agent shells inherit it from the Grove server that spawned them.",
     ),
     Flag.optional,
     Flag.map(Option.getOrUndefined),
@@ -914,7 +914,7 @@ const devRunnerCli = Command.make("dev-runner", {
   port: Flag.Int("port").pipe(
     Flag.withSchema(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 65535 }))),
     Flag.withDescription(
-      "Server port override (forwards to T3CODE_PORT). Ambient T3CODE_PORT is ignored: agent shells inherit it from the T3 server that spawned them.",
+      "Server port override (forwards to T3CODE_PORT). Ambient T3CODE_PORT is ignored: agent shells inherit it from the Grove server that spawned them.",
     ),
     Flag.optional,
     Flag.map(Option.getOrUndefined),

@@ -276,7 +276,7 @@ const flagsFor = (commit, files) => {
         for (const url of text.match(/https?:\/\/[^\s"'`)>]+/g) ?? []) {
           if (!LOCAL_URL.test(url)) add("outbound", url);
         }
-        if (/T3 Code/.test(text)) add("brand", text);
+        if (/T3 Code|\bT3\b(?![.\w])|`t3 [a-z]/.test(text)) add("brand", text);
       }
       if (path === "packages/contracts/src/settings.ts" && /default/i.test(text))
         add("defaults", text);

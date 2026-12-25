@@ -1,6 +1,6 @@
 {
   "4a4b168186dba0d5": "Échec du démarrage de Grove",
-  "eb7a98801da6a8d7": "Ce home T3 n’est pas disponible",
+  "2bfee75133a8c794": "Ce home Grove n’est pas disponible",
   "39159d78de84ab25": "Saisissez l’URL racine d’un serveur de développement Grove actif sur cet appareil, votre réseau local ou votre tailnet.",
   "a296e790f9a214aa": ["Passer à ", ["requestedApp"], " ?"],
   "0ce4afa127b42905": [
@@ -55,8 +55,8 @@
     ["baseDir"],
     ", ou un ancien service en arrière-plan T3 Code est configuré pour lui. Arrêtez ce serveur ou supprimez ce service, puis rouvrez Grove. Vous pouvez aussi définir un T3CODE_HOME distinct pour cette app."
   ],
-  "f0134d9c0b5c8278": [
-    "Un service en arrière-plan officiel de T3 Code utilise ce home T3 (PID ",
+  "690480d73635f054": [
+    "Un service en arrière-plan officiel de T3 Code utilise ce home Grove (PID ",
     ["pid"],
     ", port ",
     ["port"],
@@ -64,15 +64,15 @@
     ["version"],
     "). Arrêtez ce service, puis rouvrez Grove. Vous pouvez aussi définir un T3CODE_HOME distinct pour cette app."
   ],
-  "b50bd6e2f60c4d81": [
-    "Un service en arrière-plan officiel de T3 Code utilise ce home T3 (PID ",
+  "804a32735c26a8ce": [
+    "Un service en arrière-plan officiel de T3 Code utilise ce home Grove (PID ",
     ["pid"],
     ", port ",
     ["port"],
     "). Arrêtez ce service, puis rouvrez Grove. Vous pouvez aussi définir un T3CODE_HOME distinct pour cette app."
   ],
-  "ce52fb90a690dda4": [
-    "Un autre serveur Grove (par exemple `t3 serve`) utilise ce home T3 (PID ",
+  "85737af0613c3a51": [
+    "Un autre serveur Grove (par exemple `grove serve`) utilise ce home Grove (PID ",
     ["pid"],
     ", port ",
     ["port"],
@@ -80,8 +80,8 @@
     ["version"],
     "). Arrêtez ce serveur et rouvrez Grove. Vous pouvez aussi définir un T3CODE_HOME distinct pour cette app."
   ],
-  "6942808d7814f6b2": [
-    "Un autre serveur Grove (par exemple `t3 serve`) utilise ce home T3 (PID ",
+  "fc47aa7121af7468": [
+    "Un autre serveur Grove (par exemple `grove serve`) utilise ce home Grove (PID ",
     ["pid"],
     ", port ",
     ["port"],

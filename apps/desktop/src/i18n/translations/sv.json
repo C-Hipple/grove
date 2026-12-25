@@ -1,6 +1,6 @@
 {
   "4a4b168186dba0d5": "Grove kunde inte starta",
-  "eb7a98801da6a8d7": "Den här T3-hemkatalogen är inte tillgänglig",
+  "2bfee75133a8c794": "Den här Grove-hemkatalogen är inte tillgänglig",
   "39159d78de84ab25": "Ange rotadressen till en aktiv Grove-utvecklingsserver på den här enheten, i ditt lokala nätverk eller i ditt tailnet.",
   "a296e790f9a214aa": ["Byt till ", ["requestedApp"], "?"],
   "0ce4afa127b42905": [
@@ -55,8 +55,8 @@
     ["baseDir"],
     ", eller så är en äldre T3 Code-bakgrundstjänst konfigurerad för den. Stoppa den servern eller ta bort den tjänsten och öppna sedan Grove igen. Du kan också ange en separat T3CODE_HOME för den här appen."
   ],
-  "f0134d9c0b5c8278": [
-    "En officiell T3 Code-bakgrundstjänst använder den här T3-hemkatalogen (PID ",
+  "690480d73635f054": [
+    "En officiell T3 Code-bakgrundstjänst använder den här Grove-hemkatalogen (PID ",
     ["pid"],
     ", port ",
     ["port"],
@@ -64,15 +64,15 @@
     ["version"],
     "). Stoppa den tjänsten och öppna Grove igen. Du kan också ange en separat T3CODE_HOME för den här appen."
   ],
-  "b50bd6e2f60c4d81": [
-    "En officiell T3 Code-bakgrundstjänst använder den här T3-hemkatalogen (PID ",
+  "804a32735c26a8ce": [
+    "En officiell T3 Code-bakgrundstjänst använder den här Grove-hemkatalogen (PID ",
     ["pid"],
     ", port ",
     ["port"],
     "). Stoppa den tjänsten och öppna Grove igen. Du kan också ange en separat T3CODE_HOME för den här appen."
   ],
-  "ce52fb90a690dda4": [
-    "En annan Grove-server (till exempel `t3 serve`) använder den här T3-hemkatalogen (PID ",
+  "85737af0613c3a51": [
+    "En annan Grove-server (till exempel `grove serve`) använder den här Grove-hemkatalogen (PID ",
     ["pid"],
     ", port ",
     ["port"],
@@ -80,8 +80,8 @@
     ["version"],
     "). Stoppa den servern och öppna Grove igen. Du kan också ange en separat T3CODE_HOME för den här appen."
   ],
-  "6942808d7814f6b2": [
-    "En annan Grove-server (till exempel `t3 serve`) använder den här T3-hemkatalogen (PID ",
+  "fc47aa7121af7468": [
+    "En annan Grove-server (till exempel `grove serve`) använder den här Grove-hemkatalogen (PID ",
     ["pid"],
     ", port ",
     ["port"],

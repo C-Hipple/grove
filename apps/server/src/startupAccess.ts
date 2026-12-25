@@ -52,7 +52,7 @@ export const headlessServeOutput = Effect.fn("headlessServeOutput")(function* ()
   const serverAuth = yield* EnvironmentAuth.EnvironmentAuth;
   const issued = yield* serverAuth.issueStartupPairingCredential();
   return [
-    "T3 Code server is ready.",
+    "Grove server is ready.",
     `Address: ${origin}`,
     `Open this one-time link in a browser on this machine: ${buildPairingUrl(origin, issued.credential)}`,
     "",

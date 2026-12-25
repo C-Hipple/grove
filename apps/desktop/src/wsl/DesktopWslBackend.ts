@@ -128,7 +128,7 @@ export const layer = Layer.effect(
             failure.kind === "incompatible-database" ? recordRefusal(failure.reason) : Effect.void,
           onStateDirOwned: () =>
             recordRefusal(
-              "Another Grove server is using this distro's T3 home, or an older T3 Code background service is set up for it. Stop that server, or remove that service, then try again.",
+              "Another Grove server is using this distro's Grove home, or an older T3 Code background service is set up for it. Stop that server, or remove that service, then try again.",
             ),
           onReady: () =>
             Ref.set(refusedInstanceRef, Option.none()).pipe(

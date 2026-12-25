@@ -360,7 +360,7 @@ describe("DesktopLaunch", () => {
     } as unknown as ElectronWindow.ElectronWindow["Service"];
     const nightly = {
       stageLabel: "Nightly",
-      execPath: NodePath.join(launchStateDir, "T3 Code (Nightly)"),
+      execPath: NodePath.join(launchStateDir, "Grove (Nightly)"),
     };
 
     return Effect.gen(function* () {

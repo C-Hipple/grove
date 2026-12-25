@@ -172,7 +172,7 @@ export function useServerUpdate() {
         description:
           selfUpdate === "desktop-managed"
             ? m(msg`Desktop app relaunched on ${{ version: result.value.targetVersion }}.`)
-            : m(msg`Reconnected on t3@${{ version: result.value.targetVersion }}.`),
+            : m(msg`Reconnected on Grove ${{ version: result.value.targetVersion }}.`),
       });
     }
     return { status: "updated" };

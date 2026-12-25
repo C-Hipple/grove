@@ -342,7 +342,7 @@ it.effect("accepts t3 <dir> once the window has started", () =>
 
     assert.isTrue(
       yield* Deferred.isDone(activationStarted),
-      "startup left the t3 <dir> control socket closed",
+      "startup left the grove <dir> control socket closed",
     );
   }).pipe(Effect.provide(DesktopShutdown.layer)),
 );

@@ -118,18 +118,18 @@ export const homeOwnedMessage = (owner: Option.Option<HomeOwner>, baseDir: strin
       if (owner.serviceManaged) {
         return owner.serverVersion
           ? m(
-              msg`An official T3 Code background service is using this T3 home (PID ${{ pid: variables.pid }}, port ${{ port: variables.port }}, version ${{ version: variables.version }}). Stop that service and reopen Grove. You can also set a separate T3CODE_HOME for this app.`,
+              msg`An official T3 Code background service is using this Grove home (PID ${{ pid: variables.pid }}, port ${{ port: variables.port }}, version ${{ version: variables.version }}). Stop that service and reopen Grove. You can also set a separate T3CODE_HOME for this app.`,
             )
           : m(
-              msg`An official T3 Code background service is using this T3 home (PID ${{ pid: variables.pid }}, port ${{ port: variables.port }}). Stop that service and reopen Grove. You can also set a separate T3CODE_HOME for this app.`,
+              msg`An official T3 Code background service is using this Grove home (PID ${{ pid: variables.pid }}, port ${{ port: variables.port }}). Stop that service and reopen Grove. You can also set a separate T3CODE_HOME for this app.`,
             );
       }
       return owner.serverVersion
         ? m(
-            msg`Another Grove server (for example \`t3 serve\`) is using this T3 home (PID ${{ pid: variables.pid }}, port ${{ port: variables.port }}, version ${{ version: variables.version }}). Stop that server and reopen Grove. You can also set a separate T3CODE_HOME for this app.`,
+            msg`Another Grove server (for example \`grove serve\`) is using this Grove home (PID ${{ pid: variables.pid }}, port ${{ port: variables.port }}, version ${{ version: variables.version }}). Stop that server and reopen Grove. You can also set a separate T3CODE_HOME for this app.`,
           )
         : m(
-            msg`Another Grove server (for example \`t3 serve\`) is using this T3 home (PID ${{ pid: variables.pid }}, port ${{ port: variables.port }}). Stop that server and reopen Grove. You can also set a separate T3CODE_HOME for this app.`,
+            msg`Another Grove server (for example \`grove serve\`) is using this Grove home (PID ${{ pid: variables.pid }}, port ${{ port: variables.port }}). Stop that server and reopen Grove. You can also set a separate T3CODE_HOME for this app.`,
           );
     },
   });

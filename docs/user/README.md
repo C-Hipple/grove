@@ -1,33 +1,33 @@
-# T3 Code User Guide
+# Grove User Guide
 
-Welcome to T3 Code. This guide explains how T3 Code works, what you need before starting, what to expect, and where to find documentation for every feature.
+Welcome to Grove. This guide explains how Grove works, what you need before starting, what to expect, and where to find documentation for every feature.
 
-## How T3 Code works
+## How Grove works
 
-T3 Code is an open-source control plane for coding agents. It gives the coding agents already installed on your computer one fast, unified interface, in the **desktop** app or in your **browser**. Everything runs on your computer: there is no cloud account and no access from other devices.
+Grove is an open-source control plane for coding agents. It gives the coding agents already installed on your computer one fast, unified interface, in the **desktop** app or in your **browser**. Everything runs on your computer: there is no cloud account and no access from other devices.
 
-![The desktop app and your browser connect to the T3 Code server on your computer, which drives the coding agents installed there; agents talk directly to your provider](./images/how-it-works.svg)
+![The desktop app and your browser connect to the Grove server on your computer, which drives the coding agents installed there; agents talk directly to your provider](./images/how-it-works.svg)
 
 ### Core concepts
 
-- **Environment**: A T3 Code **server** runs on your computer, next to your code and provider CLIs. The desktop app includes one, and `t3` runs one without it. On Windows, a WSL backend is a second environment beside it.
-- **T3 Code is not a harness on its own**: It drives the agent harnesses you already have—Claude Code, Codex, Grok Build, Google Antigravity, OpenCode, Kiro, Pi, Muse Code, fx, or any [ACP](./providers-acp.md) agent. You can switch providers or models mid-thread and even let one agent delegate tasks to another.
+- **Environment**: A Grove **server** runs on your computer, next to your code and provider CLIs. The desktop app includes one, and `grove` runs one without it. On Windows, a WSL backend is a second environment beside it.
+- **Grove is not a harness on its own**: It drives the agent harnesses you already have—Claude Code, Codex, Grok Build, Google Antigravity, OpenCode, Kiro, Pi, Muse Code, fx, or any [ACP](./providers-acp.md) agent. You can switch providers or models mid-thread and even let one agent delegate tasks to another.
 - **Projects**: A project points to a folder on an environment (a single Git repo, a [multi-repo folder](./multi-repo-projects.md), or a plain folder). You can also start scratch threads [without a project](./thread-sidebar.md#start-without-a-project).
 - **Threads & Worktrees**: Each task gets its own **thread**. Run a thread in the project's main checkout, or choose **New worktree** to give it an isolated Git branch and working directory so multiple agents can work in parallel without stepping on each other.
 - **Permission modes**: Control per thread whether an agent asks before acting (**Supervised**), auto-approves file edits (**Auto-accept edits**), uses provider auto-review (**Auto**), or runs without prompts (**Full access**).
 
 ## Prerequisites and expectations
 
-- **Bring your own subscription or API keys**: T3 Code does not resell tokens. You need at least **one installed, authenticated provider** before starting a thread (Codex via ChatGPT and Google Antigravity can install and sign in directly from T3 Code).
-- **Code stays on your machine**: Your code and prompts go directly from your computer to your chosen provider—never through T3 Code servers.
-- **Your computer must stay awake**: If it sleeps or shuts down, agents pause until it wakes. Agents run only while the desktop app or a `t3` server is running.
+- **Bring your own subscription or API keys**: Grove does not resell tokens. You need at least **one installed, authenticated provider** before starting a thread (Codex via ChatGPT and Google Antigravity can install and sign in directly from Grove).
+- **Code stays on your machine**: Your code and prompts go directly from your computer to your chosen provider—never through Grove servers.
+- **Your computer must stay awake**: If it sleeps or shuts down, agents pause until it wakes. Agents run only while the desktop app or a `grove` server is running.
 - **Git is optional but unlocks the best features**: Branching, isolated worktrees, turn diffs, and one-click PRs require a Git repository (and a signed-in host CLI or token for PRs/issues).
-- **No local-model focus**: T3 Code is designed for frontier coding agents (though OpenAI-compatible local endpoints like Ollama can be used for lightweight [text generation](./text-generation.md) like thread titles).
+- **No local-model focus**: Grove is designed for frontier coding agents (though OpenAI-compatible local endpoints like Ollama can be used for lightweight [text generation](./text-generation.md) like thread titles).
 - **Device vs. server settings**: Appearance, keybinding preferences, and saved PR views live in each browser or app; provider configs, thread rules, worktree cleanup, and scheduled tasks live on each server environment (with per-project overrides).
 
 ## Quickstart
 
-1. **Install T3 Code** ([Install T3 Code](./install.md)).
+1. **Install Grove** ([Install Grove](./install.md)).
 2. **Set up at least one agent** via the [Welcome page](./welcome-page.md) or **Settings → Providers** (for example, `claude auth login` or `codex login`).
 3. **Open or clone a project** and start a thread ([Working with threads](./thread-sidebar.md)).
 
@@ -37,10 +37,10 @@ T3 Code is an open-source control plane for coding agents. It gives the coding a
 
 ### Getting started
 
-- [Install T3 Code](./install.md) — Desktop app, `t3` CLI, WSL, and provider setup.
+- [Install Grove](./install.md) — Desktop app, `grove` CLI, WSL, and provider setup.
 - [Welcome page](./welcome-page.md) — First-run setup and importing existing Claude, Codex, and Pi sessions.
 - [FAQ](./faq.md) — Common questions on pricing, subscriptions, privacy, limits, and troubleshooting.
-- [Threads from older T3 Code versions](./thread-migration.md) — V1 → V2 database migration and recovery backups.
+- [Threads from older Grove versions](./thread-migration.md) — V1 → V2 database migration and recovery backups.
 
 ### Everyday workflow
 
@@ -50,7 +50,7 @@ T3 Code is an open-source control plane for coding agents. It gives the coding a
 - [Diffs and workspace files](./diffs.md) — Turn diffs, branch comparisons, commits view, file editor, and inline review comments.
 - [Source control](./source-control.md) — GitHub, GitLab, Forgejo/Gitea, Bitbucket, Azure DevOps, GitCafe, Cursor Origin, Linear and Jira issues, PR review guides, stacks, and PR watching.
 - [Activity log](./activity-log.md) — Inspecting tool calls, hiding work logs / Zen mode, and screen reader announcements.
-- [Subagents and delegation](./subagents.md) — Parallel T3-delegated and provider-native subagents.
+- [Subagents and delegation](./subagents.md) — Parallel Grove-delegated and provider-native subagents.
 - [Context in portable handoffs](./portable-handoffs.md) — How conversation context transfers across provider switches and forks.
 - [Files in question answers](./question-attachments.md) — Attaching files and images when answering agent questions.
 - [Terminal](./terminal.md) — Integrated host terminals, scrollback limits, custom shells, and fish config.
@@ -59,7 +59,7 @@ T3 Code is an open-source control plane for coding agents. It gives the coding a
 
 - [Built-in browser](./browser.md) — Preview tabs, profiles, viewports, element picker, annotations, recordings, and agent browser access.
 - [Import browser sessions](./browser-import.md) — Copying cookies from Chrome, Safari, Firefox, Zen, or Helium into the desktop preview browser.
-- [Use T3 Code as your default browser](./default-browser.md) — Opening links and HTML files in T3 Code on macOS.
+- [Use Grove as your default browser](./default-browser.md) — Opening links and HTML files in Grove on macOS.
 - [Devices](./devices.md) — Live iOS Simulators, Android Emulators, physical Android devices, SSH device hosts, and Simlock pools.
 - [Visual replies and MCP apps](./html-renders.md) — Inline HTML charts/diagrams/mockups and interactive MCP Apps.
 - [SnapShots](./snap-shot.md) — Desktop window capture with accessibility text attached to drafts.
@@ -94,18 +94,18 @@ T3 Code is an open-source control plane for coding agents. It gives the coding a
 
 ### Integrations
 
-- [Outside agents](./outside-agents.md) — Connecting other agents on this computer, such as Claude Code or Codex, to T3 Code over MCP, plus `t3 thread` host scripting.
+- [Outside agents](./outside-agents.md) — Connecting other agents on this computer, such as Claude Code or Codex, to Grove over MCP, plus `grove thread` host scripting.
 - [Secrets](./secrets.md) — 1Password CLI references and private in-thread agent secret cards.
 - [1Password service account](./secrets-1password-service-account.md) — 1Password without approval prompts, with a service account token.
 - [1Password Connect](./secrets-1password-connect.md) — 1Password without approval prompts, with a Connect server.
 
 ### Operations, monitoring & admin
 
-- [Updating T3 Code](./updating.md) — Updating desktop, servers, providers, Stable/Nightly tracks, and restart continuation.
+- [Updating Grove](./updating.md) — Updating desktop, servers, providers, Stable/Nightly tracks, and restart continuation.
 - [Usage and limits](./usage.md) — Token/cost tracking, custom model pricing, pooled subscription quotas, CLIProxyAPI hubs, and HTTP quota sources.
-- [Maintenance, power, and diagnostics](./diagnostics.md) — Background activity profiles, keep awake, Diagnostics UI, and `t3 trace`.
-- [CLI reference (`t3`)](./cli.md) — Complete overview of `t3` subcommands.
+- [Maintenance, power, and diagnostics](./diagnostics.md) — Background activity profiles, keep awake, Diagnostics UI, and `grove trace`.
+- [CLI reference (`grove`)](./cli.md) — Complete overview of `grove` subcommands.
 - [Product usage data and diagnostics](./telemetry.md) — What this build does not send, agent feedback, and OTLP export.
-- [Triage an issue](./triage.md) — Letting an agent investigate a T3 Code bug and draft an issue.
+- [Triage an issue](./triage.md) — Letting an agent investigate a Grove bug and draft an issue.
 - [Managed policy](./managed-policy.md) — Machine-wide enterprise configuration via JSON, macOS profiles, and Windows GPO/registry.
 - [Open source licenses](./open-source-licenses.md) — Viewing third-party license notices in the app.

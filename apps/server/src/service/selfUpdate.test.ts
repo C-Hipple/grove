@@ -56,7 +56,7 @@ it.layer(NodeServices.layer)("server self update", (it) => {
         },
       });
       expect((yield* selfUpdate.update({ targetVersion: "1.1.0" }).pipe(Effect.flip)).reason).toBe(
-        "Example Corp manages T3 Code updates.",
+        "Example Corp manages Grove updates.",
       );
     }),
   );

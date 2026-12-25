@@ -76,7 +76,7 @@ describe("presentConnectionDiagnosis", () => {
 
     const missing = refused({ reason: "missing_credential" });
     expect(missing?.headline).toBe("Grove on Ubuntu did not receive this app's sign-in");
-    expect(missing?.steps.join(" ")).toContain("t3 pair");
+    expect(missing?.steps.join(" ")).toContain("grove pair");
 
     expect(refused({ reason: "invalid_credential" })?.headline).toBe(
       "Grove on Ubuntu did not accept this app",

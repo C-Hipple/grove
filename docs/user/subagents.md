@@ -1,12 +1,12 @@
 # Subagents and delegation
 
-T3 Code supports running parallel agents—either spawned natively by a provider or delegated through T3 Code's orchestration tools—so a parent thread can split up research, implementation, or reviews across models or worktrees.
+Grove supports running parallel agents—either spawned natively by a provider or delegated through Grove's orchestration tools—so a parent thread can split up research, implementation, or reviews across models or worktrees.
 
 ## Two kinds of subagents
 
 | Type                         | How it starts                                                                                      | Interactive?                                | Where approvals go                                       |
 | ---------------------------- | -------------------------------------------------------------------------------------------------- | ------------------------------------------- | -------------------------------------------------------- |
-| **T3-delegated subagent**    | Agent calls `delegate_task` (supports choosing another provider/model or an isolated git worktree) | Yes—has its own composer                    | In the child thread (and surfaced via parent)            |
+| **Grove-delegated subagent** | Agent calls `delegate_task` (supports choosing another provider/model or an isolated git worktree) | Yes—has its own composer                    | In the child thread (and surfaced via parent)            |
 | **Provider-native subagent** | Spawned internally by Claude, Codex, Grok Build, Antigravity, fx, or Pi                            | Read-only—message the parent thread instead | Bubbles up to the parent thread with the subagent's name |
 
 > Tip: Type `@` and part of a model name (such as `@opus` or `@opus:opencode`) in your prompt to tell the agent which model to delegate to without changing the current thread's model.

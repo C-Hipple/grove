@@ -1,6 +1,6 @@
 {
   "4a4b168186dba0d5": "Grove no pudo iniciarse",
-  "eb7a98801da6a8d7": "Este directorio de T3 no está disponible",
+  "2bfee75133a8c794": "Este directorio de Grove no está disponible",
   "39159d78de84ab25": "Introduce la URL raíz de un servidor de desarrollo de Grove activo en este dispositivo, en tu LAN o en tu tailnet.",
   "a296e790f9a214aa": ["¿Cambiar a ", ["requestedApp"], "?"],
   "0ce4afa127b42905": [
@@ -55,8 +55,8 @@
     ["baseDir"],
     ", o hay configurado un servicio en segundo plano antiguo de T3 Code para él. Detén ese servidor o elimina ese servicio y vuelve a abrir Grove. También puedes definir otro T3CODE_HOME para esta app."
   ],
-  "f0134d9c0b5c8278": [
-    "Un servicio en segundo plano oficial de T3 Code está usando este directorio de T3 (PID ",
+  "690480d73635f054": [
+    "Un servicio en segundo plano oficial de T3 Code está usando este directorio de Grove (PID ",
     ["pid"],
     ", puerto ",
     ["port"],
@@ -64,15 +64,15 @@
     ["version"],
     "). Detén ese servicio y vuelve a abrir Grove. También puedes definir otro T3CODE_HOME para esta app."
   ],
-  "b50bd6e2f60c4d81": [
-    "Un servicio en segundo plano oficial de T3 Code está usando este directorio de T3 (PID ",
+  "804a32735c26a8ce": [
+    "Un servicio en segundo plano oficial de T3 Code está usando este directorio de Grove (PID ",
     ["pid"],
     ", puerto ",
     ["port"],
     "). Detén ese servicio y vuelve a abrir Grove. También puedes definir otro T3CODE_HOME para esta app."
   ],
-  "ce52fb90a690dda4": [
-    "Otro servidor de Grove (por ejemplo, `t3 serve`) está usando este directorio de T3 (PID ",
+  "85737af0613c3a51": [
+    "Otro servidor de Grove (por ejemplo, `grove serve`) está usando este directorio de Grove (PID ",
     ["pid"],
     ", puerto ",
     ["port"],
@@ -80,8 +80,8 @@
     ["version"],
     "). Detén ese servidor y vuelve a abrir Grove. También puedes definir otro T3CODE_HOME para esta app."
   ],
-  "6942808d7814f6b2": [
-    "Otro servidor de Grove (por ejemplo, `t3 serve`) está usando este directorio de T3 (PID ",
+  "fc47aa7121af7468": [
+    "Otro servidor de Grove (por ejemplo, `grove serve`) está usando este directorio de Grove (PID ",
     ["pid"],
     ", puerto ",
     ["port"],

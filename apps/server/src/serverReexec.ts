@@ -5,7 +5,7 @@ import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
 import * as Runtime from "effect/Runtime";
 
-/** `grove update` installs `<dir>/versions/<version>/t3` and points `<dir>/current` at one of them. */
+/** `grove update` installs `<dir>/versions/<version>/grove` and points `<dir>/current` at one of them. */
 export const CURRENT_LINK = "current";
 export const VERSIONS_DIR = "versions";
 

@@ -1,6 +1,6 @@
 {
   "4a4b168186dba0d5": "Nie udało się uruchomić Grove",
-  "eb7a98801da6a8d7": "Ten katalog domowy T3 jest niedostępny",
+  "2bfee75133a8c794": "Ten katalog domowy Grove jest niedostępny",
   "39159d78de84ab25": "Podaj główny adres URL działającego serwera deweloperskiego Grove na tym urządzeniu, w sieci LAN lub w sieci Tailscale.",
   "a296e790f9a214aa": ["Przełączyć na ", ["requestedApp"], "?"],
   "0ce4afa127b42905": [
@@ -51,8 +51,8 @@
     ["baseDir"],
     " albo jest dla niego skonfigurowana starsza usługa w tle T3 Code. Zatrzymaj ten serwer lub usuń tę usługę, a następnie otwórz Grove ponownie. Możesz też ustawić oddzielne T3CODE_HOME dla tej aplikacji."
   ],
-  "f0134d9c0b5c8278": [
-    "Oficjalna usługa w tle T3 Code korzysta z tego katalogu domowego T3 (PID ",
+  "690480d73635f054": [
+    "Oficjalna usługa w tle T3 Code korzysta z tego katalogu domowego Grove (PID ",
     ["pid"],
     ", port ",
     ["port"],
@@ -60,15 +60,15 @@
     ["version"],
     "). Zatrzymaj tę usługę, a następnie otwórz Grove ponownie. Możesz też ustawić oddzielne T3CODE_HOME dla tej aplikacji."
   ],
-  "b50bd6e2f60c4d81": [
-    "Oficjalna usługa w tle T3 Code korzysta z tego katalogu domowego T3 (PID ",
+  "804a32735c26a8ce": [
+    "Oficjalna usługa w tle T3 Code korzysta z tego katalogu domowego Grove (PID ",
     ["pid"],
     ", port ",
     ["port"],
     "). Zatrzymaj tę usługę, a następnie otwórz Grove ponownie. Możesz też ustawić oddzielne T3CODE_HOME dla tej aplikacji."
   ],
-  "ce52fb90a690dda4": [
-    "Inny serwer Grove (na przykład `t3 serve`) korzysta z tego katalogu domowego T3 (PID ",
+  "85737af0613c3a51": [
+    "Inny serwer Grove (na przykład `grove serve`) korzysta z tego katalogu domowego Grove (PID ",
     ["pid"],
     ", port ",
     ["port"],
@@ -76,8 +76,8 @@
     ["version"],
     "). Zatrzymaj ten serwer i otwórz Grove ponownie. Możesz też ustawić oddzielne T3CODE_HOME dla tej aplikacji."
   ],
-  "6942808d7814f6b2": [
-    "Inny serwer Grove (na przykład `t3 serve`) korzysta z tego katalogu domowego T3 (PID ",
+  "fc47aa7121af7468": [
+    "Inny serwer Grove (na przykład `grove serve`) korzysta z tego katalogu domowego Grove (PID ",
     ["pid"],
     ", port ",
     ["port"],

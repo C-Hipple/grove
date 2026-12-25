@@ -15,6 +15,7 @@ import * as Runtime from "effect/Runtime";
 import * as Schema from "effect/Schema";
 import * as HttpClient from "effect/http/HttpClient";
 
+import { CLI_NAME } from "../cliName.ts";
 import * as ProcessRunner from "../processRunner.ts";
 import { CURRENT_LINK, VERSIONS_DIR } from "../serverReexec.ts";
 import {
@@ -26,8 +27,6 @@ import {
 } from "./pinnedRuntime.ts";
 
 const GROVE_RELEASES_URL = "https://github.com/C-Hipple/grove/releases";
-
-const COMMAND_NAME = "grove";
 
 // The version becomes a folder name, so nothing else may pass.
 const VERSION = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/;
@@ -240,7 +239,7 @@ export const linkCommand = Effect.fn("GroveUpdate.linkCommand")(
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
     const binDir = path.join(yield* HostProcess.HomeDirectory, ".local", "bin");
-    const commandPath = path.join(binDir, COMMAND_NAME);
+    const commandPath = path.join(binDir, CLI_NAME);
     const entryPath = path.join(
       currentLinkOf(path, paths.versionDir),
       path.basename(paths.entryPath),

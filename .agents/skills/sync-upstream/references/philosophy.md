@@ -55,11 +55,14 @@ this page wins, whatever the PR title, description or upstream's own docs say.
 
 Keep Grove's side of these in every conflict:
 
-- **Name.** Text in `apps/web`, `apps/desktop`, `packages/client-runtime` and `packages/shared` says
-  **Grove**. The server, contracts, provider packages, agent prompts, docs and evals still say T3 Code,
-  as do identifiers, package names, the `t3` command, `~/.t3` and `T3CODE_*`. Do not rename those.
-- **Command name in CLI output.** Help, errors and hints print `cliName()`: `grove`, or `t3` from the
-  desktop app's launcher. When upstream adds a printed `t3 <command>`, use it there too.
+- **Name.** Everything a person or an agent reads says **Grove**: the UI, server messages, CLI output,
+  agent prompts, MCP tool descriptions, docs, skills and evals. The command is `grove`; print it through
+  `CLI_NAME`. When upstream adds text that says T3 Code, T3 or `t3 <command>`, rename it as you take it.
+  Say T3 Code only for upstream's own app, as in "an official T3 Code background service".
+- **Names that stay.** Stored data and identifiers keep upstream's spelling, because renaming them breaks
+  existing installs or every later merge: `~/.t3`, `T3CODE_*`, `t3.json`, `t3_*` MCP tools, the `t3-code`
+  MCP server, `refs/t3`, the `T3.workflow` API, `@t3tools/*` and `t3` packages, `t3code://`, bundle ids,
+  `CODEX_CLIENT_NAME`, and code comments.
 - **Icons, README and trademark wording.** Grove's own. Never take upstream's branding.
 - **Defaults.** The Pine Forest theme, with the old neutral look named Classic, and the `grove`
   branch prefix.
@@ -67,7 +70,7 @@ Keep Grove's side of these in every conflict:
   above a no-op, so that a change to it conflicts. Update the commented code, keep it commented, and
   give the no-op any new method. Its test `fork: sends nothing even with telemetry enabled` must pass.
 - **CI.** GitHub-hosted runners, and `pull_request` instead of `pull_request_target`.
-- **`AGENTS.md`.** Its local-only paragraphs are Grove's. Take upstream's changes to the rest.
+- **`AGENTS.md`.** Its local-only paragraphs and its product name are Grove's. Take upstream's changes to the rest.
 
 ## Database migrations
 

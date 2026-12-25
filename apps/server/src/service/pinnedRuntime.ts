@@ -67,7 +67,7 @@ export function pinnedRuntimePaths(
   const versionDir = path.join(pinnedRuntimeVersionsDir(path, baseDir), version);
   return {
     versionDir,
-    entryPath: path.join(versionDir, platform === "win32" ? "t3.exe" : "t3"),
+    entryPath: path.join(versionDir, platform === "win32" ? "grove.exe" : "grove"),
     sentinelPath: path.join(versionDir, ".install-complete"),
   };
 }
@@ -298,7 +298,7 @@ const downloadArchive = Effect.fn("service.pinned_runtime.download_archive")(fun
   const platformKey = cliArchivePlatformKey(input.platform, input.arch);
   if (platformKey === undefined) {
     return yield* new PinnedRuntimeInstallError({
-      step: `selecting a t3 release archive for ${input.platform}-${input.arch}`,
+      step: `selecting a grove release archive for ${input.platform}-${input.arch}`,
     });
   }
   input.onProgress?.({ stage: "download", received: 0, total: undefined });
@@ -306,7 +306,7 @@ const downloadArchive = Effect.fn("service.pinned_runtime.download_archive")(fun
   const archive = yield* fetchReleaseAsset(
     input.httpClient,
     cliReleaseAssetUrl(input.version, fileName, input.releaseBaseUrl),
-    "downloading the t3 release archive",
+    "downloading the grove release archive",
     true,
     input.onProgress,
   );
@@ -314,11 +314,11 @@ const downloadArchive = Effect.fn("service.pinned_runtime.download_archive")(fun
   const digest = yield* Effect.tryPromise({
     try: () => crypto.subtle.digest("SHA-256", archive),
     catch: (cause) =>
-      new PinnedRuntimeInstallError({ step: "verifying the t3 release archive", cause }),
+      new PinnedRuntimeInstallError({ step: "verifying the grove release archive", cause }),
   });
   if (Hex.encode(new Uint8Array(digest)) !== expected) {
     return yield* new PinnedRuntimeInstallError({
-      step: "verifying the t3 release archive checksum",
+      step: "verifying the grove release archive checksum",
     });
   }
   return archive;
@@ -335,11 +335,12 @@ const installFromArchive = Effect.fn("service.pinned_runtime.install_archive")(f
     .writeFile(archivePath, archive)
     .pipe(
       Effect.mapError(
-        (cause) => new PinnedRuntimeInstallError({ step: "writing the t3 release archive", cause }),
+        (cause) =>
+          new PinnedRuntimeInstallError({ step: "writing the grove release archive", cause }),
       ),
     );
   input.onProgress?.({ stage: "extract" });
-  const extractStep = "extracting the t3 release archive";
+  const extractStep = "extracting the grove release archive";
   // Strip the archive's stem directory so the executable lands at <versionDir>/t3.
   yield* input.runner
     .run({
@@ -372,14 +373,14 @@ const publishedArchive = Effect.fn("service.pinned_runtime.published_archive")(f
   const checksumsBytes = yield* fetchReleaseAsset(
     input.httpClient,
     cliReleaseAssetUrl(input.version, CLI_RELEASE_CHECKSUMS_FILE, input.releaseBaseUrl),
-    "downloading the t3 release checksums",
+    "downloading the grove release checksums",
     false,
   );
   const checksums = parseChecksums(new TextDecoder().decode(checksumsBytes));
   const expected = checksums.get(fileName);
   if (expected === undefined) {
     return yield* new PinnedRuntimeInstallError({
-      step: `finding ${fileName} in the t3 release checksums`,
+      step: `finding ${fileName} in the grove release checksums`,
     });
   }
   return { fileName, expected };

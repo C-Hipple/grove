@@ -20,7 +20,7 @@ The first microphone press downloads a speech model once and keeps your audio on
 
 - **On this Mac (Apple Speech)** (macOS 26+ desktop): Transcribes locally on your Mac (silence filtering and filler removal unavailable; dictionary applies only with cleanup enabled).
 - **An environment** (this computer, or a WSL backend): Transcribes locally there and discards the audio. Never silently switches to another one.
-- **Cloud providers (OpenAI, Grok Voice Transcribe, OpenRouter, ElevenLabs)**: Configure an API key (or [secret reference](./secrets.md)) on an environment to forward recordings to that provider. For OpenRouter you can choose **Sign in with OpenRouter** instead of pasting a key. Dictation starts on a default OpenRouter model; each user can pick another from its live STT catalog in **Settings → Voice**, and T3 Code requests zero data retention.
+- **Cloud providers (OpenAI, Grok Voice Transcribe, OpenRouter, ElevenLabs)**: Configure an API key (or [secret reference](./secrets.md)) on an environment to forward recordings to that provider. For OpenRouter you can choose **Sign in with OpenRouter** instead of pasting a key. Dictation starts on a default OpenRouter model; each user can pick another from its live STT catalog in **Settings → Voice**, and Grove requests zero data retention.
 
 ## Where settings live
 
@@ -51,5 +51,5 @@ The **Model** line downloads the selected model. To pick another, open **Advance
 
 ## Microphones and testing
 
-- **Microphone priority**: Rank built-in, wired, and Bluetooth devices in **Settings → Voice → Advanced → Microphone**. T3 Code uses the first connected one.
+- **Microphone priority**: Rank built-in, wired, and Bluetooth devices in **Settings → Voice → Advanced → Microphone**. Grove uses the first connected one.
 - **Test**: Use **Test microphone** (local 10-second loopback, no transcription) to verify input, and **Test model** to preview raw transcription without cleanup.

@@ -33,7 +33,7 @@ import type { updateCommand } from "./cli/update.ts";
 import type { traceCommand } from "./cli/trace.ts";
 import type { triageCommand } from "./cli/triage.ts";
 import type { workflowCommand } from "./cli/workflow.ts";
-import { cliName } from "./cliName.ts";
+import { CLI_NAME } from "./cliName.ts";
 import { extendConnectionAttemptTimeout, keepOutboundFetchOnHttp1 } from "./outboundHttp.ts";
 import * as ServerReexec from "./serverReexec.ts";
 
@@ -47,7 +47,7 @@ const layerCliRuntime = Layer.mergeAll(
 const helpCommand = Command.make("help").pipe(
   Command.withDescription("Show command help."),
   Command.withHandler(() =>
-    Effect.fail(new CliError.ShowHelp({ commandPath: [cliName()], errors: [] })),
+    Effect.fail(new CliError.ShowHelp({ commandPath: [CLI_NAME], errors: [] })),
   ),
 );
 
@@ -107,38 +107,38 @@ function makeSubcommandEntries(): ReadonlyArray<CliSubcommand | LazySubcommandDe
     helpCommand,
     {
       name: "acp-mcp-bridge",
-      description: "Bridge T3 Code's MCP endpoint to stdio for ACP agents.",
+      description: "Bridge Grove's MCP endpoint to stdio for ACP agents.",
       unlisted: true,
       load: () => import("./cli/acpMcpBridge.ts").then((m) => m.acpMcpBridgeCommand),
     },
     {
       name: "acp-mcp-call",
-      description: "Call one T3 Code MCP tool from an ACP agent terminal.",
+      description: "Call one Grove MCP tool from an ACP agent terminal.",
       unlisted: true,
       load: () => import("./cli/acpMcpBridge.ts").then((m) => m.acpMcpCallCommand),
     },
     {
       name: "start",
-      description: `Same as \`${cliName()}\`.`,
+      description: `Same as \`${CLI_NAME}\`.`,
       unlisted: true,
       load: () => import("./cli/serverCommand.ts").then((m) => m.startCommand),
     },
     {
       name: "serve",
-      shortDescription: "Run T3 Code in this terminal, with no browser.",
+      shortDescription: "Run Grove in this terminal, with no browser.",
       description:
-        "Run T3 Code in this terminal without opening a browser, and print a one-time link that opens it.",
+        "Run Grove in this terminal without opening a browser, and print a one-time link that opens it.",
       load: () => import("./cli/serverCommand.ts").then((m) => m.serveCommand),
     },
     {
       name: "app",
-      description: "Open a project in the running T3 Code desktop app.",
+      description: "Open a project in the running Grove desktop app.",
       load: () => import("./cli/app.ts").then((m) => m.appCommand),
     },
     {
       name: "pair",
       description:
-        "Print a one-time link that opens the running T3 Code server in a browser on this machine.",
+        "Print a one-time link that opens the running Grove server in a browser on this machine.",
       load: () => import("./cli/pair.ts").then((m) => m.pairCommand),
     },
     {
@@ -158,7 +158,7 @@ function makeSubcommandEntries(): ReadonlyArray<CliSubcommand | LazySubcommandDe
     },
     {
       name: "browser",
-      description: "Open pages in T3's browser and set it up on this host.",
+      description: "Open pages in Grove's browser and set it up on this host.",
       load: () => import("./cli/browser.ts").then((m) => m.browserCommand),
     },
     {
@@ -174,7 +174,7 @@ function makeSubcommandEntries(): ReadonlyArray<CliSubcommand | LazySubcommandDe
     {
       name: "feedback",
       description:
-        "Send feedback about T3 Code to the T3 team. Needs Agent feedback set to Automatic in Settings > Labs; to approve a report first, ask your agent in a thread.",
+        "Send feedback about Grove to the Grove team. Needs Agent feedback set to Automatic in Settings > Labs; to approve a report first, ask your agent in a thread.",
       load: () => import("./cli/feedback.ts").then((m) => m.feedbackCommand),
     },
     {
@@ -204,7 +204,7 @@ function makeSubcommandEntries(): ReadonlyArray<CliSubcommand | LazySubcommandDe
     },
     {
       name: "doctor",
-      description: "Inspect this T3 Code data directory and repair it.",
+      description: "Inspect this Grove data directory and repair it.",
       load: () => import("./cli/doctor.ts").then((m) => m.doctorCommand),
     },
     {
@@ -222,7 +222,7 @@ function makeSubcommandEntries(): ReadonlyArray<CliSubcommand | LazySubcommandDe
     {
       name: "triage",
       description:
-        "Investigate a T3 Code problem on this machine with Claude Code, Codex, or Antigravity, and help file a good issue.",
+        "Investigate a Grove problem on this machine with Claude Code, Codex, or Antigravity, and help file a good issue.",
       load: () => import("./cli/triage.ts").then((m) => m.triageCommand),
     },
   ];
@@ -261,8 +261,8 @@ async function buildCli({ args }: { readonly args?: ReadonlyArray<string> } = {}
     }),
   );
 
-  return Command.make(cliName(), { ...sharedServerCommandFlags }).pipe(
-    Command.withDescription("Run T3 Code in this terminal and open it in your browser."),
+  return Command.make(CLI_NAME, { ...sharedServerCommandFlags }).pipe(
+    Command.withDescription("Run Grove in this terminal and open it in your browser."),
     Command.withHandler((flags) =>
       Effect.promise(() => import("./cli/serverCommand.ts")).pipe(
         Effect.flatMap(({ runDefaultServerCommand }) => runDefaultServerCommand(flags)),

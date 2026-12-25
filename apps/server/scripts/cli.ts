@@ -159,7 +159,7 @@ const buildExeCmd = Command.make(
         });
       }
       yield* Effect.log(
-        "[cli] Built dist-exe/t3 (expects client/, resource-monitor/, and the runtime-external node_modules beside it; scripts/build-cli-archive.ts assembles that tree)",
+        "[cli] Built dist-exe/grove (expects client/, resource-monitor/, and the runtime-external node_modules beside it; scripts/build-cli-archive.ts assembles that tree)",
       );
     }),
 ).pipe(
@@ -169,7 +169,7 @@ const buildExeCmd = Command.make(
 );
 
 const cli = Command.make("cli").pipe(
-  Command.withDescription("T3 server build CLI."),
+  Command.withDescription("Grove server build CLI."),
   Command.withSubcommands([buildCmd, buildExeCmd]),
 );
 

@@ -3,7 +3,7 @@
 Report vulnerabilities to [security@t3.codes](mailto:security@t3.codes). The
 [security policy](.github/SECURITY.md) covers disclosure and safe harbor.
 
-The rest of this file is for agents and maintainers auditing T3 Code or triaging
+The rest of this file is for agents and maintainers auditing Grove or triaging
 reports. It defines who is trusted with what, which boundaries a real finding
 crosses, and what is intended. The reasoning behind each boundary lives in
 [environment auth](docs/internals/04_environment-auth.md); read it before
@@ -11,7 +11,7 @@ reporting in its area.
 
 ## The model in one paragraph
 
-An environment is a T3 server running as an OS user and listening on loopback.
+An environment is a Grove server running as an OS user and listening on loopback.
 It is not a sandbox: it intentionally runs agents and terminals with that user's
 privileges. Clients
 gain authority by pairing, which issues a scoped session. A full-scope session
@@ -22,17 +22,17 @@ revocation and ceilings hold, not what a full-scope session can do once issued.
 
 ## Principals
 
-| Principal                                                            | How it gets in                                                           | What it may do                                                                                                        |
-| -------------------------------------------------------------------- | ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
-| Anyone who reaches the port                                          | Another OS account, or a web page the user opens                         | Read the environment descriptor, pair with a valid one-time credential, run OAuth flows. Nothing else.                |
-| Full-scope client (desktop, paired browser, `t3 auth session issue`) | Pairing, token exchange                                                  | Everything the server's OS user can do. This is the default grant.                                                    |
-| Narrow client                                                        | Pairing link with explicit scopes                                        | Only the RPCs and routes its scopes allow. Can never widen its own grant.                                             |
-| MCP client (outside agent, subject `mcp-client`)                     | OAuth on `/mcp`                                                          | Only `/mcp`, within a read-only grant or a runtime-mode ceiling. Every other route rejects it.                        |
-| Agent run by T3                                                      | Thread's runtime mode and thread credential                              | Within its runtime mode, managed policy, and the MCP access declared per tool.                                        |
-| Signed asset URL                                                     | Minted with `filesystem:read`                                            | One file, by device and inode identity, until it expires.                                                             |
-| Webhook sender                                                       | A task's webhook URL, plus its signing secret when the task requires one | Start that one task's run with content of its choosing. Nothing in the request is trusted beyond the signature check. |
-| Managed policy                                                       | Admin-deployed file, read at startup                                     | Ceilings and locks the server enforces for every client.                                                              |
-| Preview pages, HTML renders, file previews, agent output             | Rendered by clients                                                      | Untrusted content. It must never run script in the app's origin or reach Electron IPC or Node.                        |
+| Principal                                                               | How it gets in                                                           | What it may do                                                                                                        |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
+| Anyone who reaches the port                                             | Another OS account, or a web page the user opens                         | Read the environment descriptor, pair with a valid one-time credential, run OAuth flows. Nothing else.                |
+| Full-scope client (desktop, paired browser, `grove auth session issue`) | Pairing, token exchange                                                  | Everything the server's OS user can do. This is the default grant.                                                    |
+| Narrow client                                                           | Pairing link with explicit scopes                                        | Only the RPCs and routes its scopes allow. Can never widen its own grant.                                             |
+| MCP client (outside agent, subject `mcp-client`)                        | OAuth on `/mcp`                                                          | Only `/mcp`, within a read-only grant or a runtime-mode ceiling. Every other route rejects it.                        |
+| Agent run by Grove                                                      | Thread's runtime mode and thread credential                              | Within its runtime mode, managed policy, and the MCP access declared per tool.                                        |
+| Signed asset URL                                                        | Minted with `filesystem:read`                                            | One file, by device and inode identity, until it expires.                                                             |
+| Webhook sender                                                          | A task's webhook URL, plus its signing secret when the task requires one | Start that one task's run with content of its choosing. Nothing in the request is trusted beyond the signature check. |
+| Managed policy                                                          | Admin-deployed file, read at startup                                     | Ceilings and locks the server enforces for every client.                                                              |
+| Preview pages, HTML renders, file previews, agent output                | Rendered by clients                                                      | Untrusted content. It must never run script in the app's origin or reach Electron IPC or Node.                        |
 
 ## A real finding crosses one of these
 
@@ -99,7 +99,7 @@ revocation and ceilings hold, not what a full-scope session can do once issued.
   requires, or has its values treated as anything but untrusted data. Tokens in
   or around the request remain covered by 6.
 - The machine owner's own configuration. Whoever sets a provider's launch
-  arguments, an environment variable, a binary path, or the endpoint or file T3
+  arguments, an environment variable, a binary path, or the endpoint or file Grove
   Code points at already holds the OS account, so a value weakening their own
   setup is their choice. It is a finding when a narrower principal can set it
   for them (a narrow client, an MCP client, an agent below full access,
@@ -112,7 +112,7 @@ revocation and ceilings hold, not what a full-scope session can do once issued.
   Loading a frontend without that choice, or accepting a different server
   identity at a saved address without approval, crosses that boundary.
 - An attacker already running code as the same OS user. That includes one whose
-  only move is to rewrite files that user owns outside a workspace: T3 Code's
+  only move is to rewrite files that user owns outside a workspace: Grove's
   data directory, its installed helpers, the user's own config. Another OS
   account on the same machine is not this attacker; neither is repository
   content or an agent below full access, which write inside a workspace without

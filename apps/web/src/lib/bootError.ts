@@ -1,6 +1,6 @@
 import type { DesktopBridge, DesktopUpdateState } from "@t3tools/contracts";
 
-const FALLBACK_TRIAGE_COMMAND = "t3 triage";
+const FALLBACK_TRIAGE_COMMAND = "grove triage";
 const DOWNLOAD_URL = "https://github.com/C-Hipple/grove/releases";
 const ISSUE_URL = "https://github.com/C-Hipple/t3code/issues/new";
 const LAST_FAILURE_KEY = "t3code:boot-failed-at";
@@ -31,7 +31,7 @@ export async function resolveTriageCommand(bridge: DesktopBridge | undefined) {
     if (state?.launcherPath) {
       // In WSL-only mode onPath describes the distro, not the host shell this command is pasted into.
       return state.onPath && state.wslDistro === undefined
-        ? "t3 triage"
+        ? "grove triage"
         : `${launcherCommand(state.launcherPath)} triage`;
     }
   } catch (error) {
