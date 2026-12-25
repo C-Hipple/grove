@@ -1,7 +1,6 @@
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as NetService from "@t3tools/shared/Net";
 import * as Cause from "effect/Cause";
 import * as Effect from "effect/Effect";
@@ -21,21 +20,17 @@ import type { claudeHistoryCommand } from "./cli/claudeHistory.ts";
 import type { doctorCommand } from "./cli/doctor.ts";
 import type { environmentCommand } from "./cli/environment.ts";
 import type { feedbackCommand } from "./cli/feedback.ts";
-import type { installCommand } from "./cli/install.ts";
 import type { mcpCommand } from "./cli/mcp.ts";
 import type { pairCommand } from "./cli/pair.ts";
 import type { policyCommand } from "./cli/policy.ts";
 import type { projectCommand } from "./cli/project.ts";
 import type { serveCommand, startCommand } from "./cli/serverCommand.ts";
 import { sharedServerCommandFlags } from "./cli/serverFlags.ts";
-import type { serviceCommand } from "./cli/service.ts";
-import type { servicePreflightCommand } from "./cli/servicePreflight.ts";
 import type { speechWorkerCommand } from "./cli/speechWorker.ts";
 import type { themeCommand } from "./cli/theme.ts";
 import type { threadCommand } from "./cli/thread.ts";
 import type { traceCommand } from "./cli/trace.ts";
 import type { triageCommand } from "./cli/triage.ts";
-import type { uninstallCommand } from "./cli/uninstall.ts";
 import type { workflowCommand } from "./cli/workflow.ts";
 import { extendConnectionAttemptTimeout, keepOutboundFetchOnHttp1 } from "./outboundHttp.ts";
 
@@ -50,19 +45,6 @@ const helpCommand = Command.make("help").pipe(
   Command.withDescription("Show command help."),
   Command.withHandler(() =>
     Effect.fail(new CliError.ShowHelp({ commandPath: ["t3"], errors: [] })),
-  ),
-);
-
-// bin.ts runs the bare service invocation; this keeps flags and help working like other commands.
-const serviceLauncherCommand = Command.make("__service-launcher").pipe(
-  Command.unlisted,
-  // The launcher owns shutdown until its child exits; `runMain` would interrupt that shutdown.
-  Command.withHandler(() =>
-    Effect.promise(() => import("./cli/serviceLauncher.ts")).pipe(
-      Effect.flatMap(({ runServiceLauncherCli }) =>
-        Effect.sync(() => void runServiceLauncherCli()),
-      ),
-    ),
   ),
 );
 
@@ -98,13 +80,8 @@ type LoadedCliSubcommand =
   | typeof threadCommand
   | typeof feedbackCommand
   | typeof workflowCommand
-  | typeof serviceCommand
-  | typeof installCommand
-  | typeof uninstallCommand
-  | typeof serviceLauncherCommand
   | typeof claudeHistoryCommand
   | typeof speechWorkerCommand
-  | typeof servicePreflightCommand
   | typeof themeCommand
   | typeof traceCommand
   | typeof doctorCommand
@@ -146,7 +123,7 @@ function makeSubcommandEntries(): ReadonlyArray<CliSubcommand | LazySubcommandDe
       name: "serve",
       shortDescription: "Run T3 Code in this terminal, with no browser.",
       description:
-        "Run T3 Code in this terminal without opening a browser, and print a one-time link that opens it. The background service runs this too, without printing the link: get one with `t3 pair`.",
+        "Run T3 Code in this terminal without opening a browser, and print a one-time link that opens it.",
       load: () => import("./cli/serverCommand.ts").then((m) => m.serveCommand),
     },
     {
@@ -202,23 +179,6 @@ function makeSubcommandEntries(): ReadonlyArray<CliSubcommand | LazySubcommandDe
       load: () => import("./cli/workflow.ts").then((m) => m.workflowCommand),
     },
     {
-      name: "service",
-      description: "Manage the T3 Code background service.",
-      load: () => import("./cli/service.ts").then((m) => m.serviceCommand),
-    },
-    {
-      name: "install",
-      description: "Install this version as the `t3` command.",
-      load: () => import("./cli/install.ts").then((m) => m.installCommand),
-    },
-    {
-      name: "uninstall",
-      description:
-        "Remove t3 from this machine: the background service, the launcher, and every downloaded version. Your projects and threads are kept.",
-      load: () => import("./cli/uninstall.ts").then((m) => m.uninstallCommand),
-    },
-    serviceLauncherCommand,
-    {
       name: "__claude-history",
       unlisted: true,
       load: () => import("./cli/claudeHistory.ts").then((m) => m.claudeHistoryCommand),
@@ -227,11 +187,6 @@ function makeSubcommandEntries(): ReadonlyArray<CliSubcommand | LazySubcommandDe
       name: "__speech-worker",
       unlisted: true,
       load: () => import("./cli/speechWorker.ts").then((m) => m.speechWorkerCommand),
-    },
-    {
-      name: "__service-preflight",
-      unlisted: true,
-      load: () => import("./cli/servicePreflight.ts").then((m) => m.servicePreflightCommand),
     },
     {
       name: "theme",
@@ -245,8 +200,7 @@ function makeSubcommandEntries(): ReadonlyArray<CliSubcommand | LazySubcommandDe
     },
     {
       name: "doctor",
-      description:
-        "Inspect this T3 Code data directory and repair it. Pauses and restarts the background service as needed.",
+      description: "Inspect this T3 Code data directory and repair it.",
       load: () => import("./cli/doctor.ts").then((m) => m.doctorCommand),
     },
     {
@@ -321,38 +275,8 @@ export function runCli() {
   extendConnectionAttemptTimeout();
   keepOutboundFetchOnHttp1();
   const args = process.argv.slice(2);
-  // A child started over IPC (a service launcher) has no one to answer.
-  const interactive =
-    Boolean(process.stdin.isTTY && process.stdout.isTTY) && process.send === undefined;
-  const maybeOfferInstall = !interactive
-    ? Effect.succeed(true)
-    : Effect.flatMap(HostProcess.Environment, (env) =>
-        env.CI || env.SUDO_USER
-          ? Effect.succeed(true)
-          : Effect.promise(() => import("./cli/install.ts")).pipe(
-              Effect.flatMap(({ confirmCliInstall, inTerminalForeground, offerCliInstall }) =>
-                offerCliInstall({
-                  args,
-                  interactive,
-                  foreground: inTerminalForeground,
-                  confirm: confirmCliInstall,
-                }),
-              ),
-            ),
-      );
-
-  maybeOfferInstall.pipe(
-    // The offer handles its own errors; even an unexpected defect must not stop the command.
-    Effect.catchDefect(() => Effect.succeed(true)),
-    Effect.flatMap((proceed) =>
-      proceed
-        ? makeCli({ args }).pipe(
-            Effect.flatMap((command) => Command.run(command, { version: packageJson.version })),
-          )
-        : Effect.sync(() => {
-            process.exitCode = 130;
-          }),
-    ),
+  makeCli({ args }).pipe(
+    Effect.flatMap((command) => Command.run(command, { version: packageJson.version })),
     Effect.scoped,
     Effect.provide(layerCliRuntime),
     // runMain reports a fatal error with console.log, which corrupts `--json` output on stdout.

@@ -45,31 +45,27 @@
   "0ab69a21b77f0aaf": "Przy tym uruchomieniu Grove użyje backendu Windows i spróbuje ponownie z WSL przy następnym starcie aplikacji.",
   "1d2cdba7f33a334f": "Nie udało się uruchomić backendu WSL",
   "03b9bc959ec98394": "Przechodzimy na backend Windows, aby Grove mógł się otworzyć. Po naprawieniu dystrybucji WSL włącz ponownie backend WSL w Ustawienia > Środowisko.",
-  "24f722858fa1f666": "Inny serwer Grove, na przykład usługa w tle, korzysta z tego katalogu danych albo jest dla niego skonfigurowana starsza usługa w tle. Zatrzymaj ten serwer. W przypadku starszej usługi w tle wykonaj `t3 service uninstall`, a opcjonalnie zainstaluj ponownie poleceniem `t3 service install` z aktualnego interfejsu CLI. Użyj `npx t3@latest`, jeśli polecenie `t3` nie istnieje lub jest nieaktualne, i do każdego polecenia przekaż `--base-dir` z katalogiem domowym T3 usługi. Następnie otwórz Grove ponownie. Możesz też ustawić oddzielne T3CODE_HOME dla tej aplikacji.",
-  "c941c03f5f122ac8": [
-    "Inny serwer Grove, na przykład usługa w tle, korzysta z tego katalogu danych albo jest dla niego skonfigurowana starsza usługa w tle. Zatrzymaj ten serwer. W przypadku starszej usługi w tle wykonaj `t3 service uninstall`, a opcjonalnie zainstaluj ponownie poleceniem `t3 service install` z aktualnego interfejsu CLI. Użyj `npx t3@latest`, jeśli polecenie `t3` nie istnieje lub jest nieaktualne, i do każdego polecenia przekaż `",
-    ["flag"],
-    "`. Następnie otwórz Grove ponownie. Możesz też ustawić oddzielne T3CODE_HOME dla tej aplikacji."
+  "7149ed70bc5665a1": "Inny serwer Grove lub T3 Code korzysta z tego katalogu danych albo jest dla niego skonfigurowana starsza usługa w tle T3 Code. Zatrzymaj ten serwer lub usuń tę usługę, a następnie otwórz Grove ponownie. Możesz też ustawić oddzielne T3CODE_HOME dla tej aplikacji.",
+  "251c173ba4b601ed": [
+    "Inny serwer Grove lub T3 Code korzysta z ",
+    ["baseDir"],
+    " albo jest dla niego skonfigurowana starsza usługa w tle T3 Code. Zatrzymaj ten serwer lub usuń tę usługę, a następnie otwórz Grove ponownie. Możesz też ustawić oddzielne T3CODE_HOME dla tej aplikacji."
   ],
-  "5004ff8f2a0d8fe6": [
-    "Usługa w tle Grove korzysta z tego katalogu domowego T3 (PID ",
+  "f0134d9c0b5c8278": [
+    "Oficjalna usługa w tle T3 Code korzysta z tego katalogu domowego T3 (PID ",
     ["pid"],
     ", port ",
     ["port"],
     ", wersja ",
     ["version"],
-    "). Zatrzymaj ją poleceniem `",
-    ["command"],
-    "`, a następnie otwórz Grove ponownie. Możesz też ustawić oddzielne T3CODE_HOME dla tej aplikacji."
+    "). Zatrzymaj tę usługę, a następnie otwórz Grove ponownie. Możesz też ustawić oddzielne T3CODE_HOME dla tej aplikacji."
   ],
-  "524a265c2b76a1c3": [
-    "Usługa w tle Grove korzysta z tego katalogu domowego T3 (PID ",
+  "b50bd6e2f60c4d81": [
+    "Oficjalna usługa w tle T3 Code korzysta z tego katalogu domowego T3 (PID ",
     ["pid"],
     ", port ",
     ["port"],
-    "). Zatrzymaj ją poleceniem `",
-    ["command"],
-    "`, a następnie otwórz Grove ponownie. Możesz też ustawić oddzielne T3CODE_HOME dla tej aplikacji."
+    "). Zatrzymaj tę usługę, a następnie otwórz Grove ponownie. Możesz też ustawić oddzielne T3CODE_HOME dla tej aplikacji."
   ],
   "ce52fb90a690dda4": [
     "Inny serwer Grove (na przykład `t3 serve`) korzysta z tego katalogu domowego T3 (PID ",

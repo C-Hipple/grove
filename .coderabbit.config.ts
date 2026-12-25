@@ -40,7 +40,7 @@ const DOC_RULES = [
   {
     files: "docs/internals/07_server-updates.md",
     applyTo:
-      "apps/server/src/{serviceLauncher.ts,desktopUpdate/**,service/serviceSelectionLock.ts,orchestration-v2/ProviderRuntimeRecoveryService.ts,orchestration-v2/RestartContinuation.ts}",
+      "apps/server/src/{desktopUpdate/**,service/selfUpdate.ts,orchestration-v2/ProviderRuntimeRecoveryService.ts,orchestration-v2/RestartContinuation.ts}",
     instructions:
       "Hold update, rollback, and restart-recovery changes to docs/internals/07_server-updates.md.",
   },

@@ -580,7 +580,7 @@ it.layer(NodeServices.layer)("cli config resolution", (it) => {
       }),
   );
 
-  it.effect("refuses a host other machines could reach, from the flag or service.env", () =>
+  it.effect("refuses a host other machines could reach, from the flag or the environment", () =>
     Effect.gen(function* () {
       const { join } = yield* Path.Path;
       const baseDir = join(NodeOS.tmpdir(), "t3-cli-config-loopback-only");

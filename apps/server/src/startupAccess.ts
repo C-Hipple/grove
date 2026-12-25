@@ -1,12 +1,9 @@
 import { formatHostForUrl, isWildcardHost } from "@t3tools/shared/hostClassification";
-import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as Effect from "effect/Effect";
 import { HttpServer } from "effect/http";
 
 import * as EnvironmentAuth from "./auth/EnvironmentAuth.ts";
-import { hostShellWord } from "./cli/invocation.ts";
 import * as ServerConfig from "./config.ts";
-import { resolveBaseDir } from "./os-jank.ts";
 
 const normalizeHost = (host: string): string =>
   host.startsWith("[") && host.endsWith("]") ? host.slice(1, -1) : host;
@@ -49,33 +46,15 @@ const resolveServeOrigin = Effect.gen(function* () {
   );
 });
 
-/**
- * What `t3 serve` prints once it is ready. A terminal gets a one-time link. The background
- * service's output is its log file, so it gets the address and the command that makes a link.
- */
-export const headlessServeOutput = Effect.fn("headlessServeOutput")(function* (options: {
-  readonly serviceManaged: boolean;
-}) {
+/** What `t3 serve` prints once it is ready. */
+export const headlessServeOutput = Effect.fn("headlessServeOutput")(function* () {
   const origin = yield* resolveServeOrigin;
-  if (!options.serviceManaged) {
-    const serverAuth = yield* EnvironmentAuth.EnvironmentAuth;
-    const issued = yield* serverAuth.issueStartupPairingCredential();
-    return [
-      "T3 Code server is ready.",
-      `Address: ${origin}`,
-      `Open this one-time link in a browser on this machine: ${buildPairingUrl(origin, issued.credential)}`,
-      "",
-    ].join("\n");
-  }
-  const { baseDir } = yield* ServerConfig.ServerConfig;
-  const pairCommand =
-    baseDir === (yield* resolveBaseDir(undefined))
-      ? "t3 pair"
-      : `t3 pair --base-dir ${hostShellWord(yield* HostProcess.Platform, baseDir)}`;
+  const serverAuth = yield* EnvironmentAuth.EnvironmentAuth;
+  const issued = yield* serverAuth.issueStartupPairingCredential();
   return [
     "T3 Code server is ready.",
     `Address: ${origin}`,
-    `Run \`${pairCommand}\` on this machine to get a link that opens it.`,
+    `Open this one-time link in a browser on this machine: ${buildPairingUrl(origin, issued.credential)}`,
     "",
   ].join("\n");
 });

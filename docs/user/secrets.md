@@ -6,7 +6,7 @@ Keep credentials in 1Password instead of storing raw values in T3 Code, and let 
 
 ## Connect 1Password
 
-Install and sign in to the [1Password CLI](https://developer.1password.com/docs/cli/) (`op`) on the **T3 Code server machine**. When T3 Code runs as a [background service](./background-service.md), use a [1Password service account](./secrets-1password-service-account.md) or [1Password Connect](./secrets-1password-connect.md) so `op` doesn't wait for desktop approval.
+Install and sign in to the [1Password CLI](https://developer.1password.com/docs/cli/) (`op`) on the **T3 Code server machine**. To read secrets while you are away from the computer, use a [1Password service account](./secrets-1password-service-account.md) or [1Password Connect](./secrets-1password-connect.md) so `op` doesn't wait for desktop approval.
 
 1. Open **Settings → Secrets → Add provider** (configured per environment).
 2. Enter a name and the 1Password account shorthand, sign-in address (without `https://`), or ID from `op account list`.

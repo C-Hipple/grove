@@ -10,7 +10,7 @@ Configure under **Settings → Maintenance** (per environment):
 - **Keep awake while agents work**: Prevents the host OS from sleeping while an agent turn is running, or while a pull request watch waits on running checks to resume its thread.
 - **Continue threads after restarts**: Automatically resumes supported active threads after an update, crash, or reboot ([details](./updating.md#continue-threads-after-restarts)).
 - **Provider update checks**: Enables checking for newer provider CLIs and updated model catalogs.
-- **Artifacts and logs / Delete now**: Manage disk cleanup ([Storage cleanup](./project-settings.md#storage-cleanup)) and database compaction ([Reclaim database space](./background-service.md#reclaim-database-space)).
+- **Artifacts and logs / Delete now**: Manage disk cleanup ([Storage cleanup](./project-settings.md#storage-cleanup)) and database compaction ([Reclaim database space](#reclaim-database-space)).
 
 ## Diagnostics view
 
@@ -32,3 +32,34 @@ t3 trace summary --since 2h --limit 50
 ```
 
 Pass `--base-dir <path>` (or set `T3CODE_HOME`) for a non-default data directory.
+
+## Host resource warnings
+
+When the host is in trouble, the sidebar says so: **Low on memory** (this can happen before
+memory runs out), **Almost out of disk space** (where T3 Code keeps its data and
+worktrees), **Machine overloaded** (work waiting for a CPU), or **Disk I/O waits**
+(some tasks are waiting for disk reads or writes).
+A machine that is merely busy shows nothing. With several machines in trouble,
+one notice covers them all. On Linux the warning names the agents using the most
+memory or CPU, and you can force stop one there to free the machine for the
+rest. Their threads also show a warning icon in the thread list.
+
+You can hide the notice until the problem clears, for an hour, or until tomorrow.
+Hiding lasts only in that browser or app, and a different problem always shows. A
+notice hidden until the problem clears also shows again if the problem comes back
+later. The thread warning icons stay.
+
+## Reclaim database space
+
+T3 Code automatically prunes old internal history while keeping conversations. Older databases that still hold freed space show a **Reclaim** button in **Settings → Maintenance** when at least 1 GiB is reclaimable (pauses the server/agents during repair).
+
+To do it from a terminal, stop the server or desktop app and run:
+
+```sh
+t3 doctor          # Interactive repair
+t3 doctor --dry-run
+t3 doctor --fix    # Non-interactive recommended repairs
+```
+
+- Needs free disk space of ~2× active data size (in `TMPDIR`/`/var/tmp` and beside the database). Large databases can take over an hour.
+- `t3 doctor` optionally offers to remove the legacy pre-0.1.0 `state.sqlite` backup only when all active projects and threads exist in the current database (`--fix` never deletes it automatically).

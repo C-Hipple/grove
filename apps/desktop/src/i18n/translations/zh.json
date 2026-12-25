@@ -40,31 +40,27 @@
   "0ab69a21b77f0aaf": "本次启动 Grove 将使用 Windows 后端，并在下次启动应用时重试 WSL。",
   "1d2cdba7f33a334f": "WSL 后端无法启动",
   "03b9bc959ec98394": "正在回退到 Windows 后端，以便打开 Grove。修复 WSL 发行版后，请在“设置 > 环境”中重新启用 WSL 后端。",
-  "24f722858fa1f666": "另一个 Grove 服务器（例如后台服务）正在使用此数据目录，或此目录已配置旧版后台服务。请停止该服务器。如果是旧版后台服务，请运行 `t3 service uninstall`，并可使用当前 CLI 运行 `t3 service install` 重新安装。如果 `t3` 缺失或过旧，请使用 `npx t3@latest`，并在每条命令中通过 `--base-dir` 指定该服务的 T3 主目录。然后重新打开 Grove。你也可以为此应用设置单独的 T3CODE_HOME。",
-  "c941c03f5f122ac8": [
-    "另一个 Grove 服务器（例如后台服务）正在使用此数据目录，或此目录已配置旧版后台服务。请停止该服务器。如果是旧版后台服务，请运行 `t3 service uninstall`，并可使用当前 CLI 运行 `t3 service install` 重新安装。如果 `t3` 缺失或过旧，请使用 `npx t3@latest`，并在每条命令中传入 `",
-    ["flag"],
-    "`。然后重新打开 Grove。你也可以为此应用设置单独的 T3CODE_HOME。"
+  "7149ed70bc5665a1": "另一个 Grove 或 T3 Code 服务器正在使用此数据目录，或此目录已配置旧版 T3 Code 后台服务。请停止该服务器或移除该服务，然后重新打开 Grove。你也可以为此应用设置单独的 T3CODE_HOME。",
+  "251c173ba4b601ed": [
+    "另一个 Grove 或 T3 Code 服务器正在使用 ",
+    ["baseDir"],
+    "，或此目录已配置旧版 T3 Code 后台服务。请停止该服务器或移除该服务，然后重新打开 Grove。你也可以为此应用设置单独的 T3CODE_HOME。"
   ],
-  "5004ff8f2a0d8fe6": [
-    "Grove 后台服务正在使用此 T3 主目录（PID ",
+  "f0134d9c0b5c8278": [
+    "官方 T3 Code 后台服务正在使用此 T3 主目录（PID ",
     ["pid"],
     "，端口 ",
     ["port"],
     "，版本 ",
     ["version"],
-    "）。请使用 `",
-    ["command"],
-    "` 停止它，然后重新打开 Grove。你也可以为此应用设置单独的 T3CODE_HOME。"
+    "）。请停止该服务，然后重新打开 Grove。你也可以为此应用设置单独的 T3CODE_HOME。"
   ],
-  "524a265c2b76a1c3": [
-    "Grove 后台服务正在使用此 T3 主目录（PID ",
+  "b50bd6e2f60c4d81": [
+    "官方 T3 Code 后台服务正在使用此 T3 主目录（PID ",
     ["pid"],
     "，端口 ",
     ["port"],
-    "）。请使用 `",
-    ["command"],
-    "` 停止它，然后重新打开 Grove。你也可以为此应用设置单独的 T3CODE_HOME。"
+    "）。请停止该服务，然后重新打开 Grove。你也可以为此应用设置单独的 T3CODE_HOME。"
   ],
   "ce52fb90a690dda4": [
     "另一个 Grove 服务器（例如 `t3 serve`）正在使用此 T3 主目录（PID ",

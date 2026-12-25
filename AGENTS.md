@@ -2,7 +2,7 @@
 
 T3 Code is a minimal GUI for coding agents. A Node WebSocket server wraps provider CLIs and agents (Codex, Claude Code, Cursor, Grok, OpenCode, Antigravity, Kiro, Pi, Muse Code, fx) and serves web and desktop clients on the same computer.
 
-This repository is a local-only fork of [pingdotgg/t3code](https://github.com/pingdotgg/t3code). The cloud relay, sign-in, mobile apps, remote and linked machines, guest links, hosted web app, and marketing and docs sites are removed on purpose, and product analytics are disabled. Do not bring them back, including when merging upstream.
+This repository is a local-only fork of [pingdotgg/t3code](https://github.com/pingdotgg/t3code). The cloud relay, sign-in, mobile apps, remote and linked machines, guest links, hosted web app, and marketing and docs sites are removed on purpose, and product analytics are disabled. So is everything that installs, downloads or runs an official T3 Code build: the background service, server self-updates, install scripts, and `npx t3`. Do not bring them back, including when merging upstream. Grove may download only its own releases, from `C-Hipple/grove`, after checking them against the release's `SHA256SUMS`.
 
 You can think of T3 Code as an open source "bring-your-own-subscription" alternative to apps like Claude Desktop, Codex App, Cursor Glass and Conductor.
 

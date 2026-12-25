@@ -8,7 +8,6 @@ import * as Schema from "effect/Schema";
 import { Command, GlobalFlag } from "effect/cli";
 import * as CliError from "effect/cli/CliError";
 
-import { awaitServiceLauncherStop } from "../service/serviceLauncherClient.ts";
 import * as ServerConfig from "../config.ts";
 import { stopOnLauncherLoss } from "../launcherWatch.ts";
 import * as ProcessRunner from "../processRunner.ts";
@@ -55,12 +54,9 @@ const runServerCommand = Effect.fnUntraced(function* (
         "Project paths cannot end in whitespace. Rename the folder or start T3 Code from another directory.",
     });
   }
-  const run = Effect.raceFirst(
-    DatabaseMaintenance.withReclaimOnExit(
-      config,
-      runServer.pipe(Effect.provideService(ServerConfig.ServerConfig, config)),
-    ),
-    awaitServiceLauncherStop().pipe(Effect.andThen(Effect.interrupt)),
+  const run = DatabaseMaintenance.withReclaimOnExit(
+    config,
+    runServer.pipe(Effect.provideService(ServerConfig.ServerConfig, config)),
   );
   if (config.mode !== "desktop" || config.desktopBootstrapToken === undefined) return yield* run;
   return yield* stopOnLauncherLoss(run).pipe(
@@ -104,7 +100,7 @@ const { autoBootstrapProjectFromCwd: _, ...serveCommandFlags } = sharedServerCom
 export const serveCommand = Command.make("serve", serveCommandFlags).pipe(
   Command.withShortDescription("Run T3 Code in this terminal, with no browser."),
   Command.withDescription(
-    "Run T3 Code in this terminal without opening a browser, and print a one-time link that opens it. The background service runs this too, without printing the link: get one with `t3 pair`.",
+    "Run T3 Code in this terminal without opening a browser, and print a one-time link that opens it.",
   ),
   Command.withHandler((flags) =>
     runServerCommand(

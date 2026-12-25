@@ -2,70 +2,56 @@
 
 T3 Code runs coding agents on your computer and lets you control them from the desktop app or your browser.
 
-> **This is a local-only fork.** The installers and packages on this page fetch the official T3 Code, which still includes the cloud, phone and remote features this fork removes. To run the fork itself, [build it from source](../operations/00_development.md#first-checkout).
+> **This is a local-only fork (Grove).** It has no published downloads: you build it from source. The official T3 Code installers, `npx t3`, Homebrew, winget, Scoop, AUR and Nix packages are a different app, which still includes the cloud, phone and remote features this fork removes. Don't use them to install or update Grove.
 
 ## Requirements
 
 You need at least one installed, authenticated coding agent (provider) before starting a thread. You can launch T3 Code first and set up providers from the [Welcome page](./welcome-page.md) or **Settings → Providers**.
 
+## Build from source
+
+Follow the [first checkout](../operations/00_development.md#first-checkout) steps, then build the desktop app or the server.
+
 ## Command line
 
-Install the `t3` command to `~/.local/bin`:
+Build the server and run it from the checkout:
 
 ```bash
-# macOS / Linux
-curl -fsSL https://t3.codes/install.sh | sh
-```
-
-```powershell
-# Windows (PowerShell)
-irm https://t3.codes/install.ps1 | iex
-```
-
-Set `T3CODE_CHANNEL=nightly` for nightly builds or `T3CODE_VERSION=<ver>` to pin a version. To try once without installing, run `npx t3@latest` (requires Node.js; always runs the latest stable release).
-
-| Task                          | Command                                                                 |
-| ----------------------------- | ----------------------------------------------------------------------- |
-| Start server and open web app | `t3` (or `t3 ./my-project`)                                             |
-| Start server without browser  | `t3 serve`                                                              |
-| Run in the background         | `t3 service install` ([Background service](./background-service.md))    |
-| Reclaim database space        | `t3 doctor` ([Details](./background-service.md#reclaim-database-space)) |
-| Uninstall                     | `t3 uninstall`                                                          |
-
-If `t3` reports a server is already running, open it with `t3 pair` or pass a separate `--base-dir`. Run `t3 --help` for all commands.
-
-### Intel Macs
-
-There is no standalone `t3` binary for Intel Macs—use the desktop app, or build a server from source with `vp` ([development runbook](https://github.com/pingdotgg/t3code/blob/main/docs/operations/00_development.md#first-checkout)):
-
-```bash
-git clone https://github.com/pingdotgg/t3code
-cd t3code && vp i && vp run build:desktop
+vp run build:desktop
 node apps/server/dist/bin.mjs
 ```
 
+The desktop app also bundles the `t3` command ([below](#the-t3-command)).
+
+| Task                          | Command                                                          |
+| ----------------------------- | ---------------------------------------------------------------- |
+| Start server and open web app | `t3` (or `t3 ./my-project`)                                      |
+| Start server without browser  | `t3 serve`                                                       |
+| Open it in another browser    | `t3 pair` ([Details](#open-it-in-a-browser))                     |
+| Reclaim database space        | `t3 doctor` ([Details](./diagnostics.md#reclaim-database-space)) |
+
+If `t3` reports a server is already running, open it with `t3 pair` or pass a separate `--base-dir`. Run `t3 --help` for all commands.
+
+The server runs while the desktop app or its terminal is open. There is no background service. If an official T3 Code background service uses the same T3 home, Grove does not start until you stop that service or choose another home with `--base-dir`.
+
+### Open it in a browser
+
+T3 Code only accepts connections from the computer it runs on. A new browser needs a one-time link: run `t3 pair`, or choose **Settings → Environment → Create link** in a browser that is already signed in, and open the link within 5 minutes.
+
+- Links are never written to logs. Treat one as a password until it has been used.
+- A browser stays signed in while you use it. After 30 days without use it needs a new link.
+- See and revoke signed-in browsers and agents under **Settings → Environment → Authorized clients**, or with `t3 auth session list` and `t3 auth session revoke <id>`.
+- To allow less than full control, pass `--scope <scope>` (repeatable), such as `t3 pair --scope orchestration:read`.
+
 ## Desktop app
 
-Choose your installer on the [download page](https://t3.codes/download) or install via a package manager:
+Build an installer for your platform with the [desktop artifact](../operations/00_development.md#desktop-artifacts) commands, then install the file from `release/`.
 
-| Platform                | Command                                                          |
-| ----------------------- | ---------------------------------------------------------------- |
-| macOS                   | `brew install --cask t3-code`                                    |
-| Windows                 | `winget install T3Tools.T3Code` or `scoop install extras/t3code` |
-| Debian / Ubuntu         | `sudo apt install ./T3-Code-*.deb`                               |
-| Arch Linux              | `yay -S t3code-bin` (or `yay -S t3code-nightly-bin`)             |
-| Nix (flakes, Nix 2.30+) | `nix profile add github:NixOS/nixpkgs/nixos-unstable#t3code`     |
-
-If you haven't added the Extras bucket, run `scoop bucket add extras` before installing with Scoop.
-
-- **Ubuntu and Debian**: Install the `.deb` package. T3 Code asks for your password when it installs an update.
-- **Linux AppImage**: Make the file executable and run it directly (`chmod +x ./T3-Code-*.AppImage && ./T3-Code-*.AppImage`). Extracted copies cannot update themselves. If you already extracted the app, point your shortcut to the original AppImage. On Ubuntu or Debian, you can also install the `.deb` and use its launcher.
-- **Arch Linux**: Update AUR packages with your AUR helper (`yay -Syu`).
-- **NixOS / Home Manager**: Add `pkgs.t3code` to `environment.systemPackages` or `home.packages` (`t3code-desktop` launches the app; `t3` is included). Update via Nix rather than the in-app updater.
+- **Linux AppImage**: Make the file executable and run it directly (`chmod +x ./*.AppImage`).
 
 ### The `t3` command
 
-The desktop app bundles `t3` and sets it up on first launch (manage anytime under **Settings → About → t3 command**). Use **Add to PATH** if needed, then open a new terminal.
+The desktop app bundles `t3`. It does not install the command by itself: choose **Install** under **Settings → About → t3 command** to link it, and **Remove** to undo that. Use **Add to PATH** if needed, then open a new terminal.
 
 - **Open a folder in the running desktop app**: Run `t3 app` (or `t3 app ../my-project`) from a terminal, or drag folders from your file manager onto the desktop sidebar.
 
@@ -96,7 +82,7 @@ Open **Settings → Providers**, select the environment, and enable the provider
 
 ### Provider check timeouts
 
-If a working CLI times out during T3 Code's readiness check, increase its probe deadline (in milliseconds) in the server's environment (or systemd override / `service.env`) and restart:
+If a working CLI times out during T3 Code's readiness check, increase its probe deadline (in milliseconds) in the server's environment and restart:
 
 ```bash
 T3CODE_CODEX_PROBE_TIMEOUT_MS=60000 T3CODE_CLAUDE_PROBE_TIMEOUT_MS=60000 t3 serve

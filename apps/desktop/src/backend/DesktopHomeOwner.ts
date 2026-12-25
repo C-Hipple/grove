@@ -98,17 +98,16 @@ export const unknownHomeOwnerMessage = (baseDir: string | null): string =>
   baseDir === null
     ? m(
         msg(
-          "Another Grove server, such as the background service, is using this data directory, or an older background service is set up for it. Stop that server. For an older background service, run `t3 service uninstall` and optionally reinstall with `t3 service install` from a current CLI. Use `npx t3@latest` if `t3` is missing or outdated, and pass `--base-dir` with the service's T3 home to each command. Then reopen Grove. You can also set a separate T3CODE_HOME for this app.",
+          "Another Grove or T3 Code server is using this data directory, or an older T3 Code background service is set up for it. Stop that server, or remove that service, then reopen Grove. You can also set a separate T3CODE_HOME for this app.",
         ),
       )
     : m(
-        msg`Another Grove server, such as the background service, is using this data directory, or an older background service is set up for it. Stop that server. For an older background service, run \`t3 service uninstall\` and optionally reinstall with \`t3 service install\` from a current CLI. Use \`npx t3@latest\` if \`t3\` is missing or outdated, and pass \`${{ flag: `--base-dir "${baseDir}"` }}\` to each command. Then reopen Grove. You can also set a separate T3CODE_HOME for this app.`,
+        msg`Another Grove or T3 Code server is using ${{ baseDir }}, or an older T3 Code background service is set up for it. Stop that server, or remove that service, then reopen Grove. You can also set a separate T3CODE_HOME for this app.`,
       );
 
 /** `baseDir` is the T3 home itself, not its `userdata` state directory. */
-export const homeOwnedMessage = (owner: Option.Option<HomeOwner>, baseDir: string): string => {
-  const uninstallCommand = `t3 service uninstall --base-dir "${baseDir}"`;
-  return Option.match(owner, {
+export const homeOwnedMessage = (owner: Option.Option<HomeOwner>, baseDir: string): string =>
+  Option.match(owner, {
     onNone: () => unknownHomeOwnerMessage(baseDir),
     onSome: (owner) => {
       const variables = {
@@ -119,10 +118,10 @@ export const homeOwnedMessage = (owner: Option.Option<HomeOwner>, baseDir: strin
       if (owner.serviceManaged) {
         return owner.serverVersion
           ? m(
-              msg`The Grove background service is using this T3 home (PID ${{ pid: variables.pid }}, port ${{ port: variables.port }}, version ${{ version: variables.version }}). Stop it with \`${{ command: uninstallCommand }}\` and reopen Grove. You can also set a separate T3CODE_HOME for this app.`,
+              msg`An official T3 Code background service is using this T3 home (PID ${{ pid: variables.pid }}, port ${{ port: variables.port }}, version ${{ version: variables.version }}). Stop that service and reopen Grove. You can also set a separate T3CODE_HOME for this app.`,
             )
           : m(
-              msg`The Grove background service is using this T3 home (PID ${{ pid: variables.pid }}, port ${{ port: variables.port }}). Stop it with \`${{ command: uninstallCommand }}\` and reopen Grove. You can also set a separate T3CODE_HOME for this app.`,
+              msg`An official T3 Code background service is using this T3 home (PID ${{ pid: variables.pid }}, port ${{ port: variables.port }}). Stop that service and reopen Grove. You can also set a separate T3CODE_HOME for this app.`,
             );
       }
       return owner.serverVersion
@@ -134,4 +133,3 @@ export const homeOwnedMessage = (owner: Option.Option<HomeOwner>, baseDir: strin
           );
     },
   });
-};

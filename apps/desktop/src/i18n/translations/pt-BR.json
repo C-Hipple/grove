@@ -45,31 +45,27 @@
   "0ab69a21b77f0aaf": "O Grove vai usar o backend do Windows nesta execução e tentar o WSL de novo na próxima vez que o app iniciar.",
   "1d2cdba7f33a334f": "O backend do WSL não pôde iniciar",
   "03b9bc959ec98394": "Usando o backend do Windows para que o Grove possa abrir. Reative o backend do WSL em Configurações > Ambiente quando a distro do WSL for corrigida.",
-  "24f722858fa1f666": "Outro servidor do Grove, como o serviço em segundo plano, está usando este diretório de dados, ou um serviço em segundo plano mais antigo está configurado para ele. Pare esse servidor. Se for um serviço em segundo plano mais antigo, execute `t3 service uninstall` e, se quiser, reinstale com `t3 service install` a partir de uma CLI atual. Use `npx t3@latest` se o `t3` estiver ausente ou desatualizado e passe `--base-dir` com o T3 home do serviço em cada comando. Depois, reabra o Grove. Você também pode definir um T3CODE_HOME separado para este app.",
-  "c941c03f5f122ac8": [
-    "Outro servidor do Grove, como o serviço em segundo plano, está usando este diretório de dados, ou um serviço em segundo plano mais antigo está configurado para ele. Pare esse servidor. Se for um serviço em segundo plano mais antigo, execute `t3 service uninstall` e, se quiser, reinstale com `t3 service install` a partir de uma CLI atual. Use `npx t3@latest` se o `t3` estiver ausente ou desatualizado e passe `",
-    ["flag"],
-    "` em cada comando. Depois, reabra o Grove. Você também pode definir um T3CODE_HOME separado para este app."
+  "7149ed70bc5665a1": "Outro servidor do Grove ou do T3 Code está usando este diretório de dados, ou um serviço em segundo plano mais antigo do T3 Code está configurado para ele. Pare esse servidor ou remova esse serviço e reabra o Grove. Você também pode definir um T3CODE_HOME separado para este app.",
+  "251c173ba4b601ed": [
+    "Outro servidor do Grove ou do T3 Code está usando ",
+    ["baseDir"],
+    ", ou um serviço em segundo plano mais antigo do T3 Code está configurado para ele. Pare esse servidor ou remova esse serviço e reabra o Grove. Você também pode definir um T3CODE_HOME separado para este app."
   ],
-  "5004ff8f2a0d8fe6": [
-    "O serviço em segundo plano do Grove está usando este T3 home (PID ",
+  "f0134d9c0b5c8278": [
+    "Um serviço em segundo plano oficial do T3 Code está usando este T3 home (PID ",
     ["pid"],
     ", porta ",
     ["port"],
     ", versão ",
     ["version"],
-    "). Pare-o com `",
-    ["command"],
-    "` e reabra o Grove. Você também pode definir um T3CODE_HOME separado para este app."
+    "). Pare esse serviço e reabra o Grove. Você também pode definir um T3CODE_HOME separado para este app."
   ],
-  "524a265c2b76a1c3": [
-    "O serviço em segundo plano do Grove está usando este T3 home (PID ",
+  "b50bd6e2f60c4d81": [
+    "Um serviço em segundo plano oficial do T3 Code está usando este T3 home (PID ",
     ["pid"],
     ", porta ",
     ["port"],
-    "). Pare-o com `",
-    ["command"],
-    "` e reabra o Grove. Você também pode definir um T3CODE_HOME separado para este app."
+    "). Pare esse serviço e reabra o Grove. Você também pode definir um T3CODE_HOME separado para este app."
   ],
   "ce52fb90a690dda4": [
     "Outro servidor do Grove (por exemplo, `t3 serve`) está usando este T3 home (PID ",
