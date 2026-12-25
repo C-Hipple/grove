@@ -196,6 +196,8 @@ When a preview asks for a file password, enter it and select **Unlock**. T3 Code
 
 Select an image or video attachment or link to preview it. Right-click media to save it or copy its path/URL.
 
+Media an agent embeds from the web stays unloaded until you select its **Load image** button, because loading it tells that site you opened the message and can carry data in the address. Your choice lasts until you reload the app. Images on your forge still load on their own in pull request views.
+
 File links point to the file on the environment's machine, so moving or deleting the original breaks the preview—save a copy if you need to keep it.
 
 ## Files outside the workspace

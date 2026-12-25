@@ -239,6 +239,7 @@ import {
   markdownImageCopy,
 } from "./chat/ChatMarkdownMedia";
 import { MarkdownExternalLinkContent } from "./chat/MarkdownExternalLink";
+import { RemoteMediaGate } from "./chat/RemoteMediaGate";
 import { MarkdownFileLink } from "./chat/MarkdownFileLink";
 import { handleMarkdownFragmentClick } from "./chat/markdownFragments";
 import { hastHasText, hastPlainTextDeep, plainHastText } from "./chat/markdownHast.logic";
@@ -2019,7 +2020,9 @@ const CHAT_MARKDOWN_COMPONENTS = {
       if (imageSource._tag !== "Direct" && !(filePath && threadRef)) {
         return <ChatMarkdownImageFallback alt={altText} copyMarkdown={copyMarkdown} kind="audio" />;
       }
-      return (
+      const audioSrc =
+        imageSource._tag === "Direct" ? resolveProtocolRelativeMediaUrl(imageSource.uri) : null;
+      const audio = (
         <InlineAudioPreview
           key={classifiedSrc}
           name={name}
@@ -2035,10 +2038,17 @@ const CHAT_MARKDOWN_COMPONENTS = {
                 onOpen: () => useRightPanelStore.getState().openFile(threadRef, filePath),
                 workspaceMutationId,
               }
-            : imageSource._tag === "Direct"
-              ? { src: resolveProtocolRelativeMediaUrl(imageSource.uri) }
+            : audioSrc !== null
+              ? { src: audioSrc }
               : {})}
         />
+      );
+      return audioSrc === null ? (
+        audio
+      ) : (
+        <RemoteMediaGate src={audioSrc} kind="audio" alt={altText} copyMarkdown={copyMarkdown}>
+          {audio}
+        </RemoteMediaGate>
       );
     }
     if (shouldRenderMarkdownImageAsFileLink(imageSource, mediaKind)) {
@@ -2103,32 +2113,33 @@ const CHAT_MARKDOWN_COMPONENTS = {
         src: mediaSrc,
         ...(reference ? { reference } : {}),
       };
-      if (kind === "video") {
-        return (
-          <ChatMarkdownVideo
-            src={mediaSrc}
-            alt={altText}
-            copyMarkdown={copyMarkdown}
-            originalUrl={originalUrl}
-            style={authoredSizeStyle}
-            actionsSource={actionsSource}
-          />
-        );
-      }
       return (
-        <ChatMarkdownImage
-          key={mediaSrc}
-          src={mediaSrc}
-          alt={altText}
-          copyMarkdown={copyMarkdown}
-          standalone={standalone}
-          className={className}
-          style={authoredSizeStyle}
-          imageProps={imageProps}
-          actionsSource={actionsSource}
-          originalUrl={originalUrl}
-          onImageExpand={imageExpand}
-        />
+        <RemoteMediaGate src={mediaSrc} kind={kind} alt={altText} copyMarkdown={copyMarkdown}>
+          {kind === "video" ? (
+            <ChatMarkdownVideo
+              src={mediaSrc}
+              alt={altText}
+              copyMarkdown={copyMarkdown}
+              originalUrl={originalUrl}
+              style={authoredSizeStyle}
+              actionsSource={actionsSource}
+            />
+          ) : (
+            <ChatMarkdownImage
+              key={mediaSrc}
+              src={mediaSrc}
+              alt={altText}
+              copyMarkdown={copyMarkdown}
+              standalone={standalone}
+              className={className}
+              style={authoredSizeStyle}
+              imageProps={imageProps}
+              actionsSource={actionsSource}
+              originalUrl={originalUrl}
+              onImageExpand={imageExpand}
+            />
+          )}
+        </RemoteMediaGate>
       );
     }
     if (imageSource._tag === "WorkspaceFile" && threadRef) {

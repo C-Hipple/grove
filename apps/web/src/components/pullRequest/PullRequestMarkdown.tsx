@@ -19,6 +19,7 @@ import { PULL_REQUESTS_PANEL_REF } from "~/rightPanelStore";
 
 import ChatMarkdown from "../ChatMarkdown";
 import { markdownImageSource } from "../chat/ChatMarkdownMedia";
+import { RemoteMediaGate } from "../chat/RemoteMediaGate";
 import { MediaVideoPlayer } from "../media/MediaVideoPlayer";
 import {
   pullRequestFootnoteExtensions,
@@ -219,14 +220,20 @@ function PullRequestBodySegmentView({
     );
   }
   return (
-    <MediaVideoPlayer
+    <RemoteMediaGate
       key={`${segment.id}:${segment.url}`}
       src={segment.url}
-      originalUrl={segment.url}
-      label={segment.label ?? gt`Pull request video`}
-      className="w-full"
-      videoClassName="rounded-lg border border-border/60"
-    />
+      kind="video"
+      alt={segment.label ?? ""}
+    >
+      <MediaVideoPlayer
+        src={segment.url}
+        originalUrl={segment.url}
+        label={segment.label ?? gt`Pull request video`}
+        className="w-full"
+        videoClassName="rounded-lg border border-border/60"
+      />
+    </RemoteMediaGate>
   );
 }
 
