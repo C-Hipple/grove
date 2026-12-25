@@ -72,4 +72,6 @@ Grove needs at least one agent that is installed and signed in. For example, ins
 
 Grove is forked from [pingdotgg/t3code](https://github.com/pingdotgg/t3code) and licensed under the [MIT License](./LICENSE).
 
+To bring in upstream changes, run `/sync-upstream` in a coding agent opened on this repository. The [skill](./.agents/skills/sync-upstream/SKILL.md) goes through upstream's merged pull requests one at a time and takes, adapts, or skips each one. [What Grove is](./.agents/skills/sync-upstream/references/philosophy.md) lists what Grove keeps and what it leaves out.
+
 The MIT license applies **only to the source code**. It does not grant any rights to T3 Tools, Inc.'s trademarks, branding, or trade dress. Grove uses its own name, icons, and branding and is not affiliated with or endorsed by T3 Tools, Inc. See [TRADEMARK.md](./TRADEMARK.md) for the upstream trademark policy.
