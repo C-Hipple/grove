@@ -1,6 +1,6 @@
 # Release Runbook
 
-Unified release workflow: `.github/workflows/release.yml`. Beta is a product label, not a release channel—channels remain `stable` and `nightly` (plus `preview` for maintainer test builds).
+Unified release workflow: `.github/workflows/release.yml`. Channels are `stable` and `nightly` (plus `preview` for maintainer test builds).
 
 ## Grove releases
 
