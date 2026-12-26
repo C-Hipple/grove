@@ -36,6 +36,10 @@ request and asks the user to update Grove on that machine.
 [groveUpdate.ts](../../apps/server/src/service/groveUpdate.ts) installs Grove's own GitHub releases,
 only when a user runs the command. Nothing checks for or downloads a release in the background.
 
+[install.sh](../../install.sh) does the first install: it unpacks a release where `grove update`
+keeps versions, then runs that version's `grove update` for everything else. It is at the repository
+root because upstream's own installer is `scripts/install.sh`, where a merge could mix the two.
+
 - **One switch.** `current` is a symlink beside `versions`, replaced by rename. The `grove` command
   and a restarting server both go through it, so they cannot disagree on the version.
 - **Restarting without a supervisor.** Grove has no background service, so the server restarts

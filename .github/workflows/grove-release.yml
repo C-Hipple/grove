@@ -91,11 +91,15 @@ jobs:
             platform: linux
             arch: x64
             resource_key: linux-x64
+            rust_target: x86_64-unknown-linux-gnu
+          # GitHub has too few arm64 Macs: jobs asking for one are often cancelled after 15 minutes
+          # without starting. Intel Macs start right away, so this cross-builds.
           - label: macOS arm64
-            runner: macos-26
+            runner: macos-15-intel
             platform: mac
             arch: arm64
             resource_key: darwin-arm64
+            rust_target: aarch64-apple-darwin
     env:
       VERSION: ${{ needs.prepare.outputs.version }}
     steps:
@@ -126,17 +130,21 @@ jobs:
         uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master
         with:
           toolchain: stable
+          targets: ${{ matrix.rust_target }}
 
       - name: Build resource monitor
         env:
           RESOURCE_KEY: ${{ matrix.resource_key }}
+          RUST_TARGET: ${{ matrix.rust_target }}
         run: |
-          cargo build --locked --release --manifest-path native/resource-monitor/Cargo.toml
+          cargo build --locked --release --target "$RUST_TARGET" --manifest-path native/resource-monitor/Cargo.toml
           mkdir -p "$RUNNER_TEMP/resource-monitor/$RESOURCE_KEY"
-          cp native/resource-monitor/target/release/t3-resource-monitor "$RUNNER_TEMP/resource-monitor/$RESOURCE_KEY/"
+          cp "native/resource-monitor/target/$RUST_TARGET/release/t3-resource-monitor" "$RUNNER_TEMP/resource-monitor/$RESOURCE_KEY/"
 
       - name: Build single executable
-        run: node apps/server/scripts/cli.ts build-exe --verbose
+        env:
+          CROSS_TARGET: ${{ matrix.platform == 'mac' && matrix.resource_key || '' }}
+        run: node apps/server/scripts/cli.ts build-exe --verbose ${CROSS_TARGET:+--target "$CROSS_TARGET"}
 
       # The Linux archive ships libatomic.so.1 and points the executable's RUNPATH at it.
       - name: Install patchelf
@@ -152,7 +160,27 @@ jobs:
             --resource-monitor-dir "$RUNNER_TEMP/resource-monitor" --output-dir release-cli
 
       - name: Smoke-test archive
+        if: matrix.platform != 'mac'
         run: node scripts/smoke-cli-archive.ts --archive release-cli/* --expect-version "$VERSION"
+
+      # An Intel Mac cannot run the arm64 build, so check what would stop it from starting:
+      # a binary for the wrong CPU or a broken signature.
+      - name: Check macOS binaries
+        if: matrix.platform == 'mac'
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/check"
+          tar -xzf release-cli/*.tar.gz -C "$RUNNER_TEMP/check" --strip-components=1
+          cd "$RUNNER_TEMP/check"
+          count=0
+          while IFS= read -r -d '' file; do
+            [[ "$(file -b "$file")" == Mach-O* ]] || continue
+            lipo "$file" -verify_arch arm64 || { echo "::error::$file is not built for arm64."; exit 1; }
+            codesign --verify --strict "$file"
+            count=$((count + 1))
+          done < <(find . -type f \( -perm -u+x -o -name '*.node' -o -name '*.dylib' \) -print0)
+          file grove "resource-monitor/darwin-arm64/t3-resource-monitor"
+          echo "Checked $count binaries."
 
       - name: Upload archive
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

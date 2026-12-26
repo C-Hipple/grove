@@ -48,9 +48,21 @@ The agents do the growing. You are the one who tends it.
 | Sapling        | `#A7F3D0` |
 | Night Slate    | `#0F1715` |
 
+## Install
+
+On Linux x64 or an Apple silicon Mac:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/C-Hipple/grove/main/install.sh | sh
+```
+
+This downloads the latest [release](https://github.com/C-Hipple/grove/releases), checks it against the release's checksums, and installs `grove` in `~/.local/bin`. You don't need Node.js or a compiler. Then run `grove` to start, and `grove update` to update.
+
+[Install and first run](./docs/user/install.md#packaged-grove-command) covers exact versions and installing by hand.
+
 ## Run from source
 
-Grove is built from source. See the [development runbook](./docs/operations/00_development.md#first-checkout) for setup, ports, and building the desktop app or web server.
+On other platforms, or for the desktop app, build Grove from source. See the [development runbook](./docs/operations/00_development.md#first-checkout) for setup, ports, and building the desktop app or web server.
 
 ### Sign in to an agent
 

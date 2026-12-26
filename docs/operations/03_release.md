@@ -6,7 +6,8 @@ Unified release workflow: `.github/workflows/release.yml`. Channels are `stable`
 
 [grove-release.yml](../../.github/workflows/grove-release.yml) publishes the builds `grove update` installs, on every push to `main`. Everything below this section describes upstream's pipeline, which never runs in this repository.
 
-- It builds `main`, smoke-tests each archive, tags the version and publishes the release. It does not wait for CI.
+- It builds `main`, checks each archive, tags the version and publishes the release. It does not wait for CI.
+- The macOS archive is cross-built on an Intel Mac, because GitHub often has no arm64 Mac free and cancels the job. CI therefore never runs it, only checks its binaries' CPU type and signatures. Before a risky packaging change, run `scripts/smoke-cli-archive.ts` on an Apple silicon Mac.
 - Versions are CalVer, `YYYY.M.N`: `2026.12.3` is the third release of December 2026 (UTC). The number comes from the existing tags, so nothing in the repository needs a version bump.
 - A newer push cancels a release that is still building, so of several pushes close together only the last is published. A push that fails to build is not retried; the next push includes it.
 - To release `main` again without a push, run `gh workflow run grove-release.yml -R C-Hipple/grove`. Add `-f version=<version>` to choose the version. Avoid ones upstream has tagged: both use `v<version>`, so fetching upstream's tags would clash.
