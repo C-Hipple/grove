@@ -2,10 +2,12 @@ import * as NodeSqlite from "node:sqlite";
 
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, it } from "@effect/vitest";
+import { cliArchiveFileName } from "@t3tools/shared/cliRelease";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
+import { HttpClient, HttpClientResponse } from "effect/http";
 
 import * as GroveUpdate from "./groveUpdate.ts";
 
@@ -15,6 +17,21 @@ it("accepts only exact versions, which become folder names", () => {
     assert.isUndefined(GroveUpdate.parseGroveVersion(value), value);
   }
 });
+
+it.effect("reads the latest version from the archive names a release publishes", () =>
+  Effect.gen(function* () {
+    const checksums = `${"0".repeat(64)}  ${cliArchiveFileName("1.2.3", "linux-x64")}\n`;
+    const version = yield* GroveUpdate.resolveLatestVersion().pipe(
+      Effect.provideService(
+        HttpClient.HttpClient,
+        HttpClient.make((request) =>
+          Effect.succeed(HttpClientResponse.fromWeb(request, new Response(checksums))),
+        ),
+      ),
+    );
+    assert.equal(version, "1.2.3");
+  }),
+);
 
 it.layer(NodeServices.layer)("groveUpdate", (it) => {
   it.effect("backs up writes still in the write-ahead log of an open database", () =>
