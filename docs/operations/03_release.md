@@ -4,14 +4,13 @@ Unified release workflow: `.github/workflows/release.yml`. Beta is a product lab
 
 ## Grove releases
 
-[grove-release.yml](../../.github/workflows/grove-release.yml) publishes the builds `grove update` installs. Everything below this section describes upstream's pipeline, which never runs in this repository.
+[grove-release.yml](../../.github/workflows/grove-release.yml) publishes the builds `grove update` installs, on every push to `main`. Everything below this section describes upstream's pipeline, which never runs in this repository.
 
-```sh
-gh workflow run grove-release.yml -R C-Hipple/grove -f version=1.2.3
-```
-
-- It builds `main`, smoke-tests each archive, tags `v1.2.3` and publishes the release. Pick a version upstream has not tagged: both use `v<version>`, so fetching upstream's tags would clash.
-- A version with a suffix, such as `1.2.3-beta.1`, is a prerelease. `grove update` only installs one when it is named.
+- It builds `main`, smoke-tests each archive, tags the version and publishes the release. It does not wait for CI.
+- Versions are CalVer, `YYYY.M.N`: `2026.12.3` is the third release of December 2026 (UTC). The number comes from the existing tags, so nothing in the repository needs a version bump.
+- A newer push cancels a release that is still building, so of several pushes close together only the last is published. A push that fails to build is not retried; the next push includes it.
+- To release `main` again without a push, run `gh workflow run grove-release.yml -R C-Hipple/grove`. Add `-f version=<version>` to choose the version. Avoid ones upstream has tagged: both use `v<version>`, so fetching upstream's tags would clash.
+- A version with a suffix, such as `2026.12.3-beta.1`, is a prerelease. `grove update` only installs one when it is named.
 - To pull a bad release, delete it. The one before it becomes the latest again.
 - Check where an archive was built with `gh attestation verify <archive> -R C-Hipple/grove`.
 - macOS builds are signed ad hoc, not notarized.
