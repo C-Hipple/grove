@@ -1507,7 +1507,7 @@ const SETTINGS_SEARCH_ITEMS = [
   },
   {
     id: "review-guides",
-    title: msg("Review guides (beta)"),
+    title: msg("Review guides"),
     to: "/settings/source-control",
     searchTerms: [
       msg("Commits & pull requests"),

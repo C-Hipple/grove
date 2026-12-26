@@ -366,7 +366,7 @@ describe("DesktopLaunch", () => {
     return Effect.gen(function* () {
       const launch = yield* DesktopLaunch.DesktopLaunch;
       assert.deepEqual(requestSingleInstanceLockMock.mock.calls, [
-        [{ stageLabel: "Beta", execPath: "/opt/T3-Beta.AppImage" }],
+        [{ stageLabel: "Latest", execPath: "/opt/Grove.AppImage" }],
       ]);
       yield* launch.configure({ relaunch });
 
@@ -415,7 +415,7 @@ describe("DesktopLaunch", () => {
           NodePathLayer.layer,
         ),
       ),
-      Effect.provideService(HostProcess.Environment, { APPIMAGE: "/opt/T3-Beta.AppImage" }),
+      Effect.provideService(HostProcess.Environment, { APPIMAGE: "/opt/Grove.AppImage" }),
       Effect.provideService(ElectronApp.ElectronApp, electronApp),
       Effect.provideService(ElectronDialog.ElectronDialog, electronDialog),
       Effect.provideService(ElectronWindow.ElectronWindow, electronWindow),

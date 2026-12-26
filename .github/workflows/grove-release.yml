@@ -1,15 +1,20 @@
 name: Grove release
 
-# Publishes the archives `grove update` installs. Run it by hand on main with a version.
+# Publishes the archives `grove update` installs, on every push to main. Versions are CalVer:
+# YYYY.M.N, where N counts the releases of that month (UTC), such as 2026.12.3.
+# A newer push cancels the release still being built, so only the last of a burst is published.
 # release.yml is upstream's pipeline and never runs in this repository.
 # Pull requests that change the packaging or the updater build and smoke-test the archives only.
 
 on:
+  push:
+    branches:
+      - main
   workflow_dispatch:
     inputs:
       version:
-        description: "Version to release, such as 1.2.3. A suffix such as 1.2.3-beta.1 is not offered as latest."
-        required: true
+        description: "Leave empty for the next version. A suffix such as 2026.12.3-beta.1 is not offered as latest."
+        required: false
         type: string
   pull_request:
     paths:
@@ -26,7 +31,8 @@ permissions:
 
 concurrency:
   group: grove-release-${{ github.event.pull_request.number || 'publish' }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  # A run started by hand waits instead: it may be a prerelease, which replaces nothing.
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
 
 jobs:
   prepare:
@@ -52,6 +58,13 @@ jobs:
             echo "::error::Releases are built from main, not $GITHUB_REF."
             exit 1
           fi
+          if [[ -z "$REQUESTED" ]]; then
+            # No leading zero in the month: semver forbids it.
+            month="$(date -u +%Y.%-m)"
+            tags="$(gh api --paginate "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/v$month." --jq '.[].ref')"
+            last="$(sed -nE "s|^refs/tags/v${month//./\\.}\.([0-9]+)$|\1|p" <<< "$tags" | sort -n | tail -n 1)"
+            REQUESTED="$month.$(( ${last:-0} + 1 ))"
+          fi
           version="${REQUESTED#v}"
           if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$ ]]; then
             echo "::error::Not an exact version."
@@ -63,6 +76,7 @@ jobs:
             exit 1
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "::notice::Building Grove $version."
 
   build:
     name: Build ${{ matrix.label }}
@@ -152,7 +166,7 @@ jobs:
   publish:
     name: Publish
     needs: [prepare, build]
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
@@ -183,6 +197,14 @@ jobs:
           VERSION: ${{ needs.prepare.outputs.version }}
         run: |
           set -euo pipefail
+          # Re-running an old push must not publish old code as the latest version.
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            head="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)"
+            if [[ "$head" != "$GITHUB_SHA" ]]; then
+              echo "::notice::Not published: main has moved on to $head, which gets its own release."
+              exit 0
+            fi
+          fi
           extra=()
           if [[ "$VERSION" == *-* ]]; then extra=(--prerelease); fi
           gh release create "v$VERSION" release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
