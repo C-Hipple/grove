@@ -30,7 +30,7 @@ const GROVE_RELEASES_URL = "https://github.com/C-Hipple/grove/releases";
 
 // The version becomes a folder name, so nothing else may pass.
 const VERSION = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/;
-const ARCHIVE_NAME = /^t3-(.+)-((?:darwin|linux|win32)-(?:arm64|x64))\.(?:tar\.gz|zip)$/;
+const ARCHIVE_NAME = /^grove-(.+)-((?:darwin|linux|win32)-(?:arm64|x64))\.(?:tar\.gz|zip)$/;
 
 export class GroveUpdateError extends Schema.TaggedError<GroveUpdateError>()("GroveUpdateError", {
   reason: Schema.String,

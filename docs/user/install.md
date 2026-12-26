@@ -12,6 +12,18 @@ You need at least one installed, authenticated coding agent (provider) before st
 
 Grove's own builds for Linux x64 and Apple silicon are on its [releases page](https://github.com/C-Hipple/grove/releases). They include everything the server needs, so you don't need Node.js or a compiler.
 
+```bash
+curl -fsSL https://raw.githubusercontent.com/C-Hipple/grove/main/install.sh | sh
+```
+
+The script downloads the latest release, checks it against the release's checksums, and installs it as `grove` in `~/.local/bin`. Then run `grove`. To install an exact version, such as a prerelease, name it:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/C-Hipple/grove/main/install.sh | sh -s -- 1.2.3-beta.1
+```
+
+To install by hand instead:
+
 1. Download the archive for your computer and unpack it: `tar -xzf grove-*.tar.gz`
 2. Install it as `grove` in `~/.local/bin`: `./grove-*/grove update`
 3. Run `grove`. You can delete the archive and the folder you unpacked.
