@@ -52,7 +52,7 @@ export class DesktopLaunch extends Context.Service<
 
 const decodeLaunchInstanceMetadata = Schema.decodeUnknownOption(
   Schema.Struct({
-    stageLabel: Schema.Literals(["Dev", "Beta", "Nightly"]),
+    stageLabel: Schema.Literals(["Latest", "Dev", "Nightly"]),
     execPath: Schema.String,
   }),
 );
@@ -132,7 +132,10 @@ export const make = Effect.gen(function* () {
           return false;
         if (channelSwitchPromptOpen) return true;
         channelSwitchPromptOpen = true;
-        const requestedApp = `${baseName} (${incoming.value.stageLabel})`;
+        const requestedApp = DesktopEnvironment.formatDesktopAppName(
+          baseName,
+          incoming.value.stageLabel,
+        );
         const runningApp = environment.displayName;
         const targetExecPath = incoming.value.execPath;
         let switching = false;

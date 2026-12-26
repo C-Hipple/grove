@@ -111,7 +111,7 @@ function LabsSettings() {
   const gt = useGT();
   return (
     <SettingsPageContainer>
-      <SettingsSection id="beta" title={gt`Beta`}>
+      <SettingsSection id="labs" title={gt`Labs`}>
         <BoringSidebarRow />
         <ThreadGroupsRow />
         <ThreadGroupTintRow />

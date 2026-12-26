@@ -44,13 +44,13 @@ If a turn fails because its workspace folder is missing, Grove pauses sending an
 - **Undo**: Unpinning, settling, snoozing, archiving, or discarding a draft shows a 5-second **Undo** toast (`mod+z`).
 - **Titles**: Choose **Regenerate title** from a thread's menu, or customize title style in **Settings → Threads → Text generation → Thread title instructions** (global or per-project).
 
-### Working section (beta)
+### Working section
 
-Enabled by default (**Settings → General → Working section**, per device). Unpinned threads that are actively running—or waiting on subagents, watched PRs, or monitors—collapse into a **Working** section below Active, and return to the top of Active when they finish, fail, or need input. Threads in a group (beta) stay with their group in Active or Pinned.
+Enabled by default (**Settings → General → Working section**, per device). Unpinned threads that are actively running—or waiting on subagents, watched PRs, or monitors—collapse into a **Working** section below Active, and return to the top of Active when they finish, fail, or need input. Threads in a group stay with their group in Active or Pinned.
 
 Drag a thread in **Active** to change its position. When a thread returns from **Working**, it goes to the top of **Active**. The other threads keep their order.
 
-### Thread groups (beta)
+### Thread groups
 
 Enable **Settings → Labs → Thread groups**. A group keeps threads with a shared goal together in the sidebar. Its threads can be in different projects. If you also run a WSL backend, each environment has its own setting.
 
@@ -72,7 +72,7 @@ While the setting is off, threads list as normal and agents cannot see or change
 
 Rename and ungroup do not reach archived threads, or older settled threads that have not loaded.
 
-### Group threads by project (beta)
+### Group threads by project
 
 Enable **Settings → Labs → Boring sidebar (group by project)** (per device) to group active threads into collapsible project folders. Pinned threads stay above; Snoozed and Settled stay below. In this mode, the Working section and active thread reordering are disabled (dragging a thread onto the composer still works). Drop a thread on another project's folder to open **Move to project…** with that project chosen.
 
@@ -130,7 +130,7 @@ Subagents and side chats open as a tab in the right panel by default so your mai
 - Change the default in **Settings → Chat → Open subagents and side chats in**.
 - From a right-panel tab, choose **Open in main view** to promote it.
 
-## Pop a thread out into its own window (beta)
+## Pop a thread out into its own window
 
 In the desktop app, enable **Settings → Labs → Thread pop-out windows**. Then choose **Pop out into window** from the thread's title menu, its right-click menu in the sidebar, or the command palette. You can also bind a key to `thread.popout`. The thread opens in its own window, so you can keep it on another screen while you work in the main window.
 

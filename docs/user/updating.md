@@ -55,5 +55,5 @@ Turn on **Automatically update provider CLIs** in **Settings → Providers → A
 
 - **Version mismatch**: Update whichever side (app or server) the connection notice names.
 - **Failed update**: Retry once; confirm that only one server owns the Grove home directory.
-- **macOS Alpha → Beta**: Open `/Applications/Grove (Beta).app` manually and re-pin it to the Dock.
+- **Two Grove apps on macOS**: Grove used to be named **Grove (Beta)**. If an update leaves both in `/Applications`, open `/Applications/Grove.app`, re-pin it to the Dock, and delete the old one.
 - **Desktop won't start?** If the recovery window reports an incompatible migration history, use the build that last wrote to the database or install a compatible update. Select **Update** if available or **Copy details** for a bug report.
